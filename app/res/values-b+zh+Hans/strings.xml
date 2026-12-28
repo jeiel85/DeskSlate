@@ -12,7 +12,7 @@
     <string name="language_app">应用语言</string>
     <string name="language_phone">跟随手机</string>
 
-    <string name="language_title">欢迎使用 PocketNT</string>
+    <string name="language_title">欢迎使用 DeskSlate</string>
     <string name="language_about">在手机上运行 Windows on Arm 程序。您想用哪种语言的 Windows？</string>
     <string name="language_note">以后要更换语言，需要重新安装 Windows。</string>
     <string name="again_title">重新安装 Windows</string>
@@ -20,14 +20,14 @@
     <string name="again_back">返回 Windows</string>
 
     <string name="agree_title">开始之前</string>
-    <string name="agree_windows">PocketNT 需要微软的 Windows 11，本应用不包含它。</string>
+    <string name="agree_windows">DeskSlate 需要微软的 Windows 11，本应用不包含它。</string>
     <string name="agree_space">安装需要 %1$s 可用空间，您现在有 %2$s。</string>
     <string name="agree_box">我拥有 Windows 11 的许可，并接受微软的许可条款。</string>
     <string name="agree_first">请先接受条款。</string>
     <string name="agree_read">查看条款</string>
 
     <string name="get_title">获取 Windows 11</string>
-    <string name="get_about">Windows 11 专业版 %1$s（Arm），%2$s。这是 PocketNT 支持的版本。</string>
+    <string name="get_about">Windows 11 专业版 %1$s（Arm），%2$s。这是 DeskSlate 支持的版本。</string>
     <string name="get_change">更改语言</string>
     <string name="get_download">从微软下载</string>
     <string name="get_download_about">%1$s，建议使用 Wi-Fi</string>
@@ -73,10 +73,10 @@
     <string name="ready_open">打开桌面</string>
 
     <string name="error_connection">无法连接微软的服务器。已下载的部分会保留。</string>
-    <string name="error_gone">微软不再提供这个文件。新版 PocketNT 可能提供其他文件；如果您有这个 ESD 文件，也可以直接使用。</string>
+    <string name="error_gone">微软不再提供这个文件。新版 DeskSlate 可能提供其他文件；如果您有这个 ESD 文件，也可以直接使用。</string>
     <string name="error_space">空间不足：需要 %1$s，可用 %2$s。</string>
     <string name="error_space_button">存储设置</string>
-    <string name="error_other_file">PocketNT 不能使用这个文件。需要 Windows 11 %1$s（Arm）的 ESD 文件，语言须是这里提供的语言之一；点“复制链接”可以得到下载地址。</string>
+    <string name="error_other_file">DeskSlate 不能使用这个文件。需要 Windows 11 %1$s（Arm）的 ESD 文件，语言须是这里提供的语言之一；点“复制链接”可以得到下载地址。</string>
     <string name="error_damaged">文件已损坏，请重新下载。</string>
     <string name="error_open">无法打开这个文件。</string>
     <string name="error_no_chooser">这台手机上没有可以选择文件的应用。</string>
@@ -87,11 +87,11 @@
     <string name="bar_hint">点这里打开菜单：键盘、程序等</string>
     <string name="bar_awake">保持屏幕常亮</string>
     <string name="x86_title">这是 32 位程序</string>
-    <string name="x86_about">%1$s 是 32 位（x86）程序，手机上还没有 Windows 运行这类程序所需的文件，可以添加。\n\n很多时候只有安装包是 32 位的，里面的程序不是。PocketNT 也可以把程序提取出来并启动。</string>
+    <string name="x86_about">%1$s 是 32 位（x86）程序，手机上还没有 Windows 运行这类程序所需的文件，可以添加。\n\n很多时候只有安装包是 32 位的，里面的程序不是。DeskSlate 也可以把程序提取出来并启动。</string>
     <string name="x86_unpack">提取里面的程序</string>
     <string name="missing_title">缺少文件</string>
     <string name="missing_about">%1$s 无法启动，因为它需要 %2$s，但找不到这个文件。\n\n如果程序是复制到手机上的，请复制它的整个文件夹。如果这个文件属于程序所需的其他软件，请先安装那个软件。</string>
-    <string name="awake_on">PocketNT 打开时屏幕保持常亮。</string>
+    <string name="awake_on">DeskSlate 打开时屏幕保持常亮。</string>
     <string name="awake_off">屏幕按 Android 的设置关闭；视频播放器等程序需要时仍保持常亮。</string>
     <string name="bar_keyboard">键盘</string>
     <string name="bar_display">显示</string>
@@ -137,18 +137,18 @@
     <string name="lost_title">Windows 已停止</string>
     <string name="lost_about">Windows 意外退出，反馈报告里有详细信息。</string>
     <string name="lost_killed">安卓结束了 Windows，原因是要释放内存，或者 Windows 的进程太多。关闭其他应用、少开几个程序，可能会好一些。如果经常这样，可以在安卓的开发者选项里打开“停止限制子进程”（部分手机有这一项）。</string>
-    <string name="lost_forbidden">这台手机的安卓系统禁止了 PocketNT 需要的某个操作。请提交反馈，方便我们修复。</string>
-    <string name="lost_crashed">PocketNT 崩溃了（信号 %1$d）。请提交反馈，方便我们修复。</string>
-    <string name="lost_fatal">PocketNT 无法继续运行：%1$s</string>
+    <string name="lost_forbidden">这台手机的安卓系统禁止了 DeskSlate 需要的某个操作。请提交反馈，方便我们修复。</string>
+    <string name="lost_crashed">DeskSlate 崩溃了（信号 %1$d）。请提交反馈，方便我们修复。</string>
+    <string name="lost_fatal">DeskSlate 无法继续运行：%1$s</string>
     <string name="lost_space">手机存储空间已满，Windows 运行时需要一些可用空间。</string>
-    <string name="unfit_pages">这台手机使用 %1$d KB 的内存页，而 Windows 需要 4 KB，所以无法运行 PocketNT。</string>
+    <string name="unfit_pages">这台手机使用 %1$d KB 的内存页，而 Windows 需要 4 KB，所以无法运行 DeskSlate。</string>
     <string name="slow_title">启动时间比平时长</string>
     <string name="slow_about">Windows 正在运行，但桌面还没有出现。在较慢的手机上，第一次启动可能需要多等一会儿。</string>
     <string name="slow_wait">继续等待</string>
     <string name="gpu_title">暂不支持这台手机的 GPU</string>
     <string name="gpu_about">桌面和普通程序可以正常使用。Edge、游戏等使用 Direct3D 的程序会比较慢，因为改由处理器绘制。\n\n提交反馈可以帮助我们支持这款 GPU。</string>
     <string name="lost_again">重新启动</string>
-    <string name="log_title">PocketNT 日志</string>
+    <string name="log_title">DeskSlate 日志</string>
     <string name="running">Windows 正在运行</string>
     <string name="turn_off">关闭</string>
     <string name="channel_setup">安装</string>
@@ -180,25 +180,25 @@
     <string name="report_attach">它是手机上的一个文本文件：\n\n%1$s\n\n请把它附到 GitHub 表单的最后一栏：点一下输入框，再点下方的“Paste, drop, or click to add files”。文件名和网址已经去掉；发送前您可以先打开看看。</string>
     <string name="report_open">打开 GitHub</string>
     <string name="report_copied">报告已复制，请粘贴到表单的最后一栏。</string>
-    <string name="update_title">PocketNT %1$s 已发布</string>
+    <string name="update_title">DeskSlate %1$s 已发布</string>
     <string name="update_about">您现在用的是 %1$s。更新后 Windows 和您的文件都会保留。</string>
     <string name="update_save">安装时 Windows 会关闭，请先保存其中的工作。</string>
     <string name="update_no_news">暂时读取不到更新内容，可以在下载页查看。</string>
     <string name="update_now">立即更新</string>
-    <string name="update_loading">正在下载 PocketNT %1$s</string>
+    <string name="update_loading">正在下载 DeskSlate %1$s</string>
     <string name="update_failed">更新下载失败</string>
     <string name="update_get">前往下载</string>
     <string name="update_skip">跳过这个版本</string>
     <string name="update_looking">正在检查新版本…</string>
     <string name="update_none">已是最新版本</string>
     <string name="update_unknown">无法连接 GitHub</string>
-    <string name="update_yours">当前版本是 PocketNT %1$s。</string>
-    <string name="update_is_on">PocketNT 每天检查一次新版本。</string>
-    <string name="update_is_off">PocketNT 不会自动检查新版本。</string>
+    <string name="update_yours">当前版本是 DeskSlate %1$s。</string>
+    <string name="update_is_on">DeskSlate 每天检查一次新版本。</string>
+    <string name="update_is_off">DeskSlate 不会自动检查新版本。</string>
     <string name="update_turn_off">关闭自动检查</string>
     <string name="update_turn_on">开启自动检查</string>
-    <string name="old_title">PocketNT 需要 Android 10 或更高版本</string>
-    <string name="old_about">这台设备是 Android %1$s。升级到 Android 10 或更高版本后，就可以使用 PocketNT。</string>
+    <string name="old_title">DeskSlate 需要 Android 10 或更高版本</string>
+    <string name="old_about">这台设备是 Android %1$s。升级到 Android 10 或更高版本后，就可以使用 DeskSlate。</string>
     <string name="bar_programs">获取程序</string>
     <string name="bar_features">Windows 功能</string>
     <string name="program_browser">浏览网页</string>
@@ -253,5 +253,5 @@
     <string name="add32_failed">32 位程序所需的文件没有添加成功：%1$s</string>
     <string name="add32_working">已完成 %1$d%%。</string>
     <string name="add32_stop">停止</string>
-    <string name="add32_again">当前的 Windows 不是 PocketNT 现在安装的版本。请用“重新安装 Windows”换成能运行 32 位程序的版本。</string>
+    <string name="add32_again">当前的 Windows 不是 DeskSlate 现在安装的版本。请用“重新安装 Windows”换成能运行 32 位程序的版本。</string>
 </resources>

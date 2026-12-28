@@ -15,7 +15,7 @@
     <string name="language_phone">ফোনের ভাষা</string>
 
     <!-- Setup: the language -->
-    <string name="language_title">PocketNT-এ স্বাগতম</string>
+    <string name="language_title">DeskSlate-এ স্বাগতম</string>
     <string name="language_about">আপনার ফোনে Arm-এর জন্য তৈরি Windows প্রোগ্রাম চালান। Windows কোন ভাষায় চান?</string>
     <string name="language_note">পরে ভাষা বদলাতে হলে Windows আবার ইনস্টল করতে হবে।</string>
     <string name="again_title">Windows আবার ইনস্টল করুন</string>
@@ -24,7 +24,7 @@
 
     <!-- Setup: the license -->
     <string name="agree_title">শুরু করার আগে</string>
-    <string name="agree_windows">PocketNT-এর জন্য Microsoft-এর Windows 11 দরকার। এটি এই অ্যাপের অংশ নয়।</string>
+    <string name="agree_windows">DeskSlate-এর জন্য Microsoft-এর Windows 11 দরকার। এটি এই অ্যাপের অংশ নয়।</string>
     <string name="agree_space">সেটআপের জন্য %1$s খালি জায়গা দরকার। আপনার আছে %2$s।</string>
     <string name="agree_box">আমার Windows 11-এর লাইসেন্স আছে এবং আমি Microsoft-এর লাইসেন্সের শর্তাবলী মেনে নিচ্ছি।</string>
     <string name="agree_first">চালিয়ে যেতে শর্তাবলী মেনে নিন।</string>
@@ -32,7 +32,7 @@
 
     <!-- Setup: the file -->
     <string name="get_title">Windows 11 নিন</string>
-    <string name="get_about">Arm-এর জন্য Windows 11 Pro %1$s, %2$s। PocketNT এই ভার্সনের জন্যই তৈরি।</string>
+    <string name="get_about">Arm-এর জন্য Windows 11 Pro %1$s, %2$s। DeskSlate এই ভার্সনের জন্যই তৈরি।</string>
     <string name="get_change">ভাষা বদলান</string>
     <string name="get_download">Microsoft থেকে ডাউনলোড করুন</string>
     <string name="get_download_about">%1$s, ওয়াই-ফাই ব্যবহার করা ভালো</string>
@@ -81,10 +81,10 @@
 
     <!-- Setup: what can go wrong -->
     <string name="error_connection">Microsoft-এর সার্ভারের সঙ্গে কানেকশন নেই। যতটা ডাউনলোড হয়েছে তা রাখা আছে।</string>
-    <string name="error_gone">Microsoft আর এই ফাইলটি দেয় না। PocketNT-এর নতুন ভার্সন হয়তো অন্য ফাইলের খোঁজ জানে। আপনার কাছে ESD ফাইল থাকলে সেটি ব্যবহার করতে পারেন।</string>
+    <string name="error_gone">Microsoft আর এই ফাইলটি দেয় না। DeskSlate-এর নতুন ভার্সন হয়তো অন্য ফাইলের খোঁজ জানে। আপনার কাছে ESD ফাইল থাকলে সেটি ব্যবহার করতে পারেন।</string>
     <string name="error_space">যথেষ্ট জায়গা নেই: %1$s দরকার, %2$s খালি আছে।</string>
     <string name="error_space_button">স্টোরেজ সেটিংস</string>
-    <string name="error_other_file">PocketNT এই ফাইলটি ব্যবহার করতে পারে না। এর জন্য Arm-এর Windows 11 %1$s-এর ESD ফাইল দরকার, এখানে দেওয়া ভাষাগুলির কোনো একটিতে। “লিঙ্ক কপি করুন” থেকে সেটির ঠিকানা পাবেন।</string>
+    <string name="error_other_file">DeskSlate এই ফাইলটি ব্যবহার করতে পারে না। এর জন্য Arm-এর Windows 11 %1$s-এর ESD ফাইল দরকার, এখানে দেওয়া ভাষাগুলির কোনো একটিতে। “লিঙ্ক কপি করুন” থেকে সেটির ঠিকানা পাবেন।</string>
     <string name="error_damaged">ফাইলটি নষ্ট হয়ে গেছে। আবার ডাউনলোড করুন।</string>
     <string name="error_open">ফাইলটি খোলা যাচ্ছে না।</string>
     <string name="error_no_chooser">এই ফোনে ফাইল বেছে নেওয়ার কোনো অ্যাপ নেই।</string>
@@ -96,11 +96,11 @@
     <string name="bar_hint">মেনুর জন্য এখানে ট্যাপ করুন: কীবোর্ড, প্রোগ্রাম ও আরও অনেক কিছু</string>
     <string name="bar_awake">স্ক্রিন চালু রাখুন</string>
     <string name="x86_title">32-বিট প্রোগ্রাম</string>
-    <string name="x86_about">%1$s একটি 32-বিট প্রোগ্রাম (x86)। এ ধরনের প্রোগ্রামের জন্য Windows-এর যা দরকার, তা এখনও এই ফোনে নেই। সেটি যোগ করা যায়।\n\nঅনেক সময় শুধু ইনস্টলারটি 32-বিট হয়, ভেতরের প্রোগ্রামটি নয়। PocketNT প্রোগ্রামটি বের করে চালুও করতে পারে।</string>
+    <string name="x86_about">%1$s একটি 32-বিট প্রোগ্রাম (x86)। এ ধরনের প্রোগ্রামের জন্য Windows-এর যা দরকার, তা এখনও এই ফোনে নেই। সেটি যোগ করা যায়।\n\nঅনেক সময় শুধু ইনস্টলারটি 32-বিট হয়, ভেতরের প্রোগ্রামটি নয়। DeskSlate প্রোগ্রামটি বের করে চালুও করতে পারে।</string>
     <string name="x86_unpack">প্রোগ্রামটি বের করুন</string>
     <string name="missing_title">একটি ফাইল নেই</string>
     <string name="missing_about">%1$s চালু হতে পারছে না, কারণ এর %2$s দরকার এবং ফাইলটি পাওয়া যায়নি।\n\nপ্রোগ্রামটি ফোনে কপি করে থাকলে এর পুরো ফোল্ডার কপি করুন। ফাইলটি যদি প্রোগ্রামের দরকারি অন্য কোনো সফ্টওয়্যারের হয়, তাহলে আগে সেটি ইনস্টল করুন।</string>
-    <string name="awake_on">PocketNT খোলা থাকলে স্ক্রিন চালু থাকবে।</string>
+    <string name="awake_on">DeskSlate খোলা থাকলে স্ক্রিন চালু থাকবে।</string>
     <string name="awake_off">স্ক্রিন Android-এর সেটিংস অনুযায়ী বন্ধ হবে, তবে ভিডিও প্লেয়ারের মতো কোনো প্রোগ্রামের স্ক্রিন দরকার হলে নয়।</string>
     <string name="bar_keyboard">কীবোর্ড</string>
     <string name="bar_display">ডিসপ্লে</string>
@@ -147,18 +147,18 @@
     <string name="lost_title">Windows বন্ধ হয়ে গেছে</string>
     <string name="lost_about">সেশনটি হঠাৎ শেষ হয়ে গেছে। রিপোর্টে বিস্তারিত আছে।</string>
     <string name="lost_killed">Android মেমোরি খালি করতে অথবা অনেক বেশি প্রসেস চলছিল বলে Windows বন্ধ করে দিয়েছে। অন্য অ্যাপ বন্ধ করলে এবং একসঙ্গে কম প্রোগ্রাম খুললে সুবিধা হতে পারে। এমন প্রায়ই হলে Android-এর ডেভেলপার বিকল্পে “চাইল্ড প্রসেস সংক্রান্ত বিধিনিষেধ বন্ধ করুন” (Disable child process restrictions) চালু করুন, যদি আপনার ফোনে সেটি থাকে।</string>
-    <string name="lost_forbidden">এই ফোনের Android এমন কিছুতে বাধা দিচ্ছে যা PocketNT-এর দরকার। অনুগ্রহ করে এটি রিপোর্ট করুন, যাতে ঠিক করা যায়।</string>
-    <string name="lost_crashed">PocketNT ক্র্যাশ করেছে (সিগন্যাল %1$d)। অনুগ্রহ করে এটি রিপোর্ট করুন, যাতে ঠিক করা যায়।</string>
-    <string name="lost_fatal">PocketNT আর চলতে পারছে না: %1$s</string>
+    <string name="lost_forbidden">এই ফোনের Android এমন কিছুতে বাধা দিচ্ছে যা DeskSlate-এর দরকার। অনুগ্রহ করে এটি রিপোর্ট করুন, যাতে ঠিক করা যায়।</string>
+    <string name="lost_crashed">DeskSlate ক্র্যাশ করেছে (সিগন্যাল %1$d)। অনুগ্রহ করে এটি রিপোর্ট করুন, যাতে ঠিক করা যায়।</string>
+    <string name="lost_fatal">DeskSlate আর চলতে পারছে না: %1$s</string>
     <string name="lost_space">ফোনের স্টোরেজ ভরে গেছে। চলার জন্য Windows-এর কিছু খালি জায়গা দরকার।</string>
-    <string name="unfit_pages">এই ফোন %1$d KB-এর মেমোরি পেজ ব্যবহার করে। Windows-এর 4 KB-এর পেজ দরকার, তাই PocketNT এখানে চলতে পারবে না।</string>
+    <string name="unfit_pages">এই ফোন %1$d KB-এর মেমোরি পেজ ব্যবহার করে। Windows-এর 4 KB-এর পেজ দরকার, তাই DeskSlate এখানে চলতে পারবে না।</string>
     <string name="slow_title">স্বাভাবিকের চেয়ে বেশি সময় লাগছে</string>
     <string name="slow_about">Windows চলছে, কিন্তু এর ডেস্কটপ এখনও আসেনি। ধীরগতির ফোনে প্রথমবার চালু হতে সময় লাগতে পারে।</string>
     <string name="slow_wait">অপেক্ষা করুন</string>
-    <string name="gpu_title">PocketNT-এ এই ফোনের GPU এখনও কাজ করে না</string>
+    <string name="gpu_title">DeskSlate-এ এই ফোনের GPU এখনও কাজ করে না</string>
     <string name="gpu_about">ডেস্কটপ ও সাধারণ প্রোগ্রাম স্বাভাবিকভাবেই চলে। Edge ও গেমের মতো যেসব প্রোগ্রাম Direct3D ব্যবহার করে সেগুলি ধীরে চলবে, কারণ তাদের গ্রাফিক্স প্রসেসর আঁকে।\n\nআপনার রিপোর্ট আমাদের এই GPU-এর জন্য ব্যবস্থা করতে সাহায্য করবে।</string>
     <string name="lost_again">আবার চালু করুন</string>
-    <string name="log_title">PocketNT-এর লগ</string>
+    <string name="log_title">DeskSlate-এর লগ</string>
     <string name="running">Windows চলছে</string>
     <string name="turn_off">বন্ধ করুন</string>
     <string name="channel_setup">সেটআপ</string>
@@ -184,8 +184,8 @@
     <string name="gpu_on">আবার GPU দিয়ে আঁকুন</string>
     <string name="gpu_next_start">Windows পরের বার চালু হলে কার্যকর হবে</string>
 
-    <string name="old_title">PocketNT-এর জন্য Android 10 বা তার পরের ভার্সন দরকার</string>
-    <string name="old_about">এই ডিভাইসে Android %1$s আছে। Android 10 বা তার পরের ভার্সনে আপডেট করলে PocketNT এখানে চলতে পারবে।</string>
+    <string name="old_title">DeskSlate-এর জন্য Android 10 বা তার পরের ভার্সন দরকার</string>
+    <string name="old_about">এই ডিভাইসে Android %1$s আছে। Android 10 বা তার পরের ভার্সনে আপডেট করলে DeskSlate এখানে চলতে পারবে।</string>
 
     <!-- New versions, and the report -->
     <string name="help_updates">নতুন ভার্সন আছে কি না দেখুন (এটি %1$s)</string>
@@ -196,21 +196,21 @@
     <string name="report_attach">এটি আপনার ফোনে থাকা একটি টেক্সট ফাইল:\n\n%1$s\n\nঅনুগ্রহ করে এটি GitHub-এর ফর্মের শেষ ঘরে যোগ করুন: ঘরটিতে ট্যাপ করুন, তারপর “Paste, drop, or click to add files”-এ। আপনার ফাইলের নাম ও ওয়েব ঠিকানা সরিয়ে দেওয়া হয়েছে; পাঠানোর আগে ফাইলটি খুলে দেখতে পারেন।</string>
     <string name="report_open">GitHub খুলুন</string>
     <string name="report_copied">রিপোর্ট কপি করা হয়েছে। ফর্মের শেষ ঘরে পেস্ট করুন।</string>
-    <string name="update_title">PocketNT %1$s এসে গেছে</string>
+    <string name="update_title">DeskSlate %1$s এসে গেছে</string>
     <string name="update_about">আপনার আছে %1$s। Windows ও আপনার ফাইলগুলি থেকে যাবে।</string>
     <string name="update_save">ইনস্টল করলে Windows বন্ধ হয়ে যাবে, তাই আগে সেখানে আপনার কাজ সেভ করুন।</string>
     <string name="update_no_news">নতুন কী আছে তা জানা যায়নি। ডাউনলোড পৃষ্ঠায় তা পাবেন।</string>
     <string name="update_now">আপডেট করুন</string>
-    <string name="update_loading">PocketNT %1$s ডাউনলোড হচ্ছে</string>
+    <string name="update_loading">DeskSlate %1$s ডাউনলোড হচ্ছে</string>
     <string name="update_failed">আপডেট ডাউনলোড করা যায়নি</string>
     <string name="update_get">ডাউনলোড পৃষ্ঠা</string>
     <string name="update_skip">এই ভার্সনটি বাদ দিন</string>
     <string name="update_looking">নতুন ভার্সন খোঁজা হচ্ছে…</string>
     <string name="update_none">আপনার কাছে সবচেয়ে নতুন ভার্সনটিই আছে</string>
     <string name="update_unknown">GitHub-এর সঙ্গে কানেক্ট করা যাচ্ছে না</string>
-    <string name="update_yours">এটি PocketNT %1$s।</string>
-    <string name="update_is_on">PocketNT দিনে একবার নতুন ভার্সন খোঁজে।</string>
-    <string name="update_is_off">PocketNT নিজে থেকে নতুন ভার্সন খোঁজে না।</string>
+    <string name="update_yours">এটি DeskSlate %1$s।</string>
+    <string name="update_is_on">DeskSlate দিনে একবার নতুন ভার্সন খোঁজে।</string>
+    <string name="update_is_off">DeskSlate নিজে থেকে নতুন ভার্সন খোঁজে না।</string>
     <string name="update_turn_off">বন্ধ করুন</string>
     <string name="update_turn_on">চালু করুন</string>
     <string name="bar_programs">প্রোগ্রাম নিন</string>
@@ -267,5 +267,5 @@
     <string name="add32_failed">32-বিট প্রোগ্রামের অংশটি যোগ করা যায়নি: %1$s</string>
     <string name="add32_working">%1$d %% হয়েছে।</string>
     <string name="add32_stop">থামান</string>
-    <string name="add32_again">PocketNT এখন যে ভার্সন ইনস্টল করে, এই Windows সেই ভার্সনের নয়। 32-বিট প্রোগ্রাম চালাতে পারে এমন Windows পেতে “Windows আবার ইনস্টল করুন” ব্যবহার করুন।</string>
+    <string name="add32_again">DeskSlate এখন যে ভার্সন ইনস্টল করে, এই Windows সেই ভার্সনের নয়। 32-বিট প্রোগ্রাম চালাতে পারে এমন Windows পেতে “Windows আবার ইনস্টল করুন” ব্যবহার করুন।</string>
 </resources>

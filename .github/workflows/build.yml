@@ -77,7 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PocketNT-debug
-          path: build-apk/PocketNT.apk
+          path: build-apk/DeskSlate.apk
       - uses: actions/upload-artifact@v4
         with:
           name: kernel

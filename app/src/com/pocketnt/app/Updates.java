@@ -31,12 +31,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Whether there is a newer PocketNT. At most once a day the app asks GitHub for the address of the latest release, which
+ * Whether there is a newer DeskSlate. At most once a day the app asks GitHub for the address of the latest release, which
  * ends in its version. If that is newer, it reads what has changed, and shows it. The new version is downloaded when the
  * user wants it, and installed by Android, which asks and takes only one with the same signature. It can be turned off.
  */
 final class Updates {
-    private static final String REPO = "everettjf/PocketNT";
+    private static final String REPO = "jeiel85/DeskSlate";
     static final String PAGE = "https://github.com/" + REPO + "/releases/latest";
     static final String FILE = "PocketNT-update.apk";  // in the cache folder
     private static final int MOST_NOTES = 1 << 20;
@@ -123,7 +123,7 @@ final class Updates {
         shown.setButton(AlertDialog.BUTTON_NEGATIVE, a.getString(R.string.cancel), (d, w) -> cancelled.set(true));
         shown.show();
         String address = pretendApk != null ? pretendApk
-                : "https://github.com/" + REPO + "/releases/download/v" + latest + "/PocketNT-" + latest + ".apk";
+                : "https://github.com/" + REPO + "/releases/download/v" + latest + "/DeskSlate-" + latest + ".apk";
         new Thread(() -> {
             String wrong = null;
             try {

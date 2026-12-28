@@ -52,7 +52,7 @@ public final class MainActivity extends PanelActivity {
         boolean fresh = state == null && !session.running();
         session.attach(this);
         pretend(getIntent());
-        // `adb shell am start -S -n com.pocketnt.app/.MainActivity --ez import true`
+        // `adb shell am start -S -n com.jeiel85.deskslate/com.pocketnt.app.MainActivity --ez import true`
         // (re)imports a pushed rootfs.tar, replacing an installed root.
         boolean reimport = getIntent().getBooleanExtra("import", false) && session.kernel.importTar().isFile();
         session.kernel.tidy();

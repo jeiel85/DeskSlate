@@ -13,7 +13,7 @@ if [[ -z "${JAVA_HOME:-}" && -d "/Applications/Android Studio.app/Contents/jbr/C
   export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 fi
 [[ $# = 1 && -f "$1" ]] || { echo "usage: scripts/sign_apk.sh KEYSTORE" >&2; exit 2; }
-IN="$ROOT/build-apk/aligned.apk" OUT="$ROOT/build-apk/PocketNT-release.apk"
+IN="$ROOT/build-apk/aligned.apk" OUT="$ROOT/build-apk/DeskSlate-release.apk"
 [[ -f "$IN" ]] || { echo "Run scripts/build_apk.sh first" >&2; exit 1; }
 if "$BT/aapt2" dump badging "$IN" | grep -q application-debuggable; then
   echo "This is a debug build. Build it with POCKETNT_RELEASE=1." >&2

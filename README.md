@@ -1,6 +1,12 @@
 <img src="site/static/icon.svg" width="96" height="96" alt="The PocketNT icon: the Android robot with a window in its body">
 
-# PocketNT
+# DeskSlate
+
+**A Windows laptop out of an Android tablet.** DeskSlate is a fork of [PocketNT](https://github.com/everettjf/PocketNT) by everettjf and its
+contributors, under the same license, the [GPLv3](LICENSE). It is an app of its own, `com.jeiel85.deskslate`, with its own signature and
+updates. The code keeps the names of PocketNT, so that what is new there can be merged. What follows describes PocketNT.
+
+## PocketNT
 
 **Run Windows programs on Android: ARM64 natively, x64 with Windows' own translator.**
 

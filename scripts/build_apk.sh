@@ -5,6 +5,7 @@
 # and pntsetup, which unpacks the Windows image, as libpntsetup.so. The Windows
 # programs of our own, the shell, the graphics driver and the audio library, are
 # assets: the app puts them into its root, so an update brings them along. They need zig.
+# The app is com.jeiel85.deskslate, so that Android does not take it for the original; the code keeps its package.
 # POCKETNT_APP_ID=com.pocketnt.app.test makes an app that can be installed beside the usual one.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -30,7 +31,7 @@ fi
 rm -rf "$OUT"
 mkdir -p "$OUT/res" "$OUT/classes" "$OUT/dex" "$OUT/apk/lib/arm64-v8a" "$OUT/apk/assets"
 
-ID="${POCKETNT_APP_ID:-com.pocketnt.app}"
+ID="${POCKETNT_APP_ID:-com.jeiel85.deskslate}"
 sed "s/com\.pocketnt\.app\.files/$ID.files/" "$ROOT/app/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 "$BT/aapt2" compile --dir "$ROOT/app/res" -o "$OUT/res/compiled.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
@@ -63,5 +64,5 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 KS="${POCKETNT_KEYSTORE:-$HOME/.android/debug.keystore}"
 "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:${POCKETNT_KS_PASS:-android}" \
-  --out "$OUT/PocketNT.apk" "$OUT/aligned.apk"
-echo "[apk] $OUT/PocketNT.apk"
+  --out "$OUT/DeskSlate.apk" "$OUT/aligned.apk"
+echo "[apk] $OUT/DeskSlate.apk"

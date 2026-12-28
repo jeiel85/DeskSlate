@@ -27,11 +27,11 @@ import java.util.Locale;
 
 /**
  * The Windows images PocketNT is made for. They are on Microsoft's servers, in one file for each language. The app
- * keeps its copy in the phone's Download/PocketNT, where the user sees it and where it outlives the app.
+ * keeps its copy in the phone's Download/DeskSlate, where the user sees it and where it outlives the app.
  */
 final class WindowsImage {
     static final String VERSION = "26H2", EDITION = "Professional";
-    static final String FOLDER = Environment.DIRECTORY_DOWNLOADS + "/PocketNT";
+    static final String FOLDER = Environment.DIRECTORY_DOWNLOADS + "/DeskSlate";
     private static final String SERVER = "http://dl.delivery.mp.microsoft.com/filestreamingservice/files/",
             BUILD_26H2 = "26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_A64FRE_";
 
