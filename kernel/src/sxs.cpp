@@ -7,7 +7,8 @@
 // versioned class is not registered yet it loads the DLL and has it register the class.
 //
 // The others are private: a directory next to the program, with a manifest that lists its DLLs. The
-// context then says where these are.
+// context then says where these are. A program may list DLLs in its own manifest too, which are next to
+// it. Office does, as it has the loader look for all others in System32 only.
 //
 // The layouts are the documented ACTIVATION_CONTEXT_* structures; offsets are from the start of the
 // data, or of the section inside a section.
@@ -60,7 +61,7 @@ u32 hash_x65599(const std::u16string& s) {
     return h;
 }
 
-// The program's manifest: its resource of the type 24 and the name 1.
+// The program's manifest: its resource of the type 24 and the name 1, without the comments.
 std::string manifest_of(u64 base) {
     const u8* image = gp<u8>(base);
     auto rd = [](const u8* p) {
@@ -84,7 +85,12 @@ std::string manifest_of(u64 base) {
     if (at & 0x80000000) at = find(root + (at & 0x7FFFFFFF), 1);
     if (at & 0x80000000) at = find(root + (at & 0x7FFFFFFF), ~0u);
     if (!at || at & 0x80000000) return {};
-    return std::string(reinterpret_cast<const char*>(image + rd(root + at)), rd(root + at + 4));
+    std::string xml(reinterpret_cast<const char*>(image + rd(root + at)), rd(root + at + 4));
+    for (size_t from = 0; (from = xml.find("<!--", from)) != std::string::npos;) {
+        size_t to = xml.find("-->", from + 4);
+        xml.erase(from, to == std::string::npos ? to : to + 3 - from);
+    }
+    return xml;
 }
 
 // The values of `attribute` in every element <name ...> of a manifest.
@@ -111,14 +117,15 @@ struct Private {
     std::u16string dll, directory;  // the latter ends with a backslash
 };
 
-// The DLLs of the private assemblies the program's manifest names.
+// The DLLs the program's manifest names, and those of the private assemblies it names.
 std::vector<Private> private_dlls(const std::u16string& program, u64 base) {
     std::vector<Private> out;
     std::u16string dir = program.substr(0, program.rfind(u'\\') + 1);
+    auto dos = [](const std::u16string& in) { return in.starts_with(u"\\??\\") ? in.substr(4) : in; };
     std::string xml = manifest_of(base);
+    for (const std::string& dll : attributes(xml, "file", "name")) out.push_back({widen(dll), dos(dir)});
     size_t dep = xml.find("<dependency");
-    if (dep == std::string::npos) return out;
-    for (const std::string& name : attributes(xml.substr(dep), "assemblyIdentity", "name")) {
+    for (const std::string& name : attributes(dep == std::string::npos ? "" : xml.substr(dep), "assemblyIdentity", "name")) {
         if (name.starts_with("Microsoft.Windows.")) continue;
         for (const std::u16string& in : {dir, dir + widen(name) + u"\\"}) {
             ResolvedPath rp;
@@ -128,9 +135,8 @@ std::vector<Private> private_dlls(const std::u16string& program, u64 base) {
             std::string text(1 << 16, 0);
             text.resize(std::fread(text.data(), 1, text.size(), f));
             std::fclose(f);
-            std::u16string dos = in.compare(0, 4, u"\\??\\") == 0 ? in.substr(4) : in;
-            for (const std::string& dll : attributes(text, "file", "name")) out.push_back({widen(dll), dos});
-            PN_INFO("[sxs] assembly %s in %s", name.c_str(), narrow(dos).c_str());
+            for (const std::string& dll : attributes(text, "file", "name")) out.push_back({widen(dll), dos(in)});
+            PN_INFO("[sxs] assembly %s in %s", name.c_str(), narrow(dos(in)).c_str());
             break;
         }
     }

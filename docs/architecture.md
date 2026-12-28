@@ -125,7 +125,7 @@ x64 programs. What differs is listed in the file, and `image.cpp` applies it whe
 
 **Several versions of one DLL.** Windows makes an activation context from a program's manifest and the
 assemblies in WinSxS. Here (`sxs.cpp`) it says two things: common controls are always version 6, and
-where the DLLs of private assemblies are, which are directories next to the program.
+where the DLLs of private assemblies are, which are directories next to the program, and those the program's own manifest lists.
 
 **x64 programs.** PocketNT has no translator. Windows 11 for Arm brings one, Prism (`xtajit64.dll`), an ordinary DLL that `ntdll` loads
 into the process of an x64 program. System DLLs run in their x64 view, whose code is still ARM64 (Microsoft calls it
