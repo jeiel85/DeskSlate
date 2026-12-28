@@ -6,7 +6,7 @@ This takes a macOS or Linux computer with the Android NDK, SDK build tools, CMak
 [Zig](https://ziglang.org), Python 3 and a JDK.
 
 ```bash
-git clone https://github.com/everettjf/PocketNT.git && cd PocketNT
+git clone https://github.com/jeiel85/DeskSlate.git && cd DeskSlate
 ```
 
 | Script | Builds |
@@ -15,9 +15,10 @@ git clone https://github.com/everettjf/PocketNT.git && cd PocketNT
 | `./scripts/build_driver.sh` | the Direct3D driver and the audio library, which are Windows DLLs |
 | `./scripts/build_shell.sh` | the desktop's shell, a Windows program |
 | `./scripts/build_apk.sh` | the app, with all of the above; run it last |
+| `python scripts/build_apk_windows.py` | the same on a Windows PC; `--sign` signs it with the key in `.keystore` |
 
 ```bash
-adb install -r build-apk/PocketNT.apk
+adb install -r build-apk/DeskSlate.apk
 ```
 
 A newer APK brings its own shell, graphics driver and audio library along; the Windows files stay.
