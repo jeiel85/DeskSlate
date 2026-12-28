@@ -202,6 +202,8 @@ Apart from what the next versions are about:
 - Remote Desktop Connection stops where it asks for the password, in a window made with XAML.
 - The network icon's service says that there is no connection, though there is. Programs that ask it may believe that.
 - AAC sound does not play: Windows' decoder asks for a license check that PocketNT does not have.
+- Microsoft's Office does not start: Windows' licensing service, `sppsvc.exe`, ends as it starts. Parts of its code are encrypted, for
+  Windows' kernel to unlock. That protects licenses, so PocketNT does not get around it.
 - Where a program draws its caret itself, PocketNT looks for it in the picture after a tap. A caret that does not blink, or
   fades, is not found; then the keyboard has to be opened from the bar.
 - Edge's pages do not run in app containers, which need the firewall's service, and its first-run pages

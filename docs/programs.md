@@ -82,6 +82,7 @@ version where there is one: it starts faster and needs less memory.
 | [Snes9x](https://www.snes9x.com/) 1.63 | the x64 zip | its window opens. **No sound**: it wants XAudio2 |
 | [Roblox Studio](https://create.roblox.com/) | its installer | installs, starts, and shows the page to log in. We did not log in, so what comes after is **not tried** |
 | [WinRust](https://github.com/HuhDept/WinRust) 0.9.0 | its installer | a desktop of its own: taskbar, Start and file manager work. Its file search **does not get installed**: it needs the Task Scheduler |
+| [Microsoft 365](https://www.microsoft.com/microsoft-365) (Office) 16.0.20729 | the Office Deployment Tool | **does not work**. All its files get installed, but then it registers its license with Windows' licensing service, which does not run here. The setup ends with error 30015-11, and Word says that it could not start (23) |
 
 ## For x86 (32-bit)
 
