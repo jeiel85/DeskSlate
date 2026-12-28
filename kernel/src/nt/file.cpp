@@ -115,7 +115,12 @@ static u32 attributes_of(const struct stat& sb, const std::string& path) {
 
 static bool set_attributes(const std::string& path, u32 a) {
     a &= kKeptAttributes;
-    return setxattr(path.c_str(), kAttributes, &a, sizeof a, 0) == 0;
+    if (setxattr(path.c_str(), kAttributes, &a, sizeof a, 0) == 0) return true;
+    // The phone's shared storage and its cards have no room for them. FAT too drops what it cannot keep, and programs such
+    // as Git give up when they hear an error.
+    if (errno != EOPNOTSUPP) return false;
+    PN_TRACE("    attributes %x of %s are not kept", a, path.c_str());
+    return true;
 }
 
 struct BasicInfo {
@@ -148,6 +153,7 @@ NTSTATUS errno_status(int e) {
         case EISDIR: return st::FILE_IS_A_DIRECTORY;
         case ENOTEMPTY: return st::DIRECTORY_NOT_EMPTY;
         case ENOSPC: return 0xC000007F;  // STATUS_DISK_FULL
+        case EXDEV: return 0xC00000D4;  // STATUS_NOT_SAME_DEVICE: a file that goes to another drive is copied then
         case EPIPE: return st::PIPE_BROKEN;
     }
     return st::UNSUCCESSFUL;
