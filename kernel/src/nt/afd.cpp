@@ -9,6 +9,7 @@
 
 #include <fcntl.h>
 #include <ifaddrs.h>
+#include <linux/filter.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -179,6 +180,30 @@ u32 address_out(const sockaddr_storage& a, u64 p, u32 room) {
     if (a.ss_family != AF_INET6) std::memset(reinterpret_cast<char*>(&b) + 8, 0, 8);
     if (p) std::memcpy(gp<void>(p), &b, std::min(n, room));
     return std::min(n, room);
+}
+
+// Whether a socket takes connections at every address of the device. One without an address gets that by listening.
+bool listens_anywhere(int fd) {
+    sockaddr_storage a{};
+    socklen_t len = sizeof a;
+    if (getsockname(fd, reinterpret_cast<sockaddr*>(&a), &len) != 0) return true;
+    if (a.ss_family == AF_INET) return reinterpret_cast<sockaddr_in&>(a).sin_addr.s_addr == htonl(INADDR_ANY);
+    if (a.ss_family != AF_INET6) return false;
+    const in6_addr& at = reinterpret_cast<sockaddr_in6&>(a).sin6_addr;
+    return IN6_IS_ADDR_UNSPECIFIED(&at) || (IN6_IS_ADDR_V4MAPPED(&at) && at.s6_addr32[3] == htonl(INADDR_ANY));
+}
+
+// Has a socket take only what comes from this device, also at its own address in the network: that all goes through "lo",
+// which is always the first interface. (An app may not use SO_BINDTODEVICE on every phone.)
+bool keep_to_this_device(int fd) {
+    sock_filter code[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, static_cast<u32>(SKF_AD_OFF + SKF_AD_IFINDEX)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 1, 0, 1),
+        BPF_STMT(BPF_RET | BPF_K, 0xffffffff),
+        BPF_STMT(BPF_RET | BPF_K, 0),
+    };
+    sock_fprog prog{static_cast<unsigned short>(std::size(code)), code};
+    return setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &prog, sizeof prog) == 0;
 }
 
 std::string address_text(const sockaddr_storage& a) {
@@ -1084,6 +1109,12 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
         }
         case 2: {  // AFD_START_LISTEN {BOOLEAN SanActive; ULONG Backlog; BOOLEAN DelayedAcceptance}
             if (in_len < 8) return st::INVALID_PARAMETER;
+            // Windows' firewall keeps others out, and does not run here: without it, whoever is in the same network gets to
+            // the services of an administrator without a password. A program that means to serve others names the address.
+            if (listens_anywhere(ep->fd) && !keep_to_this_device(ep->fd)) {
+                PN_INFO("[net] cannot keep a listening socket to this device: %s", strerror(errno));
+                return net_status(errno);
+            }
             if (::listen(ep->fd, static_cast<int>(std::min<u32>(*gp<u32>(in + 4), 4096))) != 0) return net_status(errno);
             std::lock_guard lk(net().mu);
             ep->listening = true;
