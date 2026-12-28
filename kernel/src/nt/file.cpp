@@ -55,7 +55,7 @@ File::~File() {
     if (fd >= 0 && owns_fd) ::close(fd);
     if (delete_on_close && !host_path.empty()) {
         journal(host_path, kDeleted);
-        if ((directory ? rmdir(host_path.c_str()) : unlink(host_path.c_str())) != 0)
+        if ((directory && !is_link() ? rmdir(host_path.c_str()) : unlink(host_path.c_str())) != 0)
             PN_TRACE("    %s stays: %s", host_path.c_str(), std::strerror(errno));
     }
 }
@@ -81,7 +81,7 @@ std::u16string file_device_path(Object* o) {
 // ---- time and attributes --------------------------------------------------------------------
 
 constexpr u32 FILE_ATTRIBUTE_READONLY = 0x1, FILE_ATTRIBUTE_HIDDEN = 0x2, FILE_ATTRIBUTE_SYSTEM = 0x4, FILE_ATTRIBUTE_DIRECTORY = 0x10,
-              FILE_ATTRIBUTE_ARCHIVE = 0x20, FILE_ATTRIBUTE_NORMAL = 0x80;
+              FILE_ATTRIBUTE_ARCHIVE = 0x20, FILE_ATTRIBUTE_NORMAL = 0x80, FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
 
 static u64 nt_time(const timespec& ts) {
     return static_cast<u64>(ts.tv_sec) * 10000000ull + ts.tv_nsec / 100 + 116444736000000000ull;
@@ -97,6 +97,8 @@ constexpr char kAttributes[] = "user.nt.attributes";
 constexpr u32 kKeptAttributes = 0x1 | 0x2 | 0x4 | 0x20 | 0x100 | 0x2000;  // read-only, hidden, system, archive, temporary, not indexed
 
 static u32 attributes_of(const struct stat& sb, const std::string& path) {
+    if (Link link; S_ISLNK(sb.st_mode) && read_link(path, link))
+        return FILE_ATTRIBUTE_REPARSE_POINT | (link.directory ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_ARCHIVE);
     const u32 type = S_ISDIR(sb.st_mode) ? FILE_ATTRIBUTE_DIRECTORY : 0;
     u32 a = 0;
     if (getxattr(path.c_str(), kAttributes, &a, sizeof a) == sizeof a) a |= type;
@@ -137,7 +139,7 @@ bool file_stat(const std::string& path, FileStat& out) {
     struct stat sb;
     if (lstat(path.c_str(), &sb) != 0) return false;
     BasicInfo b = basic_of(sb, path);
-    bool dir = S_ISDIR(sb.st_mode);
+    bool dir = S_ISDIR(sb.st_mode) || (b.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT);
     out = {b.CreationTime, b.LastWriteTime, b.ChangeTime, b.LastAccessTime, dir ? 0 : u64(align_up(sb.st_size, 4096)),
            dir ? 0 : u64(sb.st_size), u64(sb.st_ino), b.FileAttributes};
     return true;
@@ -246,8 +248,20 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
     }
     if (!rp.parent_exists) return st::OBJECT_PATH_NOT_FOUND;
 
+    // A link is opened itself if the program asks for that, and else what it leads to.
+    Link link;
+    bool itself = rp.exists && read_link(rp.host, link);
+    if (itself && (!(options & FILE_OPEN_REPARSE_POINT) || (disposition != FILE_OPEN && disposition != FILE_OPEN_IF && disposition != FILE_CREATE))) {
+        for (int left = kMostLinks; rp.exists && read_link(rp.host, link);) {
+            if (!left--) return kTooManyLinks;
+            s = resolve_nt_path(link_target(rp.host, link), rp);
+            if (!nt_success(s)) return s;
+        }
+        itself = false;
+    }
+
     struct stat sb;
-    bool exists = rp.exists && stat(rp.host.c_str(), &sb) == 0;
+    bool exists = rp.exists && (itself ? lstat(rp.host.c_str(), &sb) : stat(rp.host.c_str(), &sb)) == 0;
     u32 info = FILE_OPENED;
     const bool drive = exists && !path.empty() && (path.back() == u':' || path.back() == u'}') &&
                        volume_of(rp.host) && volume_of(rp.host)->host == rp.host;  // \\.\C:, a drive as a whole
@@ -257,14 +271,15 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
         return 0xC00000A2;  // STATUS_MEDIA_WRITE_PROTECTED
     if (exists) {
         if (disposition == FILE_CREATE) return st::OBJECT_NAME_COLLISION;
-        if (S_ISDIR(sb.st_mode) && (options & FILE_NON_DIRECTORY_FILE) && !drive) {
+        const bool is_dir = itself ? link.directory : S_ISDIR(sb.st_mode);
+        if (is_dir && (options & FILE_NON_DIRECTORY_FILE) && !drive) {
             PN_TRACE("    open %s: a directory", narrow(path).c_str());
             return st::FILE_IS_A_DIRECTORY;
         }
-        if (!S_ISDIR(sb.st_mode) && (options & FILE_DIRECTORY_FILE)) return st::NOT_A_DIRECTORY;
+        if (!is_dir && (options & FILE_DIRECTORY_FILE)) return st::NOT_A_DIRECTORY;
         bool replaces = disposition == FILE_SUPERSEDE || disposition == FILE_OVERWRITE || disposition == FILE_OVERWRITE_IF;
         // WRITE_DATA, APPEND_DATA, GENERIC_WRITE, GENERIC_ALL
-        if (!S_ISDIR(sb.st_mode) && ((access & 0x50000006) || replaces) && (attributes_of(sb, rp.host) & FILE_ATTRIBUTE_READONLY))
+        if (!is_dir && !itself && ((access & 0x50000006) || replaces) && (attributes_of(sb, rp.host) & FILE_ATTRIBUTE_READONLY))
             return st::ACCESS_DENIED;
     } else {
         if (disposition == FILE_OPEN || disposition == FILE_OVERWRITE) return st::OBJECT_NAME_NOT_FOUND;
@@ -284,8 +299,10 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
     }
 
     int fd;
-    bool dir = S_ISDIR(sb.st_mode);
-    if (dir) {
+    bool dir = itself ? link.directory : S_ISDIR(sb.st_mode);
+    if (itself) {
+        fd = ::open(rp.host.c_str(), O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    } else if (dir) {
         fd = ::open(rp.host.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     } else {
         fd = wants_write(access) ? ::open(rp.host.c_str(), O_RDWR | O_CLOEXEC) : -1;
@@ -294,7 +311,7 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
     if (fd < 0) return errno_status(errno);
     bool replaces = exists && !dir &&
                     (disposition == FILE_SUPERSEDE || disposition == FILE_OVERWRITE || disposition == FILE_OVERWRITE_IF);
-    s = share_open(fd, access | (replaces ? 0x2u : 0u), share);
+    s = itself ? st::SUCCESS : share_open(fd, access | (replaces ? 0x2u : 0u), share);
     if (!nt_success(s)) {
         PN_TRACE("    open %s: in use (access %x, share %x)", narrow(path).c_str(), access, share);
         ::close(fd);
@@ -505,6 +522,7 @@ NTSYS(NtCancelIoFileEx) {
 static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written) {
     struct stat sb {};
     bool have = f->fd >= 0 && fstat(f->fd, &sb) == 0;
+    if (S_ISLNK(sb.st_mode)) sb.st_size = 0;  // a link itself
     auto need = [&](u32 n) { written = n; return len >= n; };
     std::u16string dos = f->host_path.empty() ? u"" : host_to_dos(f->host_path);
     std::u16string name_no_drive = dos.size() > 2 ? dos.substr(2) : u"\\";
@@ -527,7 +545,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
                 *gp<u64>(buf) = align_up(sb.st_size, 4096);
                 *gp<u64>(buf + 8) = sb.st_size;
                 *gp<u32>(buf + 16) = static_cast<u32>(sb.st_nlink);
-                gp<u8>(buf)[21] = S_ISDIR(sb.st_mode);
+                gp<u8>(buf)[21] = S_ISDIR(sb.st_mode) || f->directory;
             } else {
                 *gp<u32>(buf + 16) = 1;
             }
@@ -596,7 +614,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
         case 35: {  // FileAttributeTagInformation
             if (!need(8)) return st::INFO_LENGTH_MISMATCH;
             *gp<u32>(buf) = have ? attributes_of(sb, f->host_path) : FILE_ATTRIBUTE_NORMAL;
-            *gp<u32>(buf + 4) = 0;
+            *gp<u32>(buf + 4) = have ? reparse_tag(sb, f->host_path) : 0;
             return st::SUCCESS;
         }
         case 43: if (!need(4)) return st::INFO_LENGTH_MISMATCH; *gp<u32>(buf) = 2; return st::SUCCESS;  // FileIoPriorityHintInformation
@@ -618,6 +636,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
                 *gp<u64>(buf + 40) = align_up(sb.st_size, 4096);
                 *gp<u64>(buf + 48) = sb.st_size;
                 *gp<u32>(buf + 56) = bi.FileAttributes;
+                *gp<u32>(buf + 60) = reparse_tag(sb, f->host_path);
                 *gp<u32>(buf + 64) = static_cast<u32>(sb.st_nlink);
                 *gp<u32>(buf + 68) = file_rights(f->access);
             }
@@ -641,6 +660,7 @@ static NTSTATUS fill_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written)
                 *gp<u64>(buf + 40) = align_up(sb.st_size, 4096);
                 *gp<u64>(buf + 48) = sb.st_size;
                 *gp<u32>(buf + 56) = bi.FileAttributes;
+                *gp<u32>(buf + 60) = reparse_tag(sb, f->host_path);
                 *gp<u32>(buf + 64) = static_cast<u32>(sb.st_nlink);
                 *gp<u32>(buf + 68) = 7;     // FILE_DEVICE_DISK
                 *gp<u32>(buf + 72) = 0x20;  // FILE_DEVICE_IS_MOUNTED
@@ -718,6 +738,10 @@ NTSYS(NtSetInformationFile) {
             };
             set(t[0], b.LastAccessTime);
             set(t[1], b.LastWriteTime);
+            if (f->is_link()) {  // has times, but no attributes
+                utimensat(AT_FDCWD, f->host_path.c_str(), t, AT_SYMLINK_NOFOLLOW);
+                break;
+            }
             if (b.FileAttributes && !set_attributes(f->host_path, b.FileAttributes)) return errno_status(errno);
             if (t[0].tv_nsec != UTIME_OMIT || t[1].tv_nsec != UTIME_OMIT) futimens(f->fd, t);
             break;
@@ -727,6 +751,10 @@ NTSYS(NtSetInformationFile) {
             u32 fl = cls == 13 ? gp<u8>(buf)[0] != 0 : *gp<u32>(buf);
             struct stat sb;
             std::error_code ec;
+            if (f->is_link()) {  // goes by itself, whatever it leads to
+                f->delete_on_close = (fl & 1) != 0;
+                break;
+            }
             if ((fl & 0x11) == 1 && !f->directory && !f->host_path.empty() && stat(f->host_path.c_str(), &sb) == 0 &&
                 (attributes_of(sb, f->host_path) & FILE_ATTRIBUTE_READONLY))
                 return st::CANNOT_DELETE;
@@ -822,7 +850,7 @@ static NTSTATUS query_attributes(u64 attrs, bool full, u64 out) {
     if (!nt_success(s)) return s;
     if (!rp.device.empty()) return st::OBJECT_NAME_NOT_FOUND;
     struct stat sb;
-    if (!rp.exists || stat(rp.host.c_str(), &sb) != 0) return st::OBJECT_NAME_NOT_FOUND;
+    if (!rp.exists || file_lstat(rp.host, sb) != 0) return st::OBJECT_NAME_NOT_FOUND;
     BasicInfo bi = basic_of(sb, rp.host);
     if (!full) {
         std::memcpy(gp<void>(out), &bi, sizeof(bi));
@@ -852,7 +880,10 @@ NTSYS(NtQueryInformationByName) {
     if (!nt_success(s)) return s;
     if (!rp.device.empty() || !rp.exists) return st::OBJECT_NAME_NOT_FOUND;
     File f;
-    f.fd = ::open(rp.host.c_str(), O_PATH | O_CLOEXEC);
+    Link link;
+    const bool itself = read_link(rp.host, link);
+    f.fd = ::open(rp.host.c_str(), O_PATH | O_CLOEXEC | (itself ? O_NOFOLLOW : 0));
+    f.directory = itself && link.directory;
     if (f.fd < 0) return errno_status(errno);
     f.host_path = rp.host;
     f.access = 0x1F01FF;
@@ -931,6 +962,7 @@ NTSYS(NtQueryVolumeInformationFile) {
             n = 12 + static_cast<u32>(fs.size() * 2);
             if (len < 12) return st::INFO_LENGTH_MISMATCH;
             *gp<u32>(buf) = 0x0000000F | 0x00040000;  // case preserving/sensitive search, unicode, ACLs; named streams
+            if (const Volume* v = volume_of(f->host_path); v && v->letter == u'C') *gp<u32>(buf) |= 0x80;  // reparse points
             if (disc) *gp<u32>(buf) = 0x00080006;  // preserves case, Unicode, read-only
             *gp<int32_t>(buf + 4) = 255;
             *gp<u32>(buf + 8) = static_cast<u32>(fs.size() * 2);
@@ -1005,6 +1037,10 @@ static void write_dir_entry(u32 cls, u64 at, const struct stat& sb, const std::s
     *gp<u32>(at + 0x38) = bi.FileAttributes;
     *gp<u32>(at + 0x3C) = nb;
     u32 name_off = 0x40;
+    if (const u32 tag = cls != 1 ? reparse_tag(sb, path) : 0) {  // in the place of the size of extended attributes
+        *gp<u32>(at + 0x40) = tag;
+        if (cls == 60 || cls == 63) *gp<u32>(at + 0x44) = tag;
+    }
     switch (cls) {
         case 2: name_off = 0x44; break;
         case 3: name_off = 0x5E; break;
@@ -1030,10 +1066,14 @@ static NTSTATUS query_directory(Call& c, u64 h, u64 iosb, u64 buf, u32 len, u32 
     bool first = !f->listed;
     if (!f->listed || restart) {
         f->entries.clear();
-        DIR* d = opendir(f->host_path.c_str());
-        if (!d) return errno_status(errno);
-        while (dirent* e = readdir(d)) f->entries.emplace_back(e->d_name);
-        closedir(d);
+        if (f->is_link()) {  // what is behind it is for those who follow it
+            f->entries = {".", ".."};
+        } else {
+            DIR* d = opendir(f->host_path.c_str());
+            if (!d) return errno_status(errno);
+            while (dirent* e = readdir(d)) f->entries.emplace_back(e->d_name);
+            closedir(d);
+        }
         std::sort(f->entries.begin(), f->entries.end(), [](const std::string& a, const std::string& b) {
             auto rank = [](const std::string& n) { return n == "." ? 0 : n == ".." ? 1 : 2; };  // programs count on these coming first
             if (rank(a) != rank(b)) return rank(a) < rank(b);
@@ -1064,7 +1104,7 @@ static NTSTATUS query_directory(Call& c, u64 h, u64 iosb, u64 buf, u32 len, u32 
             break;
         }
         struct stat sb {};
-        stat((f->host_path + "/" + name).c_str(), &sb);
+        file_lstat(f->host_path + "/" + name, sb);
         write_dir_entry(cls, at, sb, f->host_path + "/" + name, w);
         if (prev) *gp<u32>(prev) = static_cast<u32>(at - prev);
         prev = at;
@@ -1243,8 +1283,7 @@ NTSYS(NtFsControlFile) {
     if (!f->host_path.empty()) {
         switch (c.arg32(5)) {
         case 0x900EB: return file_usn(c, f);  // FSCTL_READ_FILE_USN_DATA
-        case 0x900A8:  // FSCTL_GET_REPARSE_POINT
-            return st::NOT_A_REPARSE_POINT;
+        case 0x900A4: case 0x900A8: case 0x900AC: return link_fsctl(c, f);
         case 0x9009C:    // FSCTL_GET_OBJECT_ID
         case 0x900C0: {  // FSCTL_CREATE_OR_GET_OBJECT_ID: {id, and where the file was born: volume, id, domain}
             struct stat sb;

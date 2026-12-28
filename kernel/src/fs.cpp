@@ -162,12 +162,41 @@ static void hear_changes() {
     }
 }
 
-// Finds the entry of dir whose name matches comp case-insensitively.
-static bool find_entry(const std::string& dir, const std::string& comp, std::string& out) {
+bool read_link(const std::string& host, Link& out) {
+    char buf[4096];
+    const ssize_t n = readlink(host.c_str(), buf, sizeof buf);
+    if (n <= 2) return false;
+    std::string s(buf, static_cast<size_t>(n));
+    out = {};
+    if (s.starts_with("./")) out.relative = true, s.erase(0, 2);
+    else if (s.starts_with("/././")) out.junction = true, s.erase(0, 4);
+    else if (s.starts_with("/./")) s.erase(0, 2);
+    else return false;
+    if (s.ends_with("/.")) out.directory = true, s.resize(s.size() - 2);
+    out.target = s;
+    return true;
+}
+
+std::u16string link_target(const std::string& host, const Link& link) {
+    if (link.relative) return dos_to_nt(host_to_dos(host.substr(0, host.rfind('/')))) + u"\\" + widen(link.target);
+    // An app's directory has two names, /data/data/... and /data/user/0/..., and the link may have the other one.
+    const std::string& to = link.target;
+    struct stat root, sb;
+    if (to.compare(0, g_root.size() + 1, g_root + "/") != 0 && stat(g_root.c_str(), &root) == 0)
+        for (size_t end = to.size(); end && end != std::string::npos; end = to.rfind('/', end - 1))
+            if (stat(to.substr(0, end).c_str(), &sb) == 0 && sb.st_dev == root.st_dev && sb.st_ino == root.st_ino)
+                return dos_to_nt(host_to_dos(g_root + to.substr(end)));
+    return dos_to_nt(host_to_dos(to));
+}
+
+// Finds the entry of dir whose name matches comp case-insensitively. `link`: it may be one.
+static bool find_entry(const std::string& dir, const std::string& comp, std::string& out, bool& link) {
+    link = true;
     struct stat sb;
     std::string exact = dir + "/" + comp;
     if (lstat(exact.c_str(), &sb) == 0) {
         out = comp;
+        link = S_ISLNK(sb.st_mode);
         return true;
     }
     const char* path = dir.empty() ? "/" : dir.c_str();
@@ -222,7 +251,7 @@ static bool device_name(const std::u16string& name, std::u16string& dev) {
     return false;
 }
 
-NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out) {
+static NTSTATUS resolve(const std::u16string& nt_in, ResolvedPath& out, int links) {
     out = {};
     std::u16string p = nt_in;
     for (auto& c : p)
@@ -309,8 +338,14 @@ NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out) {
         std::string real;
         std::string dir = cur.empty() ? "/" : cur;
         bool last = k + 1 == comps.size();
-        if (find_entry(dir == "/" ? "" : cur, name, real)) {
+        bool maybe = false;
+        if (find_entry(dir == "/" ? "" : cur, name, real, maybe)) {
             cur = cur + "/" + real;
+            if (Link link; !last && maybe && read_link(cur, link)) {
+                std::u16string on = link_target(cur, link);
+                for (size_t m = k + 1; m < comps.size(); ++m) on += u"\\" + comps[m];
+                return links ? resolve(on, out, links - 1) : kTooManyLinks;
+            }
         } else {
             if (!last) {
                 out.parent_exists = false;
@@ -340,9 +375,12 @@ NTSTATUS resolve_nt_path(const std::u16string& nt_in, ResolvedPath& out) {
         }
     }
     out.host = cur;
-    out.exists = stat(cur.c_str(), &sb) == 0;
+    Link link;
+    out.exists = stat(cur.c_str(), &sb) == 0 || read_link(cur, link);
     return st::SUCCESS;
 }
+
+NTSTATUS resolve_nt_path(const std::u16string& nt, ResolvedPath& out) { return resolve(nt, out, kMostLinks); }
 
 std::u16string host_to_dos(const std::string& host) {
     const Volume* v = volume_of(host);

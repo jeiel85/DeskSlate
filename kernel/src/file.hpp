@@ -1,5 +1,6 @@
 // File objects.
 #pragma once
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <mutex>
@@ -16,6 +17,7 @@ constexpr u32 FILE_DIRECTORY_FILE = 0x1;
 constexpr u32 FILE_NON_DIRECTORY_FILE = 0x40;
 constexpr u32 FILE_DELETE_ON_CLOSE = 0x1000;
 constexpr u32 FILE_OPEN_FOR_BACKUP_INTENT = 0x4000;
+constexpr u32 FILE_OPEN_REPARSE_POINT = 0x200000;
 
 enum class Device : u8 { Disk, Null, Pipe, Console, Random, Ksec, Afd, Nsi, Mount, CmNotify, Pcw, ConDrv, Sound, Android, Mmcss, Redirector };
 
@@ -74,10 +76,18 @@ struct File : Object {
     size_t next_entry = 0;
     std::u16string mask;
 
+    // The file is a link itself, not what it leads to (nt/link.cpp).
+    bool is_link() const;
+
     bool synchronous() const { return options & (FILE_SYNCHRONOUS_IO_ALERT | FILE_SYNCHRONOUS_IO_NONALERT); }
 };
 
 NTSTATUS errno_status(int e);
+// Links (nt/link.cpp). file_lstat: of what programs see at a path, which is a link only if one of them made it. Its mode is
+// S_IFLNK then, and it has no size.
+int file_lstat(const std::string& path, struct stat& sb);
+u32 reparse_tag(const struct stat& sb, const std::string& path);  // 0 if it is no link
+NTSTATUS link_fsctl(Call& c, const std::shared_ptr<File>& f);     // FSCTL_SET_, _GET_ and _DELETE_REPARSE_POINT
 struct FileStat {
     u64 created, written, changed, accessed, allocated, size, id;
     u32 attributes;

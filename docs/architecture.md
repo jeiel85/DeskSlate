@@ -334,6 +334,10 @@ keep no attributes such as read-only or hidden. Files that other apps open or sh
 `Downloads` in Windows, unless they are on D: already. *Open in Android* and *Share with Android* in Explorer's menu
 hand a file to Android.
 
+**Links.** Symbolic links and junctions are symbolic links of Android's (`nt/link.cpp`), so what is behind one is found without further
+ado. What else Windows wants to know, such as whether it is a junction, is in how the text of the link is written (`Link` in `fs.hpp`).
+Only drive C: has them: the phone's storage and cards allow none.
+
 **Discs.** Opening an `.iso` starts `pntshell.exe mount`, which has the kernel mount it (`nt/disc.cpp`). The readers for UDF and ISO 9660 with
 Joliet run only then: they make the tree of the disc beside the root, in `rootfs.disc`, with files of the right size that take no space, and note at each
 file where on the disc its contents are. So names, sizes and lists are those of ordinary files. Reading reads from the image; a file that is mapped, as
