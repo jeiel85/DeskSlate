@@ -204,6 +204,10 @@ final class Kernel {
         if (driveD) {
             cmd.add("--drive");
             cmd.add("D=" + WindowsFiles.storage() + "=" + ctx.getString(R.string.phone));
+            for (WindowsFiles.Card card : WindowsFiles.cards(ctx)) {
+                cmd.add("--drive");
+                cmd.add(card.drive + "=" + card.folder + "=" + card.name);
+            }
         }
         cmd.add("--log");
         cmd.add(log().getAbsolutePath());

@@ -143,6 +143,7 @@
     <string name="drive_about">ไดรฟ์ D: จะพร้อมใช้งานเมื่อรีสตาร์ท Windows</string>
     <string name="drive_restart">รีสตาร์ทเลย</string>
     <string name="storage_about">Windows ใช้ไฟล์ในโทรศัพท์เป็นไดรฟ์ D: ได้ โดยทุกโปรแกรมจะอ่านและแก้ไขไฟล์เหล่านั้นได้ Android เรียกสิทธิ์นี้ว่า “การเข้าถึงไฟล์ทั้งหมด”</string>
+    <string name="storage_card">การ์ด SD หรือไดรฟ์ USB ที่เสียบอยู่เมื่อ Windows เริ่มทำงานจะเป็นไดรฟ์ F:</string>
     <string name="storage_allow">อนุญาต</string>
     <string name="storage_not_now">ไม่ใช่ตอนนี้</string>
     <string name="text_brought">ข้อความอยู่ในคลิปบอร์ดของ Windows แล้ว</string>

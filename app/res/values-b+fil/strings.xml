@@ -167,6 +167,7 @@
     <string name="drive_about">Magiging available ang drive D: kapag nag-restart ang Windows.</string>
     <string name="drive_restart">I-restart ngayon</string>
     <string name="storage_about">Puwedeng makita sa Windows ang mga file ng telepono bilang drive D:, kung saan mababasa at mababago ang mga ito ng bawat program. Tinatawag ito ng Android na “Access sa lahat ng file”.</string>
+    <string name="storage_card">Ang SD card o USB drive na nakakabit kapag nagsimula ang Windows ay drive F:.</string>
     <string name="storage_allow">Payagan</string>
     <string name="storage_not_now">Hindi ngayon</string>
     <string name="text_brought">Nasa clipboard ng Windows ang text.</string>

@@ -386,8 +386,8 @@ final class Report {
         return s.replaceAll("(?i)(https?|ftp)://[^\\s\"'<>]*", "$1://...")
                 .replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.-]+", "...@...")
                 .replaceAll("(?i)(Users[\\\\/]+user[\\\\/]+(?:Desktop|Documents|Downloads|Pictures|Music|Videos))[\\\\/]" + rest, "$1/...")
-                .replaceAll("(?i)\\bD:[\\\\/]" + rest, "D:/...")
-                .replaceAll("(/storage/emulated/\\d+|/sdcard)/" + rest, "$1/...");
+                .replaceAll("(?i)\\b([DFG]):[\\\\/]" + rest, "$1:/...")
+                .replaceAll("(/storage/emulated/\\d+|/storage/[0-9A-F]{4}-[0-9A-F]{4}|/sdcard)/" + rest, "$1/...");
     }
 
     // ---- The app's own mistakes ----

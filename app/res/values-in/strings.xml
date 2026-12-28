@@ -143,6 +143,7 @@
     <string name="drive_about">Drive D: akan tersedia setelah Windows dimulai ulang.</string>
     <string name="drive_restart">Mulai ulang sekarang</string>
     <string name="storage_about">Windows dapat menggunakan file ponsel sebagai drive D:, tempat semua program dapat membaca dan mengubahnya. Android menyebutnya “Akses semua file”.</string>
+    <string name="storage_card">Kartu SD atau drive USB yang terpasang saat Windows dimulai menjadi drive F:.</string>
     <string name="storage_allow">Izinkan</string>
     <string name="storage_not_now">Jangan sekarang</string>
     <string name="text_brought">Teks sudah ada di papan klip Windows.</string>

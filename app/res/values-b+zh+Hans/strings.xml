@@ -156,6 +156,7 @@
     <string name="drive_about">重新启动 Windows 后就会出现 D: 盘。</string>
     <string name="drive_restart">立即重启</string>
     <string name="storage_about">Windows 可以把手机里的文件当作 D: 盘，所有程序都能读取和修改它们。安卓把这个权限叫作“所有文件访问权限”。</string>
+    <string name="storage_card">Windows 启动时已插入的 SD 卡或 U 盘是 F: 盘。</string>
     <string name="storage_allow">允许</string>
     <string name="storage_not_now">暂不</string>
     <string name="text_brought">文字已放到 Windows 的剪贴板。</string>

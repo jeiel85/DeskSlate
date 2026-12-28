@@ -74,7 +74,8 @@ its own, a shortcut, the phone's storage, installing Windows again, the log, the
 - **Window of its own** turns a program's window into an Android window, with its own card among the recent apps.
 - **Add to Home screen** makes an icon that starts the program that way.
 - **App language** is for PocketNT's own menus and messages, from Android 13 on. Windows keeps the language it was installed in.
-- **Phone storage** asks Android for access and gives Windows the phone's files as drive D:. Without it, files can be opened in
+- **Phone storage** asks Android for access and gives Windows the phone's files as drive D:. An SD card or USB drive that is in the device when Windows
+  starts is drive F:, a second one G:. Without it, files can be opened in
   PocketNT from other apps, and handed to them with *Open in Android* and *Share with Android* in Explorer's menu.
 - **Disc images** (`.iso`): open one in Explorer, and its files are in drive E:. It stays there until you choose *Eject* in the drive's menu or open
   another one. Leave the `.iso` where it is meanwhile. Protected video DVDs do not play.

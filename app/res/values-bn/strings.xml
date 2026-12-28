@@ -167,6 +167,7 @@
     <string name="drive_about">Windows রিস্টার্ট হলে D: ড্রাইভ পাওয়া যাবে।</string>
     <string name="drive_restart">এখনই রিস্টার্ট করুন</string>
     <string name="storage_about">ফোনের ফাইলগুলি Windows-এ D: ড্রাইভ হিসেবে থাকতে পারে, যেখানে সব প্রোগ্রাম সেগুলি পড়তে ও বদলাতে পারে। Android-এ এর নাম “সব ফাইলে অ্যাক্সেস”।</string>
+    <string name="storage_card">Windows চালু হওয়ার সময় লাগানো SD কার্ড বা USB ড্রাইভ F: ড্রাইভ হিসেবে থাকে।</string>
     <string name="storage_allow">অনুমতি দিন</string>
     <string name="storage_not_now">এখন নয়</string>
     <string name="text_brought">টেক্সটটি Windows-এর ক্লিপবোর্ডে আছে।</string>

@@ -143,6 +143,7 @@
     <string name="drive_about">A unidade D: estará disponível quando o Windows for reiniciado.</string>
     <string name="drive_restart">Reiniciar agora</string>
     <string name="storage_about">O Windows pode acessar os arquivos do celular na unidade D:, onde qualquer programa pode ler e alterar esses arquivos. O Android chama isso de “Acesso a todos os arquivos”.</string>
+    <string name="storage_card">Um cartão SD ou drive USB conectado quando o Windows inicia é a unidade F:.</string>
     <string name="storage_allow">Permitir</string>
     <string name="storage_not_now">Agora não</string>
     <string name="text_brought">O texto está na área de transferência do Windows.</string>

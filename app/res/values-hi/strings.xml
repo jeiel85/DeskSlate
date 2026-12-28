@@ -167,6 +167,7 @@
     <string name="drive_about">Windows के रीस्टार्ट होने पर ड्राइव D: उपलब्ध होगी.</string>
     <string name="drive_restart">अभी रीस्टार्ट करें</string>
     <string name="storage_about">Windows में फ़ोन की फ़ाइलें ड्राइव D: के तौर पर दिख सकती हैं, जहां हर प्रोग्राम उन्हें पढ़ और बदल सकता है. Android में इसे “सभी फ़ाइलों का ऐक्सेस” कहते हैं.</string>
+    <string name="storage_card">Windows शुरू होते समय लगा SD कार्ड या USB ड्राइव, ड्राइव F: के तौर पर दिखता है.</string>
     <string name="storage_allow">अनुमति दें</string>
     <string name="storage_not_now">अभी नहीं</string>
     <string name="text_brought">टेक्स्ट Windows के क्लिपबोर्ड पर है.</string>

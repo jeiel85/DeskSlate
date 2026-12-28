@@ -8,8 +8,11 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
@@ -20,6 +23,8 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -30,6 +35,43 @@ public final class WindowsFiles extends ContentProvider {
 
     static File storage() {
         return Environment.getExternalStorageDirectory();
+    }
+
+    // Drive E: is for disc images. The kernel has room for two more.
+    private static final String CARD_DRIVES = "FG";
+
+    /** An SD card or USB drive that is in the device, as a drive of Windows. */
+    static final class Card {
+        final char drive;
+        final File folder;
+        final String name;
+
+        Card(char drive, File folder, String name) {
+            this.drive = drive;
+            this.folder = folder;
+            this.name = name;
+        }
+    }
+
+    /** Those that are in now. Android 10 does not say where they are, nor let an app write there. */
+    static List<Card> cards(Context ctx) {
+        List<Card> cards = new ArrayList<>();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return cards;
+        for (StorageVolume v : ctx.getSystemService(StorageManager.class).getStorageVolumes()) {
+            File folder = v.getDirectory();
+            if (v.isPrimary() || !v.isRemovable() || folder == null || !Environment.MEDIA_MOUNTED.equals(v.getState())) continue;
+            if (cards.size() == CARD_DRIVES.length()) break;
+            cards.add(new Card(CARD_DRIVES.charAt(cards.size()), folder, v.getDescription(ctx)));
+        }
+        return cards;
+    }
+
+    /** The folder of a drive, null if there is none of that letter. */
+    private static File drive(Context ctx, char letter) {
+        if (letter == 'c') return root(ctx);
+        if (letter == 'd') return storage();
+        for (Card card : cards(ctx)) if (Character.toLowerCase(card.drive) == letter) return card.folder;
+        return null;
     }
 
     private static File root(Context ctx) {
@@ -59,8 +101,10 @@ public final class WindowsFiles extends ContentProvider {
     }
 
     private static Uri address(Context ctx, File f) throws IOException {
-        for (String drive : new String[] {"c", "d"}) {
-            String base = (drive.equals("c") ? root(ctx) : storage()).getCanonicalPath() + "/";
+        for (String drive : new String[] {"c", "d", "f", "g"}) {
+            File folder = drive(ctx, drive.charAt(0));
+            if (folder == null) continue;
+            String base = folder.getCanonicalPath() + "/";
             if (!f.getPath().startsWith(base)) continue;
             Uri.Builder b = new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(ctx.getPackageName() + ".files").appendPath(drive);
             for (String part : f.getPath().substring(base.length()).split("/")) b.appendPath(part);
@@ -75,7 +119,7 @@ public final class WindowsFiles extends ContentProvider {
         if (path == null || ctx == null || path.length() < 4) throw new FileNotFoundException(String.valueOf(uri));
         if (path.matches("/clip/clip-?[0-9]+\\.png")) return new File(ctx.getCacheDir(), path.substring(6));
         if (path.equals("/update/" + Updates.FILE)) return new File(ctx.getCacheDir(), Updates.FILE);
-        File base = path.startsWith("/c/") ? root(ctx) : path.startsWith("/d/") ? storage() : null;
+        File base = path.charAt(2) == '/' ? drive(ctx, path.charAt(1)) : null;
         if (base == null) throw new FileNotFoundException(path);
         try {
             File f = new File(base, path.substring(3)).getCanonicalFile();
@@ -100,7 +144,7 @@ public final class WindowsFiles extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (uri.getPath() != null && !uri.getPath().matches("/[cd]/.*") && !"r".equals(mode))
+        if (uri.getPath() != null && !uri.getPath().matches("/[cdfg]/.*") && !"r".equals(mode))
             throw new FileNotFoundException("Read only");
         return ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.parseMode(mode));
     }

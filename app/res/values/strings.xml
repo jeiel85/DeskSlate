@@ -170,6 +170,7 @@
     <string name="drive_about">Drive D: will be there once Windows starts again.</string>
     <string name="drive_restart">Restart now</string>
     <string name="storage_about">Windows can have the phone\'s files as drive D:, where every program can read and change them. Android calls this \"All files access\".</string>
+    <string name="storage_card">An SD card or USB drive that is in when Windows starts is drive F:.</string>
     <string name="storage_allow">Allow</string>
     <string name="storage_not_now">Not now</string>
     <string name="text_brought">The text is on Windows\' clipboard.</string>

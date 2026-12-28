@@ -143,6 +143,7 @@
     <string name="drive_about">ドライブ D: は、Windows の再起動後に使えるようになります。</string>
     <string name="drive_restart">今すぐ再起動</string>
     <string name="storage_about">スマートフォンのファイルを Windows のドライブ D: として使えます。すべてのプログラムがファイルを読み取り、変更できるようになります。Android ではこの権限を「すべてのファイルへのアクセス」と呼びます。</string>
+    <string name="storage_card">Windows の起動時に挿入されている SD カードや USB ドライブは、ドライブ F: になります。</string>
     <string name="storage_allow">許可</string>
     <string name="storage_not_now">後で</string>
     <string name="text_brought">テキストを Windows のクリップボードにコピーしました。</string>

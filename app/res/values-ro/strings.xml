@@ -143,6 +143,7 @@
     <string name="drive_about">Unitatea D: va fi disponibilă după repornirea Windows.</string>
     <string name="drive_restart">Repornește acum</string>
     <string name="storage_about">Windows poate avea fișierele telefonului pe unitatea D:, unde orice program le poate citi și modifica. În Android, permisiunea se numește „Acces la toate fișierele”.</string>
+    <string name="storage_card">Un card SD sau o unitate USB conectată la pornirea Windows este unitatea F:.</string>
     <string name="storage_allow">Permite</string>
     <string name="storage_not_now">Nu acum</string>
     <string name="text_brought">Textul este în clipboardul Windows.</string>

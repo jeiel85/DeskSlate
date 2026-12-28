@@ -143,6 +143,7 @@
     <string name="drive_about">Ổ đĩa D: sẽ xuất hiện sau khi Windows khởi động lại.</string>
     <string name="drive_restart">Khởi động lại ngay</string>
     <string name="storage_about">Windows có thể dùng các tệp trên điện thoại dưới dạng ổ đĩa D:, nơi mọi chương trình đều đọc và thay đổi được tệp. Android gọi quyền này là “Quyền truy cập vào mọi tệp”.</string>
+    <string name="storage_card">Thẻ SD hoặc ổ USB đang được cắm khi Windows khởi động là ổ đĩa F:.</string>
     <string name="storage_allow">Cho phép</string>
     <string name="storage_not_now">Để sau</string>
     <string name="text_brought">Văn bản đã có trong bảng nhớ tạm của Windows.</string>

@@ -167,6 +167,7 @@
     <string name="drive_about">Диск D: появится после перезапуска Windows.</string>
     <string name="drive_restart">Перезапустить сейчас</string>
     <string name="storage_about">Файлы телефона могут быть доступны в Windows как диск D:, где любая программа сможет читать и изменять их. В Android это называется «Доступ ко всем файлам».</string>
+    <string name="storage_card">SD-карта или USB-накопитель, подключённые при запуске Windows, — это диск F:.</string>
     <string name="storage_allow">Разрешить</string>
     <string name="storage_not_now">Не сейчас</string>
     <string name="text_brought">Текст помещён в буфер обмена Windows.</string>

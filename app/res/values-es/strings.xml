@@ -150,6 +150,7 @@
     <string name="drive_about">La unidad D: estará disponible cuando se reinicie Windows.</string>
     <string name="drive_restart">Reiniciar ahora</string>
     <string name="storage_about">Windows puede tener los archivos del móvil en la unidad D:, donde todos los programas pueden leerlos y modificarlos. Android lo llama \"Acceso a todos los archivos\".</string>
+    <string name="storage_card">Una tarjeta SD o unidad USB que esté conectada al iniciar Windows es la unidad F:.</string>
     <string name="storage_allow">Permitir</string>
     <string name="storage_not_now">Ahora no</string>
     <string name="text_brought">El texto está en el portapapeles de Windows.</string>

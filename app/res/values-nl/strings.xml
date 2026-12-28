@@ -167,6 +167,7 @@
     <string name="drive_about">Station D: is beschikbaar zodra Windows opnieuw is gestart.</string>
     <string name="drive_restart">Nu opnieuw starten</string>
     <string name="storage_about">Windows kan de bestanden van de telefoon tonen als station D:, waar elk programma ze kan lezen en wijzigen. Android noemt dit ‘Toegang tot alle bestanden’.</string>
+    <string name="storage_card">Een SD-kaart of USB-station dat is aangesloten wanneer Windows start, is station F:.</string>
     <string name="storage_allow">Toestaan</string>
     <string name="storage_not_now">Niet nu</string>
     <string name="text_brought">De tekst staat op het klembord van Windows.</string>

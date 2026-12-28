@@ -167,6 +167,7 @@
     <string name="drive_about">L\'unità D: sarà disponibile dopo il riavvio di Windows.</string>
     <string name="drive_restart">Riavvia ora</string>
     <string name="storage_about">Windows può mostrare i file del telefono come unità D:, dove ogni programma può leggerli e modificarli. Android lo chiama \"Accesso a tutti i file\".</string>
+    <string name="storage_card">Una scheda SD o un\'unità USB inserita all\'avvio di Windows è l\'unità F:.</string>
     <string name="storage_allow">Consenti</string>
     <string name="storage_not_now">Non ora</string>
     <string name="text_brought">Il testo è negli Appunti di Windows.</string>

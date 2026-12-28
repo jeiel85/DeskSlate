@@ -167,6 +167,7 @@
     <string name="drive_about">Laufwerk D: ist verfügbar, sobald Windows neu gestartet wurde.</string>
     <string name="drive_restart">Jetzt neu starten</string>
     <string name="storage_about">Windows kann die Dateien des Smartphones als Laufwerk D: anzeigen. Jedes Programm kann sie dort lesen und ändern. Android nennt das „Zugriff auf alle Dateien“.</string>
+    <string name="storage_card">Eine SD-Karte oder ein USB-Laufwerk, das beim Start von Windows eingesteckt ist, ist Laufwerk F:.</string>
     <string name="storage_allow">Zulassen</string>
     <string name="storage_not_now">Nicht jetzt</string>
     <string name="text_brought">Der Text ist in der Zwischenablage von Windows.</string>

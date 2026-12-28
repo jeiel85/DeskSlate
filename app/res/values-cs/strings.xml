@@ -167,6 +167,7 @@
     <string name="drive_about">Jednotka D: bude k dispozici po restartování Windows.</string>
     <string name="drive_restart">Restartovat</string>
     <string name="storage_about">Soubory v telefonu mohou být ve Windows dostupné jako jednotka D:, kde je každý program může číst a měnit. Android tomu říká „Přístup ke všem souborům“.</string>
+    <string name="storage_card">Karta SD nebo disk USB připojené při spuštění Windows jsou jednotka F:.</string>
     <string name="storage_allow">Povolit</string>
     <string name="storage_not_now">Teď ne</string>
     <string name="text_brought">Text je ve schránce Windows.</string>

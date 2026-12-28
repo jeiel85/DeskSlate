@@ -167,6 +167,7 @@
     <string name="drive_about">Dysk D: pojawi się po ponownym uruchomieniu Windows.</string>
     <string name="drive_restart">Uruchom ponownie teraz</string>
     <string name="storage_about">Pliki telefonu mogą być dostępne w Windows jako dysk D:, na którym każdy program może je odczytywać i zmieniać. W Androidzie nazywa się to „Dostęp do wszystkich plików”.</string>
+    <string name="storage_card">Karta SD lub dysk USB podłączone podczas uruchamiania Windows to dysk F:.</string>
     <string name="storage_allow">Zezwól</string>
     <string name="storage_not_now">Nie teraz</string>
     <string name="text_brought">Tekst jest w schowku Windows.</string>

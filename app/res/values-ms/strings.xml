@@ -167,6 +167,7 @@
     <string name="drive_about">Pemacu D: akan tersedia selepas Windows dimulakan semula.</string>
     <string name="drive_restart">Mulakan semula sekarang</string>
     <string name="storage_about">Windows boleh memaparkan fail telefon sebagai pemacu D:, dan setiap program boleh membaca serta mengubah fail itu di situ. Android memanggilnya “Akses semua fail”.</string>
+    <string name="storage_card">Kad SD atau pemacu USB yang dipasang semasa Windows bermula ialah pemacu F:.</string>
     <string name="storage_allow">Benarkan</string>
     <string name="storage_not_now">Bukan sekarang</string>
     <string name="text_brought">Teks ada pada papan keratan Windows.</string>

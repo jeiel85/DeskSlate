@@ -167,6 +167,7 @@
     <string name="drive_about">Windows yeniden başlatıldığında D: sürücüsü hazır olacak.</string>
     <string name="drive_restart">Şimdi yeniden başlat</string>
     <string name="storage_about">Windows, telefonun dosyalarını tüm programların okuyup değiştirebileceği D: sürücüsü olarak görebilir. Android buna \"Tüm dosyalara erişim\" der.</string>
+    <string name="storage_card">Windows başlarken takılı olan SD kart veya USB sürücü, F: sürücüsüdür.</string>
     <string name="storage_allow">İzin ver</string>
     <string name="storage_not_now">Şimdi değil</string>
     <string name="text_brought">Metin Windows panosuna kopyalandı.</string>

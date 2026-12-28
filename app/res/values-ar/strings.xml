@@ -149,6 +149,7 @@
     <string name="drive_about">سيظهر محرك الأقراص D:‎ عند تشغيل ويندوز من جديد.</string>
     <string name="drive_restart">إعادة التشغيل الآن</string>
     <string name="storage_about">يمكن أن تظهر ملفات الهاتف في ويندوز كمحرك الأقراص D:‎، فيستطيع كل برنامج قراءتها وتغييرها. يسمي أندرويد ذلك \"الوصول إلى كل الملفات\".</string>
+    <string name="storage_card">وتظهر بطاقة SD أو وحدة USB الموصولة عند بدء ويندوز كمحرك الأقراص F:‎.</string>
     <string name="storage_allow">سماح</string>
     <string name="storage_not_now">ليس الآن</string>
     <string name="text_brought">النص الآن في حافظة ويندوز.</string>

@@ -424,7 +424,8 @@ public final class MainActivity extends PanelActivity {
 
     private void askForStorage() {
         new AlertDialog.Builder(this).setTitle(R.string.bar_storage)
-                .setMessage(R.string.storage_about)
+                .setMessage(WindowsFiles.cards(this).isEmpty() ? getString(R.string.storage_about)
+                        : getString(R.string.storage_about) + "\n\n" + getString(R.string.storage_card))
                 .setPositiveButton(R.string.storage_allow, (d, w) -> {
                     askedForStorage = true;
                     if (Older.askForFiles(this)) return;

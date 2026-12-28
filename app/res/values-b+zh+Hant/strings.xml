@@ -143,6 +143,7 @@
     <string name="drive_about">Windows 重新啟動後，就會出現磁碟機 D:。</string>
     <string name="drive_restart">立即重新啟動</string>
     <string name="storage_about">Windows 可以將手機的檔案當作磁碟機 D: 使用，所有程式都能讀取和變更這些檔案。Android 將這項權限稱為「所有檔案的存取權」。</string>
+    <string name="storage_card">Windows 啟動時已插入的 SD 卡或 USB 隨身碟是磁碟機 F:。</string>
     <string name="storage_allow">允許</string>
     <string name="storage_not_now">暫時不要</string>
     <string name="text_brought">文字已放到 Windows 的剪貼簿。</string>

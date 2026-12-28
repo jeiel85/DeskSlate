@@ -167,6 +167,7 @@
     <string name="drive_about">Le lecteur D: sera disponible après le redémarrage de Windows.</string>
     <string name="drive_restart">Redémarrer maintenant</string>
     <string name="storage_about">Windows peut afficher les fichiers du téléphone dans le lecteur D:, où tous les programmes peuvent les lire et les modifier. Android appelle cela « Accès à tous les fichiers ».</string>
+    <string name="storage_card">Une carte SD ou une clé USB présente au démarrage de Windows devient le lecteur F:.</string>
     <string name="storage_allow">Autoriser</string>
     <string name="storage_not_now">Pas maintenant</string>
     <string name="text_brought">Le texte est dans le Presse-papiers de Windows.</string>
