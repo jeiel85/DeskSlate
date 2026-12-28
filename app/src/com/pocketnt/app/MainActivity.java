@@ -163,7 +163,7 @@ public final class MainActivity extends PanelActivity {
         super.onDestroy();
         main.removeCallbacks(tooLong);
         if (setup != null) setup.cancel();
-        session.detach(this);
+        session.detach(this, isChangingConfigurations());
     }
 
     // ---- Setup ----
