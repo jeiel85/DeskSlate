@@ -862,8 +862,13 @@ void write_trace_metrics(u32* w, const TraceSession& s) {
 // sessions, but services and tools such as Resource Monitor start, query, update, flush, and stop
 // named sessions (including "NT Kernel Logger" and "EVENTLOG-*") and expect their handles and
 // metadata to persist for the lifetime of the session.
+//
+// wow64.dll marks with the highest bit what comes from a 32-bit program without a change. All but what is asked of the sessions
+// has the same form for both. A provider that cannot register keeps some 32-bit libraries, such as AppXDeploymentClient.dll, from loading.
 NTSYS(NtTraceControl) {
-    switch (c.arg32(0)) {
+    u32 control = c.arg32(0);
+    if ((control & 0x7FFFFFFF) > 5) control &= 0x7FFFFFFF;
+    switch (control) {
         case 0x0F: {  // register a provider: its handle, and that it is not enabled
             u64 out = c.arg(3);
             if (!out || c.arg32(4) < 0xA0) return st::BUFFER_TOO_SMALL;
