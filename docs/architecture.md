@@ -157,7 +157,10 @@ number of processes and ending with the job are enforced; memory and time limits
 
 **Services.** Microsoft's `services.exe`, `lsass.exe` and `svchost.exe` run as they are. The
 kernel starts the service control manager when a program first looks for one of its ports, and
-the programs of `--system` run with the system's token.
+the programs of `--system` run with the system's token. Few services start with Windows
+(`fix_service` in `registry.cpp`), the local session manager last of them. Windows' updates have others
+start again, before it, and programs that ask about sessions then waited two minutes; each start of
+Windows takes that back.
 
 **Windows sessions.** System launches and service accounts start in session 0,
 interactive programs in session 1. A child takes its primary token's session.
