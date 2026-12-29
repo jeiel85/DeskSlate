@@ -6,6 +6,7 @@
     <string name="later">後で</string>
     <string name="next">続行</string>
     <string name="back">戻る</string>
+    <string name="more">その他</string>
     <string name="language_name">日本語</string>
     <string name="language_app">アプリの言語</string>
     <string name="language_phone">スマートフォンの設定に合わせる</string>
@@ -51,6 +52,10 @@
     <string name="work_install">インストール</string>
     <string name="work_amount">%1$s / %2$s</string>
     <string name="work_waiting">接続を待っています…</string>
+    <string name="net_none">インターネットに接続されていません。接続が戻ると、ダウンロードは自動的に再開します。</string>
+    <string name="net_silent">サーバーが応答しません。DeskSlate は再試行を続けています。</string>
+    <string name="net_weak">接続が弱いため、時間がかかります。途中で切れても、ダウンロード済みのデータは残ります。</string>
+    <string name="net_retry">再試行</string>
     <string name="work_pause">一時停止</string>
     <string name="discard_title">ダウンロードを中止しますか？</string>
     <string name="discard_about">ダウンロード済みのデータは削除されます。「一時停止」なら残ります。</string>
@@ -85,6 +90,9 @@
     <string name="awake_on">DeskSlate を開いている間、画面はオンのままになります。</string>
     <string name="awake_off">画面は Android の設定どおりにオフになります。ただし、動画プレーヤーなどのプログラムが必要としている間はオフになりません。</string>
     <string name="bar_keyboard">キーボード</string>
+    <string name="keyboard_button">画面上のキーボードボタン</string>
+    <string name="keyboard_back">Android の「戻る」でキーボードを開く</string>
+    <string name="keyboard_back_on">「戻る」でキーボードが開くようになりました。DeskSlate を離れるには Android の「ホーム」を使います。</string>
     <string name="bar_display">ディスプレイ</string>
     <string name="display_auto">自動</string>
     <string name="display_presets">プリセット</string>
@@ -110,6 +118,7 @@
     <string name="capture_off">マウスを再び Android でも使えるようになりました。</string>
     <string name="bar_own_window">別のウィンドウで開く</string>
     <string name="bar_shortcut">ホーム画面に追加</string>
+    <string name="bar_start_home">スタートをホーム画面に追加</string>
     <string name="bar_storage">スマートフォンのストレージ</string>
     <string name="bar_again">Windows を再インストール</string>
     <string name="bar_log">ログ</string>
@@ -173,8 +182,6 @@
     <string name="update_save">インストールすると Windows が終了します。先に Windows での作業を保存してください。</string>
     <string name="update_no_news">変更内容を読み込めませんでした。ダウンロード ページで確認できます。</string>
     <string name="update_now">更新</string>
-    <string name="update_loading">DeskSlate %1$s をダウンロードしています</string>
-    <string name="update_failed">更新をダウンロードできませんでした</string>
     <string name="update_get">ダウンロード ページ</string>
     <string name="update_skip">このバージョンをスキップ</string>
     <string name="update_looking">新しいバージョンを確認しています…</string>
@@ -237,4 +244,26 @@
     <string name="add32_working">%1$d %% 完了しました。</string>
     <string name="add32_stop">中止</string>
     <string name="add32_again">この Windows は、現在の DeskSlate がインストールするバージョンと異なります。32 ビット プログラムを使うには、「Windows を再インストール」を実行してください。</string>
+    <string name="display_res_label">解像度: %1$d × %2$d</string>
+    <string name="display_res_native">ネイティブ</string>
+    <string name="display_res_custom">カスタム</string>
+    <string name="kept_title">Android が Windows を終了するとき</string>
+    <string name="kept_what">対処方法</string>
+    <string name="kept_phone">開発者向けオプションを有効にする</string>
+    <string name="kept_phone_about">ビルド番号を 7 回タップします。機種によっては「ソフトウェア情報」にあります。</string>
+    <string name="kept_developer_about">開発者向けオプションにあるスイッチです。オンにすると、Windows は必要なだけプロセスを使えます。</string>
+    <string name="kept_battery">DeskSlate のバックグラウンド動作を許可する</string>
+    <string name="kept_battery_about">「バッテリー」で制限なしの設定を選んでください。</string>
+    <string name="kept_more">詳しく見る</string>
+    <string name="bar_clean">空き容量を増やす</string>
+    <string name="clean_looking">削除できるものを探しています…</string>
+    <string name="clean_nothing">削除できるものはありません。</string>
+    <string name="clean_about">%1$s を空けられます。対象は一時ファイル、ブラウザーが保存したウェブページ、なくなったプログラムの残りです。ご自分のファイルは残ります。Windows が再起動するため、先に Windows での作業を保存してください。</string>
+    <string name="clean_doing">空き容量を増やしています…</string>
+    <string name="clean_done">%1$s 空きました</string>
+    <string name="display_zoom">2 本指でズーム</string>
+    <string name="programs_basics">基本のプログラム</string>
+    <string name="programs_everyday">ふだん使うツール</string>
+    <string name="program_find">名前でファイルを探す</string>
+    <string name="kept_developer">子プロセスの制限を無効化</string>
 </resources>

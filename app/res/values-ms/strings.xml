@@ -8,6 +8,7 @@
     <string name="later">Nanti</string>
     <string name="next">Teruskan</string>
     <string name="back">Kembali</string>
+    <string name="more">Lagi</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Bahasa Melayu</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Pasang</string>
     <string name="work_amount">%1$s daripada %2$s</string>
     <string name="work_waiting">Menunggu sambungan…</string>
+    <string name="net_none">Tiada sambungan internet. Muat turun akan bersambung sendiri apabila ia kembali.</string>
+    <string name="net_silent">Pelayan tidak menjawab. DeskSlate terus mencuba.</string>
+    <string name="net_weak">Sambungan lemah, jadi ini mengambil masa. Jika terputus, bahagian yang sudah dimuat turun disimpan.</string>
+    <string name="net_retry">Cuba lagi</string>
     <string name="work_pause">Jeda</string>
     <string name="discard_title">Hentikan muat turun?</string>
     <string name="discard_about">Bahagian yang sudah dimuat turun akan dipadamkan. Jika anda memilih “Jeda”, bahagian itu disimpan.</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">Skrin kekal hidup selagi DeskSlate dibuka.</string>
     <string name="awake_off">Skrin akan mati mengikut tetapan Android, tetapi tidak semasa program seperti pemain video memerlukannya.</string>
     <string name="bar_keyboard">Papan kekunci</string>
+    <string name="keyboard_button">Butang papan kekunci pada skrin</string>
+    <string name="keyboard_back">Kembali Android membuka papan kekunci</string>
+    <string name="keyboard_back_on">Kini Kembali membuka papan kekunci. Untuk keluar daripada DeskSlate, gunakan Laman Utama Android.</string>
     <string name="bar_display">Paparan</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Pratetap</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">Tetikus kembali dikongsi dengan Android.</string>
     <string name="bar_own_window">Buka dalam tetingkap sendiri</string>
     <string name="bar_shortcut">Tambah pada skrin utama</string>
+    <string name="bar_start_home">Mula pada skrin utama</string>
     <string name="bar_storage">Storan telefon</string>
     <string name="bar_again">Pasang semula Windows</string>
     <string name="bar_log">Log</string>
@@ -202,8 +211,6 @@
     <string name="update_save">Pemasangan akan menamatkan Windows, jadi simpan kerja anda di sana dahulu.</string>
     <string name="update_no_news">Maklumat tentang perkara baharu tidak dapat dibaca. Maklumat itu ada di halaman muat turun.</string>
     <string name="update_now">Kemas kini</string>
-    <string name="update_loading">Memuat turun DeskSlate %1$s</string>
-    <string name="update_failed">Kemas kini tidak dapat dimuat turun</string>
     <string name="update_get">Halaman muat turun</string>
     <string name="update_skip">Langkau versi ini</string>
     <string name="update_looking">Mencari versi baharu…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">%1$d %% selesai.</string>
     <string name="add32_stop">Hentikan</string>
     <string name="add32_again">Windows ini bukan versi yang kini dipasang oleh DeskSlate. Gunakan “Pasang semula Windows” untuk mendapatkan Windows yang boleh menjalankan program 32-bit.</string>
+    <string name="display_res_label">Resolusi: %1$d × %2$d</string>
+    <string name="display_res_native">Asli</string>
+    <string name="display_res_custom">Tersuai</string>
+    <string name="kept_title">Apabila Android menamatkan Windows</string>
+    <string name="kept_what">Apa yang perlu dibuat</string>
+    <string name="kept_phone">Buka pilihan pembangun</string>
+    <string name="kept_phone_about">Ketik nombor binaan tujuh kali. Pada sesetengah telefon, ia berada di \"Maklumat perisian\".</string>
+    <string name="kept_developer_about">Suis dalam pilihan pembangun. Selepas itu Windows boleh mempunyai seberapa banyak proses yang diperlukan.</string>
+    <string name="kept_battery">Benarkan DeskSlate berjalan di latar belakang</string>
+    <string name="kept_battery_about">Di bawah Bateri, pilih tetapan tanpa sekatan.</string>
+    <string name="kept_more">Baca lagi</string>
+    <string name="bar_clean">Kosongkan ruang</string>
+    <string name="clean_looking">Mencari apa yang boleh dibuang…</string>
+    <string name="clean_nothing">Tiada apa-apa untuk dikosongkan.</string>
+    <string name="clean_about">%1$s boleh dikosongkan: fail sementara, halaman web yang disimpan oleh pelayar, dan sisa program yang sudah tiada. Fail anda kekal. Windows akan dimulakan semula untuk ini, jadi simpan kerja anda di situ dahulu.</string>
+    <string name="clean_doing">Mengosongkan ruang…</string>
+    <string name="clean_done">%1$s dikosongkan</string>
+    <string name="display_zoom">Zum dengan dua jari</string>
+    <string name="programs_basics">Program asas</string>
+    <string name="programs_everyday">Alat harian</string>
+    <string name="program_find">Cari fail mengikut nama</string>
+    <string name="kept_developer">Lumpuhkan sekatan proses anak</string>
 </resources>

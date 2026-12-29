@@ -34,7 +34,9 @@ export default function Software({software}: {software: List}) {
   const [text, setText] = useState('');
   const [kind, setKind] = useState<Kind>('all');
   const count = (k: Kind) => software.programs.filter((p) => k === 'all' || p[k]).length;
-  const shown = software.programs.filter((p: Program) => (kind === 'all' || p[kind]) && p.name.toLowerCase().includes(text.trim().toLowerCase()));
+  const wanted = (name: string) => name.toLowerCase().includes(text.trim().toLowerCase());
+  const reported = software.reported.filter((p) => wanted(p.name));
+  const shown = software.programs.filter((p: Program) => (kind === 'all' || p[kind]) && wanted(p.name));
   return (
     <Layout title="Software that runs" description="Windows programs tested with PocketNT on Android, for ARM64, x64 and x86: what to download, what was tried, and what does not work.">
       <main className={styles.wrap}>
@@ -52,7 +54,7 @@ export default function Software({software}: {software: List}) {
           </div>
         </div>
         <p className={styles.none} role="status">
-          {shown.length === 0 && <>Not tested by us yet. Try it, and <Link to={report(text.trim())}>tell us how it goes</Link>.</>}
+          {shown.length === 0 && (kind !== 'all' || reported.length === 0) && <>Not tested by us yet. Try it, and <Link to={report(text.trim())}>tell us how it goes</Link>.</>}
         </p>
         <ul className={styles.list}>
           {shown.map((p) => (
@@ -64,6 +66,27 @@ export default function Software({software}: {software: List}) {
             </li>
           ))}
         </ul>
+        {kind === 'all' && reported.length > 0 && (
+          <section aria-labelledby="reported">
+            <h2 id="reported" className={styles.reported}>Reported by users</h2>
+            <p>We have not tried these ourselves: people who use PocketNT told us of them.</p>
+            <ul className={styles.list}>
+              {reported.map((p) => (
+                <li key={p.name}>
+                  <h2><Link to={p.url}>{p.name}</Link></h2>
+                  <div className={styles.build}>
+                    <p className={styles.head}>
+                      {p.kind.toLowerCase() in KINDS && <span className={styles[p.kind.toLowerCase()]}>{p.kind}</span>}
+                      {p.limited && <span className={styles.limited}>with limits</span>}
+                    </p>
+                    <p><b>Reported</b> {p.what}</p>
+                    {p.issue && <Link to={p.issue}>Read the report</Link>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section className={styles.notes}>
           <h2>Something does not work, or is missing?</h2>
           <p>

@@ -125,7 +125,10 @@ x64 programs. What differs is listed in the file, and `image.cpp` applies it whe
 
 **Several versions of one DLL.** Windows makes an activation context from a program's manifest and the
 assemblies in WinSxS. Here (`sxs.cpp`) it says two things: common controls are always version 6, and
-where the DLLs of private assemblies are, which are directories next to the program, and those the program's own manifest lists.
+where the DLLs of assemblies are. Private assemblies are directories next to the program, and a program's own manifest may list DLLs too. Shared ones, such as the libraries
+of Visual C++ 2005 and 2008, are put into WinSxS by installers, through `sxs.dll`. Windows' own leaves that to its servicing service,
+which PocketNT does not have, so programs get `pntsxs.dll` (`driver/sxs`): it keeps shared assemblies as files, and passes the rest on to
+Windows' `sxs.dll`. Of several versions of a shared DLL, programs get the newest.
 
 **x64 programs.** PocketNT has no translator. Windows 11 for Arm brings one, Prism (`xtajit64.dll`), an ordinary DLL that `ntdll` loads
 into the process of an x64 program. System DLLs run in their x64 view, whose code is still ARM64 (Microsoft calls it
@@ -136,15 +139,18 @@ into the process of an x64 program. System DLLs run in their x64 view, whose cod
 - where a thread is to go on at an x64 address, after an exception, for instance, it goes to `KiUserEmulationDispatcher`;
 - a thread in translated code is not stopped where it is: the kernel rings the translator's doorbell, and the thread stops at the
   next x64 instruction where its registers are known;
+- the translator marks pages whose code it has translated as clean (`NtSetInformationVirtualMemory`). A write to one, by the program or by
+  the kernel for it, raises an exception that the translator handles: it forgets that code, and the write is done again. Without this
+  it would translate code beside data anew each time it runs;
 - x64 programs may read and write at any address in an order that ARM64 only guarantees at aligned ones: such an access
   faults, and the kernel does it;
-- the drivers for graphics and sound are also built for x64 (`pntd3d64.dll`, `pntaudio64.dll`).
+- the drivers for graphics and sound are also built for x64 (`pntd3d64.dll`, `pntaudio64.dll`), and so is `pntsxs64.dll`.
 
 **32-bit programs.** They run with Microsoft's `wow64.dll`, `wow64win.dll` and `xtajit.dll`, over the 32-bit DLLs in `SysWOW64`. A process
 has both: the 32-bit side below 4 GB, the 64-bit one above. `wow64.dll` turns most system calls into those of 64 bits; what it passes on as it is, the
 kernel reads and writes in the 32-bit layout (`g_wow`): the parameters of window messages and hooks, requests to devices
 such as sockets, attributes and headers of messages between ports. The drivers for graphics and sound are also built
-for x86 (`pntd3d32.dll`, `pntaudio32.dll`).
+for x86 (`pntd3d32.dll`, `pntaudio32.dll`), as is `pntsxs32.dll`.
 
 **Job objects.** Processes can be put into jobs, with their limits and notifications. The limit on the
 number of processes and ending with the job are enforced; memory and time limits are only kept (`nt/job.cpp`).
@@ -152,6 +158,15 @@ number of processes and ending with the job are enforced; memory and time limits
 **Services.** Microsoft's `services.exe`, `lsass.exe` and `svchost.exe` run as they are. The
 kernel starts the service control manager when a program first looks for one of its ports, and
 the programs of `--system` run with the system's token.
+
+**Windows sessions.** System launches and service accounts start in session 0,
+interactive programs in session 1. A child takes its primary token's session.
+CSR uses `\Windows` in session 0 and `\Sessions\1\Windows` in session 1.
+The default directories for events, mutants, semaphores and sections are
+`\BaseNamedObjects` and `\Sessions\1\BaseNamedObjects`, respectively.
+`Local\` selects the default directory and `Global\` selects the first.
+Both sessions still share desktop state.
+See the [session tests and limits](user-boot.md).
 
 **The user.** Programs run as a user that Windows itself knows. On a new root the host starts
 `lsass.exe` once as Windows Setup would, since only then does it create its policy and accounts.
@@ -275,6 +290,10 @@ program → d3d11.dll → pntd3d.dll ──ring and arenas──► pntgpu → V
   5) and are translated to SPIR-V once (`dxbc.cpp`). This translates a graphics language for
   the GPU, not processor instructions.
 
+  The driver speaks the interface of WDDM 2.0, which gives programs fences: one device signals what it
+  has drawn, and another, or the program, waits for it. New programs, browsers above all, pass textures
+  from device to device that way (`dxgk_share.cpp`). It works inside one program, not between two.
+
 **Direct3D 12** runs on WARP with display driver model 2: programs submit command lists to queues, wait
 for fences in shared memory, and use the GPU's addresses, which for WARP are those of the process
 (`dxgk_work.cpp`). The kernel keeps the order of submissions, waits and signals; WARP's threads draw.
@@ -315,7 +334,7 @@ Known limits:
 as `lib/arm64-v8a/libpocketnt.so`, since an app may only execute files from its native
 library directory; `libpntgpu.so` next to it is `pntgpu`. The app imports a root into its
 private files, or makes one on the phone (below). `libpntsound.so` is `pntsound`. The APK also carries
-`pntshell.exe`, `pntd3d.dll` and `pntaudio.dll` and replaces those in the root when they differ.
+`pntshell.exe`, `pntd3d.dll`, `pntaudio.dll` and `pntsxs.dll` and replaces those in the root when they differ.
 
 `Session` starts the kernel (`--session`) and lives as long as the app, kept alive by a foreground service.
 `MainActivity` shows the desktop, `ProgramActivity` one program's window. Each connects to the host's socket on its

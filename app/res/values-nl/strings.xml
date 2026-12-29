@@ -8,6 +8,7 @@
     <string name="later">Later</string>
     <string name="next">Doorgaan</string>
     <string name="back">Terug</string>
+    <string name="more">Meer</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Nederlands</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Installeren</string>
     <string name="work_amount">%1$s van %2$s</string>
     <string name="work_waiting">Wachten op verbinding…</string>
+    <string name="net_none">Geen internetverbinding. De download gaat vanzelf verder zodra die terug is.</string>
+    <string name="net_silent">De server antwoordt niet. DeskSlate blijft het proberen.</string>
+    <string name="net_weak">De verbinding is zwak, dus dit duurt lang. Valt ze weg, dan blijft bewaard wat al is gedownload.</string>
+    <string name="net_retry">Opnieuw proberen</string>
     <string name="work_pause">Pauzeren</string>
     <string name="discard_title">Download stoppen?</string>
     <string name="discard_about">Wat al is gedownload, wordt verwijderd. Met ‘Pauzeren’ blijft het bewaard.</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">Het scherm blijft aan zolang DeskSlate open is.</string>
     <string name="awake_off">Het scherm gaat uit zoals ingesteld in Android, maar niet zolang een programma, zoals een videospeler, het nodig heeft.</string>
     <string name="bar_keyboard">Toetsenbord</string>
+    <string name="keyboard_button">Toetsenbordknop op het scherm</string>
+    <string name="keyboard_back">Terug van Android opent het toetsenbord</string>
+    <string name="keyboard_back_on">Terug opent nu het toetsenbord. Met Home van Android verlaat u DeskSlate.</string>
     <string name="bar_display">Beeldscherm</string>
     <string name="display_auto">Automatisch</string>
     <string name="display_presets">Voorinstellingen</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">De muis wordt weer gedeeld met Android.</string>
     <string name="bar_own_window">Eigen venster</string>
     <string name="bar_shortcut">Toevoegen aan startscherm</string>
+    <string name="bar_start_home">Start op het startscherm</string>
     <string name="bar_storage">Telefoonopslag</string>
     <string name="bar_again">Windows opnieuw installeren</string>
     <string name="bar_log">Logboek</string>
@@ -202,8 +211,6 @@
     <string name="update_save">Bij het installeren wordt Windows afgesloten. Sla je werk daar dus eerst op.</string>
     <string name="update_no_news">Het overzicht van wat er nieuw is, kan niet worden geladen. Het staat op de downloadpagina.</string>
     <string name="update_now">Updaten</string>
-    <string name="update_loading">DeskSlate %1$s wordt gedownload</string>
-    <string name="update_failed">De update kan niet worden gedownload</string>
     <string name="update_get">Downloadpagina</string>
     <string name="update_skip">Deze versie overslaan</string>
     <string name="update_looking">Zoeken naar een nieuwe versie…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">%1$d%% is klaar.</string>
     <string name="add32_stop">Stoppen</string>
     <string name="add32_again">Deze Windows-installatie is niet de versie die DeskSlate nu installeert. Kies ‘Windows opnieuw installeren’ voor een versie die 32-bits programma\'s uitvoert.</string>
+    <string name="display_res_label">Resolutie: %1$d × %2$d</string>
+    <string name="display_res_native">Eigen</string>
+    <string name="display_res_custom">Aangepast</string>
+    <string name="kept_title">Als Android Windows beëindigt</string>
+    <string name="kept_what">Wat te doen</string>
+    <string name="kept_phone">Ontwikkelaarsopties ontgrendelen</string>
+    <string name="kept_phone_about">Tik zeven keer op het buildnummer. Op sommige telefoons staat het onder \"Software-informatie\".</string>
+    <string name="kept_developer_about">Een schakelaar in de ontwikkelaarsopties. Windows mag dan zoveel processen hebben als nodig is.</string>
+    <string name="kept_battery">DeskSlate op de achtergrond laten werken</string>
+    <string name="kept_battery_about">Kies onder Batterij de instelling zonder beperkingen.</string>
+    <string name="kept_more">Meer lezen</string>
+    <string name="bar_clean">Ruimte vrijmaken</string>
+    <string name="clean_looking">Zoeken wat weg kan…</string>
+    <string name="clean_nothing">Er valt niets vrij te maken.</string>
+    <string name="clean_about">Er kan %1$s vrijkomen: tijdelijke bestanden, webpagina\'s die browsers bewaren en resten van programma\'s die er niet meer zijn. Je bestanden blijven. Windows start hiervoor opnieuw op, dus sla daar eerst je werk op.</string>
+    <string name="clean_doing">Ruimte wordt vrijgemaakt…</string>
+    <string name="clean_done">%1$s vrijgemaakt</string>
+    <string name="display_zoom">Zoomen met twee vingers</string>
+    <string name="programs_basics">Basisprogramma\'s</string>
+    <string name="programs_everyday">Voor elke dag</string>
+    <string name="program_find">Bestanden op naam zoeken</string>
+    <string name="kept_developer">Beperkingen voor onderliggende processen uitzetten</string>
 </resources>

@@ -149,6 +149,7 @@ std::string encode_spec(const BootSpec& s) {
     w.num(s.attr);
     for (u32 v : {s.in_cp, s.out_cp, s.in_mode, s.out_mode}) w.num(v);
     w.num<u8>(s.console_windows);
+    w.num<u32>(s.console_flags);
     return w.out;
 }
 
@@ -176,6 +177,7 @@ bool decode_spec(const std::string& data, BootSpec& s) {
     s.attr = r.num<u16>();
     for (u32* v : {&s.in_cp, &s.out_cp, &s.in_mode, &s.out_mode}) *v = r.num<u32>();
     s.console_windows = r.num<u8>();
+    s.console_flags = r.num<u32>();
     return r.ok;
 }
 
@@ -266,11 +268,15 @@ std::string vulkan_program() {
     return {};
 }
 
+// The socket, the ring and the log become descriptors 3, 4 and 2 (kSocketFd and kRingFd of the protocols). The usual three
+// stay what they are for everybody: some phones' Vulkan drivers print to standard output, which must not be the ring.
 [[noreturn]] void exec_daemon(std::vector<int>& fds, const std::string& path, const char* argv0) {
-    int n = static_cast<int>(fds.size());
+    if (fds.size() != 3) _exit(127);
     for (int& fd : fds) fd = fcntl(fd, F_DUPFD_CLOEXEC, 200);
-    for (int k = 0; k < n; ++k) dup2(fds[k], k);
-    close_from(n);
+    int null = fcntl(::open("/dev/null", O_RDWR | O_CLOEXEC), F_DUPFD_CLOEXEC, 200);
+    const int as[] = {null, fds[2], fds[2], fds[0], fds[1]};
+    for (int k = 0; k < 5; ++k) dup2(as[k], k);
+    close_from(5);
     sigset_t none;
     sigemptyset(&none);
     sigprocmask(SIG_SETMASK, &none, nullptr);
@@ -282,13 +288,26 @@ std::string vulkan_program() {
     exec_daemon(fds, gpu_program(), "pntgpu");
 }
 
+[[noreturn]] void exec_gpu_info(std::vector<int>& fds) {
+    const std::string path = gpu_program();
+    int n = static_cast<int>(fds.size());
+    for (int& fd : fds) fd = fcntl(fd, F_DUPFD_CLOEXEC, 200);
+    for (int k = 0; k < n; ++k) dup2(fds[k], k);
+    close_from(n);
+    sigset_t none;
+    sigemptyset(&none);
+    sigprocmask(SIG_SETMASK, &none, nullptr);
+    execl(path.c_str(), "pntgpu", "--info", static_cast<char*>(nullptr));
+    _exit(127);
+}
+
 [[noreturn]] void exec_vulkan(std::vector<int>& fds) {
     exec_daemon(fds, vulkan_program(), "pntvk");
 }
 
 // What comes with a request, before the child's own descriptors.
 struct Request {
-    enum : u32 { Child, Gpu, Vulkan } what = Child;
+    enum : u32 { Child, Gpu, Vulkan, GpuInfo } what = Child;
     u32 alive = 0;   // the session's liveness descriptor comes too
     int32_t sid = 0;  // the session (of the host) the one who asks is in
 };
@@ -318,6 +337,7 @@ struct Request {
             if (r.sid != sid) setsid();  // a service's: not the terminal's
             std::vector<int> own(fds.begin() + 2 + (r.alive ? 1 : 0), fds.end());
             if (r.what == Request::Gpu) exec_gpu(own);
+            if (r.what == Request::GpuInfo) exec_gpu_info(own);
             if (r.what == Request::Vulkan) exec_vulkan(own);
             // Above what is moved around next.
             int ask = fcntl(fds[1], F_DUPFD, 300), alive = r.alive ? fcntl(fds[2], F_DUPFD, 300) : -1;
@@ -429,6 +449,7 @@ static int request(decltype(Request::what) what, const std::vector<int>& fds) {
 }
 int spawn_child(const std::vector<int>& fds) { return request(Request::Child, fds); }
 int spawn_gpu(const std::vector<int>& fds) { return request(Request::Gpu, fds); }
+int spawn_gpu_info(const std::vector<int>& fds) { return request(Request::GpuInfo, fds); }
 bool vulkan_available() { return !vulkan_program().empty(); }
 int spawn_vulkan(const std::vector<int>& fds) { return request(Request::Vulkan, fds); }
 

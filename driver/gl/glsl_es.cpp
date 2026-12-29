@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstring>
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -72,10 +73,11 @@ std::string replace_token_code_only(const std::string& src, const char* from, co
     return out;
 }
 
-// Strips `binding = N` from `layout(...)` qualifiers because GLSL ES 3.00 does not
-// support explicit binding qualifiers (added in ES 3.10). Other qualifiers such as
-// `location = N` and `std140` are preserved.
-std::string strip_layout_binding(const std::string& line) {
+// Strips ES-3.00-unsupported `layout(...)` items (`binding = N`, `index = N`, `std430` when targeting ES 3.00).
+// When targeting ES 3.10+, `binding = N` and `std430` are preserved. Other qualifiers such as
+// `location = N` and `std140` are always preserved.
+std::string filter_layout_qualifiers(const std::string& line, int target_es_version) {
+    const bool keep_es31 = target_es_version >= 310;
     std::string out;
     out.reserve(line.size());
     size_t i = 0;
@@ -98,7 +100,12 @@ std::string strip_layout_binding(const std::string& line) {
                         while (a < b && std::isspace(static_cast<unsigned char>(inside[a]))) ++a;
                         while (b > a && std::isspace(static_cast<unsigned char>(inside[b - 1]))) --b;
                         const std::string item = inside.substr(a, b - a);
-                        if (!item.empty() && !starts_with_word(item, 0, "binding")) {
+                        const bool drop =
+                            item.empty() ||
+                            (!keep_es31 && starts_with_word(item, 0, "binding")) ||
+                            (!keep_es31 && starts_with_word(item, 0, "std430")) ||
+                            starts_with_word(item, 0, "index");
+                        if (!drop) {
                             if (!kept.empty()) kept += ", ";
                             kept += item;
                         }
@@ -124,6 +131,59 @@ std::string strip_layout_binding(const std::string& line) {
     return out;
 }
 
+// Rewrites `gl_FragData[N]` (where N is a single decimal digit) outside comments to `pnt_FragDataN`
+// and records each used index in `indices`.
+std::string rewrite_frag_data(const std::string& src, std::set<int>& indices) {
+    std::string out;
+    out.reserve(src.size());
+    bool in_block = false;
+    size_t i = 0;
+    while (i < src.size()) {
+        if (in_block) {
+            if (i + 1 < src.size() && src[i] == '*' && src[i + 1] == '/') {
+                out.append("*/");
+                i += 2;
+                in_block = false;
+            } else {
+                out.push_back(src[i++]);
+            }
+            continue;
+        }
+        if (i + 1 < src.size() && src[i] == '/' && src[i + 1] == '/') {
+            while (i < src.size() && src[i] != '\n') out.push_back(src[i++]);
+            continue;
+        }
+        if (i + 1 < src.size() && src[i] == '/' && src[i + 1] == '*') {
+            out.append("/*");
+            i += 2;
+            in_block = true;
+            continue;
+        }
+        const bool left_ok = (i == 0) || !is_ident_char(src[i - 1]);
+        if (left_ok && starts_with_word(src, i, "gl_FragData")) {
+            size_t p = i + 11;
+            while (p < src.size() && (src[p] == ' ' || src[p] == '\t')) ++p;
+            if (p < src.size() && src[p] == '[') {
+                size_t d = p + 1;
+                while (d < src.size() && (src[d] == ' ' || src[d] == '\t')) ++d;
+                if (d < src.size() && std::isdigit(static_cast<unsigned char>(src[d]))) {
+                    int idx = src[d] - '0';
+                    size_t close = d + 1;
+                    while (close < src.size() && (src[close] == ' ' || src[close] == '\t')) ++close;
+                    if (close < src.size() && src[close] == ']') {
+                        indices.insert(idx);
+                        out += "pnt_FragData" + std::to_string(idx);
+                        i = close + 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        out.push_back(src[i++]);
+    }
+    return out;
+}
+
 bool is_desktop_only_extension(const std::string& line, size_t first) {
     if (!starts_with_word(line, first, "#extension")) return false;
     static const char* const kDesktopExts[] = {
@@ -132,6 +192,16 @@ bool is_desktop_only_extension(const std::string& line, size_t first) {
         "GL_ARB_shading_language_420pack",
         "GL_ARB_uniform_buffer_object",
         "GL_ARB_texture_storage",
+        "GL_ARB_geometry_shader4",
+        "GL_ARB_gpu_shader5",
+        "GL_ARB_viewport_array",
+        "GL_ARB_draw_buffers",
+        "GL_ARB_enhanced_layouts",
+        "GL_ARB_framebuffer_object",
+        "GL_ARB_arrays_of_arrays",
+        "GL_ARB_shader_bit_encoding",
+        "GL_ARB_shader_precision",
+        "GL_EXT_gpu_shader4",
     };
     for (const char* ext : kDesktopExts) {
         if (contains_word(line, ext)) return true;
@@ -139,10 +209,21 @@ bool is_desktop_only_extension(const std::string& line, size_t first) {
     return false;
 }
 
+struct SamplerPrecision {
+    const char* type;
+    bool present = false;
+};
+
 }  // namespace
 
 std::string translate_glsl_to_es3(const std::string& src, bool is_fragment) {
+    return translate_glsl_to_es(src, is_fragment, 300);
+}
+
+std::string translate_glsl_to_es(const std::string& src, bool is_fragment, int target_es_version) {
     if (src.empty()) return src;
+    if (target_es_version < 300) target_es_version = 300;
+    if (target_es_version > 320) target_es_version = 320;
 
     std::istringstream in(src);
     std::string line;
@@ -151,9 +232,18 @@ std::string translate_glsl_to_es3(const std::string& src, bool is_fragment) {
     bool has_version = false;
     bool has_precision_float = false;
     bool has_precision_int = false;
-    bool has_precision_sampler2d = false;
     bool uses_frag_color = false;
-    bool uses_frag_data = false;
+    SamplerPrecision samplers[] = {
+        {"sampler2D", false},
+        {"sampler3D", false},
+        {"samplerCube", false},
+        {"sampler2DArray", false},
+        {"sampler2DShadow", false},
+        {"samplerCubeShadow", false},
+        {"sampler2DArrayShadow", false},
+        {"isampler2D", false},
+        {"usampler2D", false},
+    };
     std::string header_prefix;
     std::string body;
 
@@ -193,26 +283,31 @@ std::string translate_glsl_to_es3(const std::string& src, bool is_fragment) {
         if (starts_with_word(line, first, "precision")) {
             if (contains_word(line, "float")) has_precision_float = true;
             if (contains_word(line, "int")) has_precision_int = true;
-            if (contains_word(line, "sampler2D")) has_precision_sampler2d = true;
+            for (auto& sp : samplers) {
+                if (contains_word(line, sp.type)) sp.present = true;
+            }
         }
-        if (is_fragment) {
-            if (contains_word(line, "gl_FragColor")) uses_frag_color = true;
-            if (contains_word(line, "gl_FragData")) uses_frag_data = true;
+        if (is_fragment && contains_word(line, "gl_FragColor")) {
+            uses_frag_color = true;
         }
 
         if (!has_version && !seen_non_empty) {
             header_prefix += line;
             header_prefix.push_back('\n');
         } else {
-            body += strip_layout_binding(line);
+            body += filter_layout_qualifiers(line, target_es_version);
             body.push_back('\n');
         }
     }
 
-    // Desktop-only interpolation qualifier unsupported in GLSL ES 3.00.
+    // Desktop-only qualifiers unsupported in GLSL ES 3.00 / 3.10.
     body = replace_token_code_only(body, "noperspective", "");
+    body = replace_token_code_only(body, "precise", "");
+    if (target_es_version < 320) {
+        body = replace_token_code_only(body, "sample", "");
+    }
 
-    // Legacy GLSL 1.10 / 1.20 qualifiers and sampling builtins.
+    // Legacy GLSL 1.10 / 1.20 qualifiers and sampling builtins (also seen in compatibility shaders).
     if (version == 0 || version < 130) {
         if (!is_fragment) {
             body = replace_token_code_only(body, "attribute", "in");
@@ -220,33 +315,42 @@ std::string translate_glsl_to_es3(const std::string& src, bool is_fragment) {
         } else {
             body = replace_token_code_only(body, "varying", "in");
         }
+    }
+    if (version == 0 || version < 150) {
         body = replace_token_code_only(body, "texture2D", "texture");
         body = replace_token_code_only(body, "texture2DProj", "textureProj");
         body = replace_token_code_only(body, "texture2DLod", "textureLod");
+        body = replace_token_code_only(body, "texture2DGradARB", "textureGrad");
         body = replace_token_code_only(body, "textureCube", "texture");
+        body = replace_token_code_only(body, "textureCubeLod", "textureLod");
         body = replace_token_code_only(body, "texture3D", "texture");
+        body = replace_token_code_only(body, "shadow2D", "texture");
+        body = replace_token_code_only(body, "shadow2DProj", "textureProj");
     }
 
-    if (is_fragment && (uses_frag_color || uses_frag_data)) {
-        body = replace_token_code_only(body, "gl_FragColor", "pnt_FragColor");
-        // Map legacy gl_FragData[0] to pnt_FragColor.
-        size_t pos = 0;
-        while ((pos = body.find("gl_FragData[0]", pos)) != std::string::npos) {
-            body.replace(pos, 14, "pnt_FragColor");
-            pos += 13;
+    std::set<int> frag_data_indices;
+    if (is_fragment) {
+        if (uses_frag_color) {
+            body = replace_token_code_only(body, "gl_FragColor", "pnt_FragColor");
         }
+        body = rewrite_frag_data(body, frag_data_indices);
     }
 
     std::string out = header_prefix;
-    out += "#version 300 es\n";
+    out += "#version " + std::to_string(target_es_version) + " es\n";
     if (is_fragment) {
         if (!has_precision_float) out += "precision highp float;\n";
         if (!has_precision_int) out += "precision highp int;\n";
-        if (!has_precision_sampler2d && contains_word(body, "sampler2D")) {
-            out += "precision highp sampler2D;\n";
+        for (const auto& sp : samplers) {
+            if (!sp.present && contains_word(body, sp.type)) {
+                out += std::string("precision highp ") + sp.type + ";\n";
+            }
         }
-        if (uses_frag_color || uses_frag_data) {
+        if (uses_frag_color) {
             out += "out vec4 pnt_FragColor;\n";
+        }
+        for (int idx : frag_data_indices) {
+            out += "layout(location = " + std::to_string(idx) + ") out vec4 pnt_FragData" + std::to_string(idx) + ";\n";
         }
     }
     out += body;

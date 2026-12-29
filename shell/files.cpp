@@ -108,10 +108,81 @@ static bool start(const std::wstring &program, const std::wstring &args, const w
 
 static std::wstring quoted(const wchar_t *what) { return std::wstring(L"\"") + what + L"\""; }
 
+// The type that the registry has for the file, if a program opens it. Windows itself leaves it to the user when more than one program
+// has registered for a type since the last choice, and that comes here.
+static std::wstring registered(const wchar_t *file) {
+    const wchar_t *ext = PathFindExtensionW(file);
+    if (!*ext) return {};
+    auto opens = [](const std::wstring &type) {
+        wchar_t command[1024] = L"";
+        DWORD size = sizeof command;
+        return !type.empty() && RegGetValueW(HKEY_CLASSES_ROOT, (type + L"\\shell\\open\\command").c_str(), nullptr, RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, nullptr,
+                                             command, &size) == ERROR_SUCCESS && *command && !StrStrIW(command, L"pntshell.exe\" open");
+    };
+    wchar_t type[256] = L"";
+    DWORD size = sizeof type;
+    RegGetValueW(HKEY_CLASSES_ROOT, ext, nullptr, RRF_RT_REG_SZ, nullptr, type, &size);
+    if (opens(type)) return type;
+    std::wstring found;
+    HKEY more = nullptr;
+    if (RegOpenKeyExW(HKEY_CLASSES_ROOT, (std::wstring(ext) + L"\\OpenWithProgids").c_str(), 0, KEY_READ, &more) != ERROR_SUCCESS) return {};
+    for (DWORD i = 0; found.empty(); i++) {
+        DWORD n = ARRAYSIZE(type);
+        if (RegEnumValueW(more, i, type, &n, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+        if (opens(type)) found = type;
+    }
+    RegCloseKey(more);
+    return found;
+}
+
+static bool start_as(const std::wstring &type, const wchar_t *file) {
+    SHELLEXECUTEINFOW info{};
+    info.cbSize = sizeof info;
+    info.fMask = SEE_MASK_NOASYNC | SEE_MASK_CLASSNAME;
+    info.lpVerb = L"open";
+    info.lpClass = type.c_str();
+    info.lpFile = file;
+    info.nShow = SW_SHOWNORMAL;
+    return ShellExecuteExW(&info);
+}
+
+// The same for a link: starts the program that has registered for its scheme. ShellExecute with a type would load the page itself first.
+static bool start_link(const wchar_t *link) {
+    const std::wstring scheme(link, wcscspn(link, L":"));
+    wchar_t text[1024] = L"";
+    DWORD n = ARRAYSIZE(text);
+    if (FAILED(AssocQueryStringW(ASSOCF_IS_PROTOCOL, ASSOCSTR_COMMAND, scheme.c_str(), L"open", text, &n)) || StrStrIW(text, L"pntshell.exe\" ")) return false;
+    // A quote would end the argument.
+    std::wstring line = text, address;
+    for (const wchar_t *c = link; *c; c++) address += *c == L'"' ? std::wstring(L"%22") : std::wstring(1, *c);
+    size_t at = line.find(L"%1");
+    if (at == std::wstring::npos) at = line.find(L"%L");
+    if (at == std::wstring::npos) at = line.find(L"%l");
+    if (at == std::wstring::npos) return false;  // it is told by DDE or by COM
+    line.replace(at, 2, address);
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) return false;
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return true;
+}
+
 int open(const wchar_t *what) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     std::wstring program, before;
     const bool address = StrStrIW(what, L"http://") == what || StrStrIW(what, L"https://") == what;
+    const bool link = address || (wcscspn(what, L":\\/") > 1 && what[wcscspn(what, L":\\/")] == L':');
+    if (link) {
+        if (start_link(what)) {
+            CoUninitialize();
+            return 0;
+        }
+    } else if (const std::wstring type = registered(what); !type.empty() && start_as(type, what)) {
+        CoUninitialize();
+        return 0;
+    }
     if (address) program = browser();
     else if (one_of(what, kPictures)) program = self(), before = L"view ";
     else if (one_of(what, kMedia)) {
@@ -893,7 +964,7 @@ int pick_candidate(const std::wstring &staging, const std::vector<Candidate> &fo
     AdjustWindowRectExForDpi(&frame, style, FALSE, WS_EX_TOPMOST, GetDpiForSystem());
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     const int fw = frame.right - frame.left, fh = frame.bottom - frame.top;
-    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, wc.lpszClassName, text_of(Text::Choose), style,
+    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST | (right_to_left() ? WS_EX_LAYOUTRTL : 0), wc.lpszClassName, text_of(Text::Choose), style,
                                 std::max(work.left, (work.left + work.right - fw) / 2),
                                 std::max(work.top, (work.top + work.bottom - fh) / 2), fw, fh, nullptr, nullptr, wc.hInstance, &st);
     if (!hwnd) return 0;

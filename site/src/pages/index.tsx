@@ -20,7 +20,7 @@ function Picture({name, alt, children}: {name: string; alt: string; children: Re
 
 export default function Home() {
   return (
-    <Layout description="PocketNT is a user-mode NT kernel for Android. It runs unmodified Windows programs as ordinary Android processes, without a virtual machine: ARM64 natively, x64 with the translator that comes with Windows.">
+    <Layout description="PocketNT is a user-mode NT kernel for Android. It runs unmodified Windows programs as ordinary Android processes, without a virtual machine: ARM64 natively, x64 and 32-bit x86 with the translator that comes with Windows.">
       <Head>
         <title>PocketNT: Windows programs on Android, without a virtual machine</title>
       </Head>
@@ -106,7 +106,7 @@ export default function Home() {
               <p>You need an arm64 phone or tablet with Android 10 or later, about 13 GB of free space, and a license for Windows 11.</p>
               <ol>
                 <li><Link to={`${github}/releases/latest`}>Download the APK</Link> and open it. Android asks first whether your browser may install apps.</li>
-                <li>Choose English or Simplified Chinese for Windows, and accept Microsoft's terms.</li>
+                <li>Choose the language of Windows, one of 19, and accept Microsoft's terms.</li>
                 <li>Tap <em>Download and install</em>. The app gets Windows 11 for Arm from Microsoft's server, checks it and installs it.</li>
               </ol>
               <p>The app itself contains no Windows files. <Link to="/docs/windows-image">Where they come from</Link></p>

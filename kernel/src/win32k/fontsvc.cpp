@@ -131,7 +131,7 @@ NTSYS(NtGdiGetGlyphIndicesW) {
     u32 n = c.arg32(2);
     if (!str || !out) return f->file->num_glyphs;
     for (u32 i = 0; i < n; ++i) {
-        u16 g = f->glyph_id(gp<char16_t>(str)[i]);
+        u16 g = f->glyph_id(gp<char16_t>(str)[i], false);
         gp<u16>(out)[i] = !g && (c.arg32(4) & 1) ? 0xFFFF : g;  // GGI_MARK_NONEXISTING_GLYPHS
     }
     return n;
@@ -306,9 +306,10 @@ static std::string native_outline(FontInstance& f, u16 id, u64 mat, bool bezier)
     using P = FontFile::Point;
     std::vector<std::vector<P>> contours;
     const bool linked = f.is_linked(id);
-    const FontFile& file = linked ? *f.fallback : *f.file;
-    const float scale = linked ? f.fb_scale : f.scale, slant = f.italic && !file.italic ? 0.2f : 0;
-    file.outline(linked ? id - kLinkedGlyph : id, contours);
+    const LinkedGlyph other = linked ? linked_glyph(id) : LinkedGlyph{f.file.get(), id};
+    const FontFile& file = *other.file;
+    const float scale = linked ? static_cast<float>(f.em) / file.units_per_em : f.scale, slant = f.italic && !file.italic ? 0.2f : 0;
+    file.outline(other.glyph, contours);
     float m[4] = {1, 0, 0, 1};
     if (mat)
         for (u32 i = 0; i < 4; ++i) m[i] = static_cast<float>(*gp<i32>(mat + 4 * i)) / 65536;

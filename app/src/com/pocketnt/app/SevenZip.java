@@ -36,7 +36,7 @@ final class SevenZip {
      */
     static String first(Context ctx, File root, Download.Progress progress) throws IOException {
         if (there(root)) return "";
-        Download.get(ctx, ADDRESS, SHA256, new File(folder(ctx, root), FILE), progress);
+        Newest.get(ctx, "7zip", ADDRESS, SHA256, new File(folder(ctx, root), FILE), progress);
         return install("7zip") + " & ";
     }
 

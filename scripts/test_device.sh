@@ -30,6 +30,7 @@ if [ ${#names[@]} -eq 0 ]; then
     for f in tests/guest/*.cmd; do
         n=$(basename "$f" .cmd)
         [[ $n == _* ]] && continue  # helpers that tests call
+        [[ -n "${X86:-}" && ( $n == atomics || $n == answers ) ]] && continue  # both know 64-bit processors and structures only
         [ -f "tests/guest/$n.expected" ] || [ $update = 1 ] || continue
         names+=("$n")
     done
@@ -37,7 +38,7 @@ fi
 
 if [ "${NO_BUILD:-0}" != 1 ]; then
     ./scripts/build_kernel.sh >/dev/null
-    adb push -q build/android/pocketnt build/android/pntgpu build/android/pntsound "$PNT_DIR/"
+    adb push -q build/android/{pocketnt,pntgpu,pntvk,pntsound} "$PNT_DIR/"
 fi
 adb shell "mkdir -p $PNT_DIR/rootfs/t"
 adb push -q tests/guest/*.cmd tests/guest/*.vbs tests/guest/*.cs "$PNT_DIR/rootfs/t/"
@@ -45,7 +46,10 @@ adb shell "TZ=UTC touch -t 202601150000 $PNT_DIR/rootfs/t/_helper.cmd"
 # Programs in tests/guest/src are built with zig, which has the Windows headers and libraries.
 if command -v zig >/dev/null; then
     [ "${NO_BUILD:-0}" = 1 ] || ./scripts/build_driver.sh >/dev/null
-    [ -f build/guest/pntd3d.dll ] && adb push -q build/guest/pnt{d3d,audio,vk}{,64}.dll "$PNT_DIR/rootfs/Windows/System32/"
+    [ -f build/guest/pntd3d.dll ] && adb push -q build/guest/pnt{d3d,audio,vk,sxs}{,64}.dll "$PNT_DIR/rootfs/Windows/System32/"
+    if [ -n "${X86:-}" ]; then
+        for d in d3d audio vk sxs; do adb push -q build/guest/pnt${d}32.dll "$PNT_DIR/rootfs/Windows/SysWOW64/pnt$d.dll"; done
+    fi
     cpu=aarch64 dir=build/guest
     [ -n "${X64:-}" ] && cpu=x86_64 dir=build/guest/x64
     [ -n "${X86:-}" ] && cpu=x86 dir=build/guest/x86
@@ -59,10 +63,12 @@ if command -v zig >/dev/null; then
     }
     mkdir -p build/guest/x64 build/guest/x86
     guest graphics -ld2d1 -ldwrite -ld3d11 -ldxgi -ldcomp -ld3dcompiler_47 -luser32 -lgdi32
-    guest atomics
+    guest hardware -ldxgi -ladvapi32 -lntdll
+    [ -n "${X86:-}" ] || guest atomics
     guest changes
     guest starting
     guest keys -luser32
+    guest layouts -luser32
     guest pictures -luser32 -lgdi32
     guest pressed -luser32
     guest layered -lgdi32 -luser32
@@ -70,12 +76,19 @@ if command -v zig >/dev/null; then
     guest threads -lgdi32 -luser32
     guest known -luser32 tests/guest/src/known.rc
     guest sharing
+    guest assemblies
     guest hotkeys -luser32
     guest clip -luser32
     guest maximize -luser32
+    guest mirrored -luser32 -lgdi32
+    guest links -luser32
+    guest terminal -Wl,--subsystem,windows
+    guest closing -luser32
+    guest framecaption -luser32 -lgdi32
     guest look -lgdi32 -luser32
     guest dpi -lgdi32 -luser32
     guest winhooks -luser32
+    guest focus -luser32
     guest gpu -ld3d11 -ld3dcompiler_47 -ldxguid
     guest profile -luserenv -ladvapi32
     guest answers -lws2_32 -luser32 -lgdi32 -lpdh -lntdll
@@ -84,23 +97,30 @@ if command -v zig >/dev/null; then
     guest vk_smoke
     guest vk_triangle
     guest vk_objects
+    guest vk_draw
     guest workgroup -lnetapi32
     guest clock -lapi-ms-win-core-realtime-l1-1-1
     guest display -ldxgi -luser32
+    guest modes -lddraw -ld3d9 -ld3d11 -ldxgi -luser32 -lgdi32
     guest video -ld3d11 -ld3dcompiler_47 -ldxguid -luuid
     guest textscale -luser32 -lgdi32
     guest placement -luser32
     guest awake -lpowrprof
+    guest fibers
+    guest connections -lws2_32 -lmswsock -liphlpapi -lsetupapi -lcfgmgr32
     guest opening -lshlwapi -luser32 -ladvapi32
     guest resources
     guest labels -ladvapi32
     guest firsthand
+    guest disk
     guest volume
+    guest usage
     guest limited -ladvapi32
     guest disc
     guest scrolldc -lgdi32 -luser32
     guest rawinput -luser32
     guest waitable -ld3d11 -ldxgi -ldxguid -luser32
+    guest textures -ld3d11 -ldxgi -ldxguid
     guest sound -lole32 -lwinmm -luser32 -lmf -lmfplat -lmfuuid -ldsound -ldxguid -luuid
     cpu=x86_64 dir=build/guest/x64 guest x64 -luser32 -fexceptions  # always for x64
     for v in a:1:0x300000 b:2:64; do  # its two libraries

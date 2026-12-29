@@ -5,6 +5,7 @@
 // Lookups are case-insensitive, like NTFS, even though the host file system is not.
 #pragma once
 #include <string>
+#include <sys/stat.h>
 #include <vector>
 
 #include "nt.hpp"
@@ -41,26 +42,26 @@ struct ResolvedPath {
     bool exists = false;
     bool parent_exists = false;
     std::u16string device;  // set for devices such as \Device\Null, CONOUT$
+    bool disk = false;      // \\.\PhysicalDrive0: what C: is on
+    bool link = false;      // the last component is a link that a program has made; exists and the metadata are its target's
 };
 
-// A symbolic link or a junction that a program made. It is a symbolic link of the host's, so everything finds its way through it,
-// and how its text is written says what Windows wants to know besides: it starts with "./", or "/./" if it is not relative, and
-// ends with "/." if a directory was linked. A junction has one more "./" in front. Links without that, such as Android's own and
-// those the kernel makes for Edge, are for programs the files they lead to.
+// If out.exists, info receives the metadata of the resolved host file.
+// Resolves an NT path. Returns OBJECT_PATH_SYNTAX_BAD / OBJECT_PATH_NOT_FOUND on failure.
+NTSTATUS resolve_nt_path(const std::u16string& nt, ResolvedPath& out, struct stat* info = nullptr);
+// Links that Windows' programs make, junctions and symbolic links, are symbolic links of the host's, so that it follows them.
+// Those of the host's own are not shown as links. What tells them apart is the way the target is written: "//x" is a junction
+// to /x, "///x" a symbolic link to it, "./x" a relative one; one to a directory ends with a slash.
 struct Link {
-    bool directory = false, junction = false, relative = false;
-    std::string target;  // on the host
-
-    std::string text() const { return (relative ? "./" : junction ? "/././" : "/./") + (relative ? target : target.substr(1)) + (directory ? "/." : ""); }
+    u32 tag = 0;  // IO_REPARSE_TAG_*
+    bool relative = false, directory = false;
+    std::string target;  // of the host's
 };
-bool read_link(const std::string& host, Link& out);
-// \??\C:\... of what a link at `host` leads to.
-std::u16string link_target(const std::string& host, const Link& link);
-constexpr NTSTATUS kTooManyLinks = 0xC0000280;  // STATUS_REPARSE_POINT_NOT_RESOLVED
-constexpr int kMostLinks = 32;                  // on the way to one file
+constexpr u32 kJunction = 0xA0000003, kSymbolicLink = 0xA000000C;
+bool read_link(const std::string& host, Link& out);  // false: not one of these
+bool make_link(const std::string& host, const Link& link);  // in the place of what is there; an errno if it cannot be made
+std::string follow_links(std::string host);  // the path without any of these links in it
 
-// Resolves an NT path. Links on the way are followed, one at its end is not. Returns OBJECT_PATH_SYNTAX_BAD / OBJECT_PATH_NOT_FOUND on failure.
-NTSTATUS resolve_nt_path(const std::u16string& nt, ResolvedPath& out);
 // "C:\\Windows\\System32\\x.dll" form of a host path, empty if outside any drive.
 std::u16string host_to_dos(const std::string& host);
 // \??\C:\... form of a DOS path.

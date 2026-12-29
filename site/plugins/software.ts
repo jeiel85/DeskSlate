@@ -5,7 +5,9 @@ import type {LoadContext, Plugin} from '@docusaurus/types';
 /** One way to run a program: as ARM64 code, or as x64 or x86 code with Prism. */
 export type Build = {version: string; get: string; tried: string; limited: boolean; help?: string};
 export type Program = {name: string; url: string; arm64?: Build; x64?: Build; x86?: Build};
-export type Software = {tested: string; programs: Program[]};
+/** A program that somebody else told us of. */
+export type Reported = {name: string; url: string; kind: string; what: string; limited: boolean; issue?: string};
+export type Software = {tested: string; programs: Program[]; reported: Reported[]};
 
 // What points to a section of the document is a link of its own on the page.
 const plain = (s: string) => s.replace(/ See \[below\]\([^)]*\)\./g, '').replace(/, as for \[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').trim();
@@ -43,7 +45,12 @@ export default function software(context: LoadContext): Plugin {
       for (const [name, get, tried] of rows(text, 'For x86 (32-bit)')) add(name, '', get, tried, 'x86');
       const tested = text.match(/Last tested with (PocketNT [\d.]+ and Windows 11 \w+)/)?.[1];
       if (!tested) throw new Error('docs/programs.md does not say what it was tested with');
-      const found: Software = {tested, programs: [...all.values()].sort((a, b) => a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}))};
+      const reported = rows(text, 'Reported by users').map(([name, kind, what]): Reported => {
+        const m = name.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        if (!m) throw new Error(`docs/programs.md: "${name}" has no link to the program`);
+        return {name: m[1], url: m[2], kind, what: plain(what.replace(/ \(\[#\d+\]\([^)]*\)\)/g, '')), limited: what.includes('**'), issue: what.match(/\((https:[^)]*\/issues\/\d+)\)/)?.[1]};
+      });
+      const found: Software = {tested, reported, programs: [...all.values()].sort((a, b) => a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}))};
       return found;
     },
     async contentLoaded({content, actions}) {

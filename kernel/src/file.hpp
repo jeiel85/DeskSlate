@@ -1,6 +1,5 @@
 // File objects.
 #pragma once
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include <mutex>
@@ -36,7 +35,9 @@ struct File : Object {
     std::string host_path;
     std::u16string nt_path;
     bool directory = false;
+    bool link = false;     // a junction or symbolic link itself, not what it leads to
     bool whole = false;    // a drive, not its root directory (nt/volume.cpp)
+    bool disk = false;     // ... or rather the disk that it is on
     bool changed = false;  // something was written through it
     u32 access = 0;
     u32 options = 0;
@@ -76,18 +77,10 @@ struct File : Object {
     size_t next_entry = 0;
     std::u16string mask;
 
-    // The file is a link itself, not what it leads to (nt/link.cpp).
-    bool is_link() const;
-
     bool synchronous() const { return options & (FILE_SYNCHRONOUS_IO_ALERT | FILE_SYNCHRONOUS_IO_NONALERT); }
 };
 
 NTSTATUS errno_status(int e);
-// Links (nt/link.cpp). file_lstat: of what programs see at a path, which is a link only if one of them made it. Its mode is
-// S_IFLNK then, and it has no size.
-int file_lstat(const std::string& path, struct stat& sb);
-u32 reparse_tag(const struct stat& sb, const std::string& path);  // 0 if it is no link
-NTSTATUS link_fsctl(Call& c, const std::shared_ptr<File>& f);     // FSCTL_SET_, _GET_ and _DELETE_REPARSE_POINT
 struct FileStat {
     u64 created, written, changed, accessed, allocated, size, id;
     u32 attributes;
@@ -113,7 +106,7 @@ bool file_can_be_replaced(const std::string& host_path);
 // Named pipes (nt/pipe.cpp). `name` is what follows \Device\NamedPipe\.
 NTSTATUS pipe_open(const std::u16string& name, u32 access, u32 options, std::shared_ptr<File>& out);
 bool pipe_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written, NTSTATUS& s);
-std::string pipe_encode(const File& f);  // for a child that inherits it
+std::string pipe_encode(const File& f, int& channel);  // for a child that inherits it; what to send in place of the descriptor, or -1
 void pipe_decode(File& f, const std::string& s);
 
 }  // namespace pn

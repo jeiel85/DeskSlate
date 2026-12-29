@@ -46,6 +46,7 @@ struct Port {
     bool disconnected = false;
     u64 context = 0;  // PortContext, the server's name for a client; both ends keep it
     u32 flags = 0;
+    u32 server_session = 0;  // owner of the connection port, independent of impersonation
     u64 max_message = 0;
     sdeque<AlpcMessage*> queue;
     u32 arrivals = 0;  // that went into the queue
@@ -665,14 +666,6 @@ void give(Port* p, Incoming& in, u64 msg, u64 attrs, bool brief) {
     *gp<u32>(attrs + 4) = valid;
 }
 
-bool deadline_of(u64 timeout_ptr, Clock::time_point& out) {
-    if (!timeout_ptr) return false;
-    int64_t t = *gp<int64_t>(timeout_ptr);
-    int64_t rel = t < 0 ? -t : std::max<int64_t>(0, t - static_cast<int64_t>(system_time_100ns()));
-    out = Clock::now() + std::chrono::nanoseconds(rel * 100);
-    return true;
-}
-
 // Waits until ready() (called under both locks) is true. PENDING while it is not.
 template <typename F>
 NTSTATUS wait_until(Call& c, u64 timeout_ptr, bool alertable, F ready) {
@@ -770,7 +763,7 @@ std::shared_ptr<Object> connect_monitor(bool power) {
         p->connection->refs++;
         p->pid = 4;
         p->tid = 8;
-        p->token = 1;  // the system
+        p->token = system_token_state();
         p->cell = ke::new_port_cell();  // no process holds it, so it stays
         p->cell->port = p;
         AlpcMessage* m = new_message(p, true);
@@ -819,7 +812,7 @@ void stand_in_connect(u64 pid, Port::StandIn as) {
         p->connection->refs++;
         p->pid = pid;
         p->tid = pid + 4;
-        p->token = as == Port::Logon ? user_token_state() : system_token_state();
+        p->token = as == Port::Logon ? user_token_state() : system_token_state(pid == ke::csrss_pid(0) ? 0 : 1);
         p->cell = ke::new_port_cell();  // no process holds it, so it stays
         p->cell->port = p;
         AlpcMessage* m = new_message(p, true);
@@ -863,8 +856,8 @@ NTSTATUS sessions_send(Call& c) {
         if (*gp<u32>(recv + 0x30) == ~0u) *gp<u32>(recv + 0x30) = 1;  // the only one with a user
         bool user = *gp<u32>(recv + 0x30) != 0;
         *gp<u64>(recv + 0x138) = user ? 0x40 : 0x30;
-        *gp<u64>(recv + 0x140) = user ? 0x38 : 0x28;
-        std::thread(stand_in_connect, user ? 0x38 : 0x28, Port::Csrss).detach();
+        *gp<u64>(recv + 0x140) = ke::csrss_pid(user);
+        std::thread(stand_in_connect, ke::csrss_pid(user), Port::Csrss).detach();
         if (user) std::thread(stand_in_connect, 0x40, Port::Terminal).detach();
     }
     return st::SUCCESS;
@@ -926,7 +919,7 @@ NTSTATUS connect(Call& c, u64 out, const std::u16string& name, u64 port_attrs, u
         put_word(out, handles().insert(connect_monitor(upper == u"\\POWERPORT"), 0x1F0001));
         return st::SUCCESS;
     }
-    if (upper == u"\\SESSIONS\\1\\WINDOWS\\DWMAPIPORT") {  // dwmapi.dll came with NtConnectPort before 26H2
+    if (upper == (process().session ? u"\\SESSIONS\\1\\WINDOWS\\DWMAPIPORT" : u"\\WINDOWS\\DWMAPIPORT")) {
         auto port = std::make_shared<PortObject>(nullptr);
         port->dwm = true;
         put_word(out, handles().insert(port, 0x1F0001));
@@ -1112,6 +1105,7 @@ NTSYS(NtAlpcCreatePort) {
     if (!path.empty() && ke::find_name(path)) return st::OBJECT_NAME_COLLISION;
     Port* p = shm_new<Port>();
     p->pid = process().pid;
+    p->server_session = process().session;
     if (u64 a = c.arg(2)) {
         p->flags = *gp<u32>(a);
         p->max_message = *gp<u64>(a + 0x10);
@@ -1344,7 +1338,7 @@ NTSYS(NtAlpcQueryInformation) {
     std::shared_ptr<PortObject> po;
     if (c.arg(0)) {
         po = port_of(c.arg(0), s);
-        if (!po || !po->port) return s;
+        if (!po || (!po->port && cls != 12)) return s;
     }
     switch (cls) {
         case 0:  // AlpcBasicInformation {Flags, SequenceNo, PortContext}
@@ -1358,10 +1352,17 @@ NTSYS(NtAlpcQueryInformation) {
             return st::SUCCESS;
         case 12: {  // AlpcServerSessionInformation {SessionId, ProcessId}
             if (len < 8 || !po) return st::INFO_LENGTH_MISMATCH;
-            Guard g;
-            Port* conn = po->port->connection ? po->port->connection : po->port;
-            *gp<u32>(info) = 1;
-            *gp<u32>(info + 4) = static_cast<u32>(conn->pid);
+            if (po->port) {
+                Guard g;
+                Port* conn = po->port->connection ? po->port->connection : po->port;
+                *gp<u32>(info) = conn->server_session;
+                *gp<u32>(info + 4) = static_cast<u32>(conn->pid);
+            } else {
+                // The kernel answers for System, smss and the per-session CSR server.
+                if (po->dwm) return st::NOT_SUPPORTED;
+                *gp<u32>(info) = po->monitor || po->sessions ? 0 : process().session;
+                *gp<u32>(info + 4) = po->monitor ? 4 : po->sessions ? 0x20 : ke::csrss_pid(process().session);
+            }
             if (ret) *ret = 8;
             return st::SUCCESS;
         }

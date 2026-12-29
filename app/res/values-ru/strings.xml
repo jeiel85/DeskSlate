@@ -8,6 +8,7 @@
     <string name="later">Позже</string>
     <string name="next">Продолжить</string>
     <string name="back">Назад</string>
+    <string name="more">Ещё</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Русский</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Установка</string>
     <string name="work_amount">%1$s из %2$s</string>
     <string name="work_waiting">Ожидание подключения…</string>
+    <string name="net_none">Нет подключения к интернету. Загрузка продолжится сама, когда оно появится.</string>
+    <string name="net_silent">Сервер не отвечает. DeskSlate продолжает попытки.</string>
+    <string name="net_weak">Связь слабая, поэтому это займёт много времени. Если она прервётся, скачанное сохранится.</string>
+    <string name="net_retry">Повторить</string>
     <string name="work_pause">Пауза</string>
     <string name="discard_title">Остановить скачивание?</string>
     <string name="discard_about">Уже скачанное будет удалено. Если нажать «Пауза», оно сохранится.</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">Экран не будет выключаться, пока открыт DeskSlate.</string>
     <string name="awake_off">Экран выключается согласно настройкам Android, кроме случаев, когда он нужен программе, например видеоплееру.</string>
     <string name="bar_keyboard">Клавиатура</string>
+    <string name="keyboard_button">Кнопка клавиатуры на экране</string>
+    <string name="keyboard_back">«Назад» в Android открывает клавиатуру</string>
+    <string name="keyboard_back_on">Теперь «Назад» открывает клавиатуру. Чтобы выйти из DeskSlate, нажмите «Домой» в Android.</string>
     <string name="bar_display">Экран</string>
     <string name="display_auto">Авто</string>
     <string name="display_presets">Готовые варианты</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">Мышь снова работает и в Android.</string>
     <string name="bar_own_window">В отдельном окне</string>
     <string name="bar_shortcut">Добавить на главный экран</string>
+    <string name="bar_start_home">«Пуск» на главном экране</string>
     <string name="bar_storage">Память телефона</string>
     <string name="bar_again">Переустановить Windows</string>
     <string name="bar_log">Журнал</string>
@@ -202,8 +211,6 @@
     <string name="update_save">При установке Windows завершит работу, поэтому сначала сохраните в ней всё нужное.</string>
     <string name="update_no_news">Не удалось загрузить список изменений. Он есть на странице скачивания.</string>
     <string name="update_now">Обновить</string>
-    <string name="update_loading">Скачивание DeskSlate %1$s</string>
-    <string name="update_failed">Не удалось скачать обновление</string>
     <string name="update_get">Страница скачивания</string>
     <string name="update_skip">Пропустить эту версию</string>
     <string name="update_looking">Проверка обновлений…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">Выполнено %1$d %%.</string>
     <string name="add32_stop">Остановить</string>
     <string name="add32_again">Версия этой Windows отличается от той, которую DeskSlate устанавливает сейчас. Чтобы запускать 32-разрядные программы, выберите «Переустановить Windows».</string>
+    <string name="display_res_label">Разрешение: %1$d × %2$d</string>
+    <string name="display_res_native">Родное</string>
+    <string name="display_res_custom">Своё</string>
+    <string name="kept_title">Когда Android завершает Windows</string>
+    <string name="kept_what">Что делать</string>
+    <string name="kept_phone">Открыть параметры разработчика</string>
+    <string name="kept_phone_about">Нажмите семь раз на номер сборки. На некоторых телефонах он находится в разделе «Сведения о ПО».</string>
+    <string name="kept_developer_about">Переключатель в параметрах разработчика. После этого у Windows может быть столько процессов, сколько нужно.</string>
+    <string name="kept_battery">Разрешить DeskSlate работать в фоне</string>
+    <string name="kept_battery_about">В разделе «Батарея» выберите режим без ограничений.</string>
+    <string name="kept_more">Подробнее</string>
+    <string name="bar_clean">Освободить место</string>
+    <string name="clean_looking">Поиск того, что можно удалить…</string>
+    <string name="clean_nothing">Освобождать нечего.</string>
+    <string name="clean_about">Можно освободить %1$s: временные файлы, сохранённые браузерами веб-страницы и остатки программ, которых больше нет. Ваши файлы останутся. Windows для этого перезапустится, поэтому сначала сохраните в ней всё нужное.</string>
+    <string name="clean_doing">Освобождение места…</string>
+    <string name="clean_done">Освобождено: %1$s</string>
+    <string name="display_zoom">Масштаб двумя пальцами</string>
+    <string name="programs_basics">Основные программы</string>
+    <string name="programs_everyday">На каждый день</string>
+    <string name="program_find">Поиск файлов по имени</string>
+    <string name="kept_developer">Отключить ограничения для дочерних процессов</string>
 </resources>

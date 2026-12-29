@@ -6,6 +6,7 @@
     <string name="later">稍後</string>
     <string name="next">繼續</string>
     <string name="back">返回</string>
+    <string name="more">更多</string>
     <string name="language_name">繁體中文</string>
     <string name="language_app">應用程式語言</string>
     <string name="language_phone">與手機相同</string>
@@ -51,6 +52,10 @@
     <string name="work_install">安裝</string>
     <string name="work_amount">%1$s / %2$s</string>
     <string name="work_waiting">正在等待連線…</string>
+    <string name="net_none">沒有網路連線。網路恢復後會自動繼續下載。</string>
+    <string name="net_silent">伺服器沒有回應，DeskSlate 正在持續重試。</string>
+    <string name="net_weak">網路不佳，下載會比較慢。即使中斷，已下載的內容也會保留。</string>
+    <string name="net_retry">重試</string>
     <string name="work_pause">暫停</string>
     <string name="discard_title">要停止下載嗎？</string>
     <string name="discard_about">已下載的內容將會刪除。選擇「暫停」則會保留。</string>
@@ -85,6 +90,9 @@
     <string name="awake_on">DeskSlate 開啟時，螢幕會保持開啟。</string>
     <string name="awake_off">螢幕會依 Android 的設定關閉，但影片播放器等程式需要螢幕時不會關閉。</string>
     <string name="bar_keyboard">鍵盤</string>
+    <string name="keyboard_button">螢幕上的鍵盤按鈕</string>
+    <string name="keyboard_back">用 Android 的返回鍵開啟鍵盤</string>
+    <string name="keyboard_back_on">現在返回鍵用來開啟鍵盤。離開 DeskSlate 請按主畫面鍵。</string>
     <string name="bar_display">顯示</string>
     <string name="display_auto">自動</string>
     <string name="display_presets">預設組合</string>
@@ -110,6 +118,7 @@
     <string name="capture_off">滑鼠已恢復與 Android 共用。</string>
     <string name="bar_own_window">獨立視窗</string>
     <string name="bar_shortcut">加到主畫面</string>
+    <string name="bar_start_home">將「開始」加到主畫面</string>
     <string name="bar_storage">手機儲存空間</string>
     <string name="bar_again">重新安裝 Windows</string>
     <string name="bar_log">記錄</string>
@@ -173,8 +182,6 @@
     <string name="update_save">安裝更新會結束 Windows，請先儲存 Windows 中的工作。</string>
     <string name="update_no_news">無法讀取更新內容，請前往下載頁面查看。</string>
     <string name="update_now">更新</string>
-    <string name="update_loading">正在下載 DeskSlate %1$s</string>
-    <string name="update_failed">無法下載更新</string>
     <string name="update_get">下載頁面</string>
     <string name="update_skip">略過這個版本</string>
     <string name="update_looking">正在檢查新版本…</string>
@@ -237,4 +244,26 @@
     <string name="add32_working">已完成 %1$d %%。</string>
     <string name="add32_stop">停止</string>
     <string name="add32_again">這個 Windows 不是 DeskSlate 目前安裝的版本。請使用「重新安裝 Windows」，以取得可執行 32 位元程式的版本。</string>
+    <string name="display_res_label">解析度：%1$d × %2$d</string>
+    <string name="display_res_native">原生</string>
+    <string name="display_res_custom">自訂</string>
+    <string name="kept_title">Android 結束 Windows 時怎麼辦</string>
+    <string name="kept_what">怎麼辦</string>
+    <string name="kept_phone">開啟開發人員選項</string>
+    <string name="kept_phone_about">連續輕觸版本號碼七次。部分手機在「軟體資訊」裡。</string>
+    <string name="kept_developer_about">開發人員選項裡的一個開關。開啟後，Windows 需要多少處理程序就可以有多少。</string>
+    <string name="kept_battery">允許 DeskSlate 在背景執行</string>
+    <string name="kept_battery_about">在「電池」裡選擇無限制。</string>
+    <string name="kept_more">瞭解更多</string>
+    <string name="bar_clean">清理空間</string>
+    <string name="clean_looking">正在尋找可以清理的內容…</string>
+    <string name="clean_nothing">沒有可以清理的內容。</string>
+    <string name="clean_about">可以清理 %1$s：暫存檔、瀏覽器保留的網頁，以及已經不在的程式留下的內容。您的檔案不受影響。清理時 Windows 會重新啟動，請先儲存其中的工作。</string>
+    <string name="clean_doing">正在清理…</string>
+    <string name="clean_done">已清理 %1$s</string>
+    <string name="display_zoom">雙指縮放</string>
+    <string name="programs_basics">基本程式</string>
+    <string name="programs_everyday">日常工具</string>
+    <string name="program_find">依名稱尋找檔案</string>
+    <string name="kept_developer">停止限制子程序</string>
 </resources>

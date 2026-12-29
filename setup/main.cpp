@@ -45,9 +45,16 @@ const char* const kParts[] = {
     "Windows/Microsoft.NET/FrameworkArm64", "Windows/Microsoft.NET/assembly/GAC_MSIL",
     "Windows/Microsoft.NET/assembly/GAC_Arm64", "Windows/assembly/GAC_MSIL", "Windows/assembly/GAC_Arm64",
     "Windows/assembly/GAC_64", "Windows/System32/WindowsPowerShell", "Windows/System32/wbem", "Windows/Media",
+    // The same for x64 programs, which it runs with other files.
+    "Windows/Microsoft.NET/Framework64", "Windows/Microsoft.NET/assembly/GAC_64",
+    // Windows' own files are signed by lists of them, and here is where to look one up.
+    "Windows/System32/CatRoot", "Windows/System32/catroot2",
     // The registry and the Start menu.
     "Windows/System32/config/SYSTEM", "Windows/System32/config/SOFTWARE", "Windows/System32/config/DEFAULT",
     "Windows/System32/config/SAM", "Windows/System32/config/SECURITY",
+    // Installers ask the Windows Update Agent whether Windows waits for a restart. It ends the program if these are missing.
+    "Windows/UUS/uusp.json", "Windows/UUS/arm64/UusBrain.dll", "Windows/UUS/arm64/wuapicore.dll", "Windows/UUS/arm64/wupscore.dll",
+    "Windows/UUS/arm64/wutrust.dll", "Windows/UUS/arm64/en-US/wuapicore.dll.mui", "Windows/UUS/arm64/{lang}/wuapicore.dll.mui",
     "ProgramData/Microsoft/Windows/Start Menu"};
 const char* const kEmpty[] = {
     "Users/user/AppData/Local/Temp", "Users/user/AppData/Roaming", "Users/user/Desktop", "Users/user/Documents",
@@ -162,7 +169,7 @@ void choose_x86(Entry& root, const Node& image, const std::string& lang) {
     files_by_type(root.path("Windows/SysWOW64"), *system);
     parts(root, image, lang, {"Windows/SysWOW64/en-US", "Windows/SysWOW64/{lang}", "Windows/SysWOW64/WindowsPowerShell", "Windows/SysWOW64/wbem",
                               "Windows/Microsoft.NET/Framework", "Windows/Microsoft.NET/assembly/GAC_32", "Windows/assembly/GAC_32",
-                              "Program Files (x86)/Common Files"});
+                              "Program Files (x86)/Common Files", "Windows/UUS/x86"});
     common_controls(root, image, lang, "x86", "Windows/SysWOW64");
 }
 

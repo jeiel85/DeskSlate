@@ -164,6 +164,7 @@ u32 integrity(const Token& t) {
 std::shared_ptr<Token> make_token(u64 state) {
     auto t = std::make_shared<Token>();
     t->account = static_cast<Account>(state & 0xF);
+    t->session = token_session(state);
     t->impersonation = state >> 4 & 1;
     t->level = state >> 5 & 3;
     t->bare = state >> 7 & 1;
@@ -179,10 +180,10 @@ u64 token_state(Object* o) {
     auto* t = static_cast<Token*>(o);
     return static_cast<u64>(t->account) | u64(t->impersonation) << 4 | u64(t->level & 3) << 5 | u64(t->bare) << 7 | t->enabled << 8 |
            u64(t->trust & 3) << 45 | u64(t->limited) << 47 |
-           u64(t->logon) << kLogonShift;
+           u64(t->logon) << kLogonShift | (t->session == 0 ? kSessionZero : 0);
 }
 
-u64 system_token_state() { return 1 | 2 << 5 | 0x1FFFFFFFFCull << 8; }
+u64 system_token_state(u32 session) { return 1 | 2 << 5 | 0x1FFFFFFFFCull << 8 | (session == 0 ? kSessionZero : 0); }
 u64 user_token_state() { return kDefaultEnabled << 8 | 2 << 5; }
 
 std::shared_ptr<Token> process_token() {
@@ -225,7 +226,7 @@ u32 write_account_sid(u64 at, Account a) {
 static NTSTATUS open_process_token(u64 h, u32 access, u64 out) {
     std::shared_ptr<Token> t;
     if (auto p = remote_process(h)) {
-        t = make_token(p->cell ? p->cell->token : token_state(process_token().get()));
+        t = make_token(p->cell ? p->cell->token : system_token_state(p->session));
     } else {
         t = process_token();
     }
@@ -363,7 +364,7 @@ NTSYS(NtQueryInformationToken) {
             *gp<u64>(buf + 0x30) = t->id;  // ModifiedId
             return st::SUCCESS;
         }
-        case 12: return put32(1);  // TokenSessionId: there is one session
+        case 12: return put32(t->session);  // TokenSessionId
         case 13: {  // TokenGroupsAndPrivileges
             auto g = groups_of(*t);
             u32 n = static_cast<u32>(g.size()), privileges = static_cast<u32>(std::popcount(held(*t))), sids = 16 * n;
@@ -563,6 +564,7 @@ static NTSTATUS create_token(Call& c) {
         else if (rid == 19) t->account = Account::LocalService;
         else if (rid == 20) t->account = Account::NetworkService;
     }
+    t->session = t->account == Account::User ? 1 : 0;
     std::vector<Group> list;
     if (groups)
         for (u32 i = 0; i < *gp<u32>(groups); ++i) {
@@ -661,7 +663,17 @@ NTSYS(NtSetInformationToken) {
     NTSTATUS s;
     auto t = token_of(c, c.arg(0), s);
     if (!t) return s;
-    if (c.arg32(1) == 25) {  // TokenIntegrityLevel, a SID_AND_ATTRIBUTES. Others stay as they are.
+    if (c.arg32(1) == 12) {  // TokenSessionId: what is started with the token is in that session.
+        if (c.arg32(3) != sizeof(u32)) return st::INFO_LENGTH_MISMATCH;
+        if (!AddressSpace::get().readable(c.arg(2), sizeof(u32))) return st::ACCESS_VIOLATION;
+        const u32 to = *gp<u32>(c.arg(2));
+        if (to == t->session) return st::SUCCESS;
+        if (effective_token()->account != Account::System) return st::PRIVILEGE_NOT_HELD;
+        if (to > 1) return st::INVALID_PARAMETER;
+        t->session = to;  // lsass does so with the token of who logs on
+        return st::SUCCESS;
+    }
+    if (c.arg32(1) == 25) {  // TokenIntegrityLevel
         Group g;
         if (c.arg32(3) < 16 || !read_group(*gp<u64>(c.arg(2)), 0, g) || g.authority != 16 || g.count != 1) return st::INVALID_PARAMETER;
         if (g.subs[0] < integrity(*t)) t->trust = g.subs[0] < 0x1000 ? 3 : g.subs[0] < 0x2000 ? 2 : g.subs[0] < 0x3000 ? 1 : t->trust;

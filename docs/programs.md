@@ -5,14 +5,15 @@ a Pixel 10 Pro ([scripts/test_apps.sh](../scripts/test_apps.sh)): one with windo
 fault, one for the console has to do some work of its kind and print the right thing. That is a beginning, and no promise that
 everything in a program works. [Tell us](https://github.com/everettjf/PocketNT/issues/new/choose) of what you tried, whether it works or not.
 
-Last tested with PocketNT 0.2.5 and Windows 11 26H2. The website has [the same list to search](https://pocketnt.com/software), made from the tables below.
+Last tested with PocketNT 0.2.6 and Windows 11 26H2. The website has [the same list to search](https://pocketnt.com/software), made from the tables below.
 
 ## With one tap
 
-**Get programs** in the menu installs Google Chrome, VLC, Notepad++ and 7-Zip. The app downloads each from its maker's own site and
-unpacks it inside Windows ([get.cmd](../app/res/raw/get.cmd)), so a 32-bit installer is no obstacle, and puts it on
-the desktop and in Start. Everything but Chrome, which is always the newest, is checked against a known SHA-256. Chrome installed
-this way does not update itself: install it again for a newer one.
+**Get programs** in the menu installs the basics, Google Chrome, VLC, Notepad++ and 7-Zip, and as an everyday tool Everything, which finds files
+by their name. The app downloads each from its maker's own site and unpacks it inside Windows ([get.cmd](../app/res/raw/get.cmd)), so a 32-bit installer is no obstacle, and puts it on
+the desktop and in Start. It is the newest version: Google has it always at the same address, and for the others the lists of
+[Scoop](https://scoop.sh), a package manager for Windows, have the address of the maker's file for ARM64 and its SHA-256. Without them the app
+takes the version it knows. Nothing installed this way updates itself: install it again for a newer one.
 
 ## With windows
 
@@ -24,7 +25,10 @@ this way does not update itself: install it again for a newer one.
 | [WinMerge](https://winmerge.org/) | 2.16.60.2 | the ARM64 zip. The installer is an x86 program |
 | [SumatraPDF](https://www.sumatrapdfreader.org/) | 3.6.1 | the ARM64 installer or zip |
 | [VLC](https://www.videolan.org/) | 3.0.24 | the ARM64 7z, with 7-Zip. The installer is an x86 program |
-| [Visual Studio Code](https://code.visualstudio.com/) | 1.151.1 | the ARM64 zip. The installer is an x86 program |
+| [Visual Studio Code](https://code.visualstudio.com/) | 1.151.1 | the ARM64 installer or zip. Its terminal, Git and an extension were tried |
+| [Zed](https://zed.dev/) | 1.33.0 | the ARM64 installer. It draws with the GPU |
+| [Anki](https://apps.ankiweb.net/) | 26.11 | the ARM64 MSI |
+| [Prism Launcher](https://prismlauncher.org/) | 12.0.0 | the ARM64 installer. Its window opens. Minecraft needs an account and is **not tried** |
 | [Paint.NET](https://www.getpaint.net/) | 5.2.1 | the portable ARM64 zip. Brings its own .NET |
 | [HandBrake](https://handbrake.fr/) | 1.12.0 | the ARM64 zip. Needs [.NET 10](#net) |
 | [Firefox](https://www.mozilla.org/firefox/) | 162.0.2 | the ARM64 installer. Before 0.2.5, with *Take out the program*; see [below](#installers). Windows' H.264 decoder does not run in it |
@@ -40,17 +44,24 @@ this way does not update itself: install it again for a newer one.
 | [Godot](https://godotengine.org/) | 4.8 | the ARM64 zip. Its project manager was tried |
 | [Zen](https://zen-browser.app/) | 1.28b | the ARM64 installer, as for Firefox: see [below](#installers) |
 | [PicView](https://picview.org/) | 5.3.1 | the ARM64 zip. Its window opens, **but the picture stays gray** |
+| [Google Chrome](https://www.google.com/chrome/) | the newest | *Get programs* in the menu, with one tap, or Chrome's own installer |
+| [Helium](https://helium.computer/) | 0.23.4.1 | the ARM64 installer. Before 0.2.5, with *Take out the program*; see [below](#installers) |
 | [Microsoft Edge](https://www.microsoft.com/edge) | 158 | comes with Windows. Its own PDF viewer **stays empty**: use SumatraPDF |
 
 ## For the console
 
 | Program | What to get | Tested |
 | --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs) | its installer for PowerShell, or npm | its screen draws and takes keys, up to the sign-in. What comes after needs an account and is **not tried** |
+| [Codex](https://developers.openai.com/codex) | its installer for PowerShell, or npm | the same, up to the sign-in; the rest is **not tried**. PocketNT does not enforce the walls that its sandbox builds |
+| [Grok Build](https://docs.x.ai/build/overview) | its installer for PowerShell | the same, up to the sign-in; the rest is **not tried** |
+| [OpenCode](https://opencode.ai/) 2.6.7 | the ARM64 zip | its screen draws and takes text |
 | [Git](https://git-scm.com/) 2.56.1.2 | MinGit, the ARM64 zip | a repository with a commit; a clone over HTTPS |
 | [Node.js](https://nodejs.org/) 26.15.1 | the ARM64 zip | a web server that asks itself, a child process, `npm install` with its npm |
 | [Python](https://www.python.org/) 3.15.3 | the embeddable ARM64 zip | SQLite, a child process |
 | [PowerShell](https://github.com/PowerShell/PowerShell) 7.7.1 | the ARM64 zip | a parallel loop, JSON. Brings its own .NET |
 | [Neovim](https://neovim.io/) 0.13.0 | the ARM64 MSI | edits a file with a command and with Lua. Needs [`vcruntime140.dll`](#visual-c-libraries) |
+| [OpenJDK](https://openjdk.org/) 25 | the ARM64 zip | starts a program, sees the processor's caches, opens and closes a window |
 | [Edit](https://github.com/microsoft/edit) 2.1.0 | the ARM64 zip | its version |
 | [ImageMagick](https://imagemagick.org/) 7.1.2-39 | the portable ARM64 7z, with 7-Zip | makes and reads a picture. Needs [`vcomp140.dll`](#visual-c-libraries) |
 | [7-Zip](https://www.7-zip.org/) 26.06 | the ARM64 installer | packs and unpacks |
@@ -80,7 +91,11 @@ version where there is one: it starts faster and needs less memory.
 | [RetroArch](https://www.retroarch.com/) 1.22.2 | the x64 7z | its menu opens |
 | [ScummVM](https://www.scummvm.org/) 2026.4.0 | the x64 zip | its window opens |
 | [Snes9x](https://www.snes9x.com/) 1.63 | the x64 zip | its window opens. **No sound**: it wants XAudio2 |
-| [Roblox Studio](https://create.roblox.com/) | its installer | installs, starts, and shows the page to log in. We did not log in, so what comes after is **not tried** |
+| [Daggerfall Unity](https://www.dfworkshop.net/) | the x64 zip | reaches its menu, drawn by the GPU |
+| [MoreLogin](https://www.morelogin.com/) 2.77.0 | its installer, with 7-Zip | its window opens. We did not log in, so what comes after is **not tried** |
+| [Steam](https://store.steampowered.com/about/) | its installer | installs, updates itself and shows its sign-in. We did not sign in, so games are **not tried** |
+| [LINE](https://line.me/) 26.7 | its installer | installs, and shows its sign-in with the QR code, since 0.2.7. We did not sign in, so what comes after is **not tried** |
+| [Visual C++ libraries](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | Microsoft's `vc_redist.x64.exe` | installs |
 | [WinRust](https://github.com/HuhDept/WinRust) 0.9.0 | its installer | a desktop of its own: taskbar, Start and file manager work. Its file search **does not get installed**: it needs the Task Scheduler |
 | [Microsoft 365](https://www.microsoft.com/microsoft-365) (Office) 16.0.20729 | the Office Deployment Tool | **does not work**. All its files get installed, but then it registers its license with Windows' licensing service, which does not run here. The setup ends with error 30015-11, and Word says that it could not start (23) |
 
@@ -101,6 +116,20 @@ version where there is one: it starts faster and needs less memory.
 | [MPC-HC](https://github.com/clsid2/mpc-hc) 2.8.7 | the x86 zip | its window opens |
 | [Python](https://www.python.org/) 3.15.3 | the win32 zip | a script |
 | [Visual C++ libraries](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | Microsoft's `vc_redist.x86.exe` | installs |
+| [Visual C++ 2005 and 2008 libraries](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | the MSIs in Microsoft's `vcredist_x86.exe` | install, and programs find their DLLs; 2005 takes minutes |
+| [ZeroTier One](https://www.zerotier.com/download/) | its MSI | installs, **but its network** needs a driver and cannot work |
+
+## Reported by users
+
+We have not tried these ourselves: people who use PocketNT told us of them, on GitHub or Discord.
+
+| Program | For | What was reported |
+| --- | --- | --- |
+| [PPSSPP](https://www.ppsspp.org/) | ARM64 | plays with Direct3D 11 at several times the speed of the console, on an Adreno 610 ([#91](https://github.com/everettjf/PocketNT/issues/91)). Vulkan and OpenGL **do not work** |
+| [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) | ARM64 | opens and runs its benchmark, **but opens slowly** ([#49](https://github.com/everettjf/PocketNT/issues/49)) |
+| [Telegram Desktop](https://desktop.telegram.org/) | ARM64, x64, x86 | installs and starts, up to the login, by the author of the fix ([#306](https://github.com/everettjf/PocketNT/pull/306)) |
+| [MetaTrader 5](https://www.metatrader5.com/) | x64 | installs and opens; trading was **not tried**, by the author of the fix ([#290](https://github.com/everettjf/PocketNT/pull/290)) |
+| [AB Download Manager](https://abdownloadmanager.com/) | not said | downloads files |
 
 More programs and games are next. [Tell us](https://github.com/everettjf/PocketNT/issues/new/choose) of those you tried.
 

@@ -8,6 +8,7 @@
     <string name="later">Později</string>
     <string name="next">Pokračovat</string>
     <string name="back">Zpět</string>
+    <string name="more">Další</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Čeština</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Instalace</string>
     <string name="work_amount">%1$s z %2$s</string>
     <string name="work_waiting">Čeká se na připojení…</string>
+    <string name="net_none">Bez připojení k internetu. Až se obnoví, stahování bude samo pokračovat.</string>
+    <string name="net_silent">Server neodpovídá. DeskSlate to zkouší dál.</string>
+    <string name="net_weak">Připojení je slabé, takže to potrvá. Stažená data zůstanou zachována, i když se přeruší.</string>
+    <string name="net_retry">Zkusit znovu</string>
     <string name="work_pause">Pozastavit</string>
     <string name="discard_title">Zastavit stahování?</string>
     <string name="discard_about">Dosud stažená data se smažou. Pokud zvolíte „Pozastavit“, zůstanou zachována.</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">Dokud je DeskSlate otevřený, obrazovka zůstane zapnutá.</string>
     <string name="awake_off">Obrazovka se vypíná podle nastavení Androidu, kromě případů, kdy ji potřebuje program, například přehrávač videa.</string>
     <string name="bar_keyboard">Klávesnice</string>
+    <string name="keyboard_button">Tlačítko klávesnice na obrazovce</string>
+    <string name="keyboard_back">Zpět v Androidu otevře klávesnici</string>
+    <string name="keyboard_back_on">Zpět teď otevírá klávesnici. DeskSlate opustíte tlačítkem Domů.</string>
     <string name="bar_display">Obrazovka</string>
     <string name="display_auto">Automaticky</string>
     <string name="display_presets">Předvolby</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">Myš teď opět funguje i v Androidu.</string>
     <string name="bar_own_window">Ve vlastním okně</string>
     <string name="bar_shortcut">Přidat na plochu telefonu</string>
+    <string name="bar_start_home">Start na ploše telefonu</string>
     <string name="bar_storage">Úložiště telefonu</string>
     <string name="bar_again">Přeinstalovat Windows</string>
     <string name="bar_log">Protokol</string>
@@ -202,8 +211,6 @@
     <string name="update_save">Instalace ukončí Windows, proto si v nich nejprve uložte práci.</string>
     <string name="update_no_news">Seznam novinek se nepodařilo načíst. Najdete ho na stránce ke stažení.</string>
     <string name="update_now">Aktualizovat</string>
-    <string name="update_loading">Stahuje se DeskSlate %1$s</string>
-    <string name="update_failed">Aktualizaci se nepodařilo stáhnout</string>
     <string name="update_get">Stránka ke stažení</string>
     <string name="update_skip">Přeskočit tuto verzi</string>
     <string name="update_looking">Hledá se nová verze…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">Hotovo %1$d %%.</string>
     <string name="add32_stop">Zastavit</string>
     <string name="add32_again">Tato verze Windows není ta, kterou DeskSlate nyní instaluje. Chcete-li spouštět 32bitové programy, použijte „Přeinstalovat Windows“.</string>
+    <string name="display_res_label">Rozlišení: %1$d × %2$d</string>
+    <string name="display_res_native">Nativní</string>
+    <string name="display_res_custom">Vlastní</string>
+    <string name="kept_title">Když Android ukončí Windows</string>
+    <string name="kept_what">Co dělat</string>
+    <string name="kept_phone">Zpřístupnit možnosti pro vývojáře</string>
+    <string name="kept_phone_about">Klepněte sedmkrát na číslo sestavení. Na některých telefonech je v části „Informace o softwaru“.</string>
+    <string name="kept_developer_about">Přepínač v možnostech pro vývojáře. Windows pak mohou mít tolik procesů, kolik potřebují.</string>
+    <string name="kept_battery">Povolit DeskSlate běh na pozadí</string>
+    <string name="kept_battery_about">V části Baterie zvolte nastavení bez omezení.</string>
+    <string name="kept_more">Další informace</string>
+    <string name="bar_clean">Uvolnit místo</string>
+    <string name="clean_looking">Hledá se, co lze odstranit…</string>
+    <string name="clean_nothing">Není co uvolnit.</string>
+    <string name="clean_about">Lze uvolnit %1$s: dočasné soubory, webové stránky uložené prohlížeči a zbytky programů, které už tu nejsou. Vaše soubory zůstanou. Windows se kvůli tomu restartují, proto si v nich nejdřív uložte práci.</string>
+    <string name="clean_doing">Uvolňuje se místo…</string>
+    <string name="clean_done">Uvolněno %1$s</string>
+    <string name="display_zoom">Zvětšování dvěma prsty</string>
+    <string name="programs_basics">Základní programy</string>
+    <string name="programs_everyday">Každodenní nástroje</string>
+    <string name="program_find">Hledání souborů podle názvu</string>
+    <string name="kept_developer">Deaktivace omezení podřízených procesů</string>
 </resources>

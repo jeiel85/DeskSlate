@@ -1,5 +1,7 @@
 #include "volume.hpp"
 
+#include <cstdio>
+#include <sys/random.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -27,7 +29,7 @@ constexpr u32 kFirst = 64;             // where the first record is, and so its 
 constexpr off_t kMost = 16 << 20;      // then the journal begins anew, and who reads it lists all files again
 constexpr NTSTATUS kJournalNotActive = 0xC00002B8, kJournalEntryDeleted = 0xC00002CF;
 
-std::string g_base;  // ROOT.usn-, and the drive's letter
+std::string g_base, g_serial;  // ROOT.usn-, and the drive's letter
 
 std::string journal_path(const Volume& v) { return g_base + static_cast<char>(v.letter); }
 
@@ -202,7 +204,10 @@ NTSTATUS read_changes(const Volume& v, const Reading& r, u64 out, u32 len, u64& 
 
 }  // namespace
 
-void journal_init(const std::string& root) { g_base = root + ".usn-"; }
+void journal_init(const std::string& root) {
+    g_base = root + ".usn-";
+    g_serial = root + ".serial";
+}
 
 const Volume* whole_volume(const File& f) {
     if (!f.whole) return nullptr;
@@ -319,13 +324,60 @@ NTSTATUS volume_fsctl(Call& c, const std::shared_ptr<File>& f, const Volume& v) 
     return st::INVALID_DEVICE_REQUEST;
 }
 
-NTSTATUS volume_ioctl(Call& c, const std::shared_ptr<File>&, const Volume& v) {
+namespace {
+
+// The disk's serial number: any, but the same as long as this Windows is installed. Programs know the computer by it.
+std::string disk_serial() {
+    char s[17] = {};
+    for (int i = 0; i < 100; ++i) {
+        const int fd = ::open(g_serial.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (fd < 0) break;
+        flock(fd, LOCK_EX);  // only one makes it
+        ssize_t n = pread(fd, s, 16, 0);
+        if (n != 16) {
+            u64 r = 0;
+            if (getrandom(&r, sizeof r, 0) == sizeof r) std::snprintf(s, sizeof s, "%016llX", static_cast<unsigned long long>(r));
+            n = pwrite(fd, s, 16, 0);
+        }
+        ::close(fd);
+        if (n == 16) return s;
+    }
+    return "0000000000000001";
+}
+
+// What an ATA disk says of itself, 512 bytes; its texts have the two letters of each word the other way round.
+void identify(u8* d, u64 bytes) {
+    std::memset(d, 0, 512);
+    auto text = [&](size_t word, size_t words, std::string s) {
+        s.resize(words * 2, ' ');
+        for (size_t i = 0; i < s.size(); ++i) d[word * 2 + (i ^ 1)] = static_cast<u8>(s[i]);
+    };
+    auto word = [&](size_t at, u64 v, size_t words) { std::memcpy(d + at * 2, &v, words * 2); };
+    const u64 sectors = bytes / 512;
+    word(0, 0x40, 1);
+    word(1, 16383, 1);
+    word(3, 16, 1);
+    word(6, 63, 1);
+    text(10, 10, disk_serial());
+    text(23, 4, "1.0");
+    text(27, 20, "Android Storage");
+    word(49, 0x300, 1);
+    word(60, std::min<u64>(sectors, 0xFFFFFFF), 2);
+    word(83, 0x4400, 1);
+    word(86, 0x400, 1);
+    word(100, sectors, 4);
+    word(217, 1, 1);  // it does not turn
+}
+
+}  // namespace
+
+NTSTATUS volume_ioctl(Call& c, const std::shared_ptr<File>& f, const Volume& v) {
     struct statvfs sv {};
     statvfs(v.host.c_str(), &sv);
     const u64 bytes = u64(sv.f_blocks) * sv.f_frsize;
     switch (c.arg32(5)) {
         case 0x2D1080: {  // IOCTL_STORAGE_GET_DEVICE_NUMBER {FILE_DEVICE_DISK, disk, partition}
-            const u32 d[3] = {7, 0, v.number};
+            const u32 d[3] = {7, 0, f->disk ? 0 : v.number};
             return answer(c, d);
         }
         case 0x7405C: return answer(c, bytes);  // IOCTL_DISK_GET_LENGTH_INFO
@@ -340,6 +392,28 @@ NTSTATUS volume_ioctl(Call& c, const std::shared_ptr<File>&, const Volume& v) {
             } d{bytes / (255 * 63 * 512), 12, 255, 63, 512};
             return answer(c, d);
         }
+        case 0x700A0: {  // IOCTL_DISK_GET_DRIVE_GEOMETRY_EX: the same, and the length
+            const struct {
+                u64 cylinders;
+                u32 media, tracks, sectors, sector;
+                u64 length;
+            } d{bytes / (255 * 63 * 512), 12, 255, 63, 512, bytes};
+            return answer(c, d);
+        }
+        case 0x74080: {  // SMART_GET_VERSION {version, revision, 0, disks, capabilities: identify and SMART, 0[4]}
+            if (!f->disk) return st::INVALID_DEVICE_REQUEST;
+            const u32 d[6] = {1 << 24 | 1 << 8 | 1, 1 | 4};
+            return answer(c, d);
+        }
+        case 0x7C088: {  // SMART_RCV_DRIVE_DATA {size, registers {.., command@6 of 8}, ..} -> {size, status[12], 512 bytes}
+            if (!f->disk) return st::INVALID_DEVICE_REQUEST;
+            if (c.arg32(7) < 12 || *gp<u8>(c.arg(6) + 10) != 0xEC) return st::INVALID_PARAMETER;  // only what it is
+            u8 d[16 + 512] = {};
+            const u32 n = 512;
+            std::memcpy(d, &n, 4);
+            identify(d + 16, bytes);
+            return answer(c, d);
+        }
         case 0x70024: case 0x2D4800: case 0x2D0800: case 0x74800: return finish(c, 0);  // is it writable, is it there
         case 0x2D1400: {  // IOCTL_STORAGE_QUERY_PROPERTY {property, query type}
             if (c.arg32(7) < 8) return st::INVALID_PARAMETER;
@@ -351,8 +425,10 @@ NTSTATUS volume_ioctl(Call& c, const std::shared_ptr<File>&, const Volume& v) {
                 return answer(c, d);
             }
             if (what == 0) {  // StorageDeviceProperty: STORAGE_DEVICE_DESCRIPTOR
-                u8 d[0x40] = {};
-                const u32 head[] = {0x28, sizeof d, 0, 0x28, 0x30, 0, 0, 17 /*BusTypeNvme*/, 0};
+                u8 d[0x50] = {};
+                const u32 head[] = {0x28, sizeof d, 0, 0x28, 0x30, 0, 0x38, 17 /*BusTypeNvme*/, 0};
+                const std::string serial = disk_serial();
+                std::memcpy(d + 0x38, serial.data(), std::min<size_t>(serial.size(), 0x17));
                 std::memcpy(d, head, sizeof head);
                 std::memcpy(d + 0x28, "Android", 8);
                 std::memcpy(d + 0x30, "Storage", 8);

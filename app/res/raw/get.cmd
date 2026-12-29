@@ -66,6 +66,16 @@ call :icon "Google Chrome" "%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 rd /s /q chrome
 goto done
 
+:everything
+%Z% x -y -bso0 -bsp1 everything.zip -o"%ProgramFiles%\Everything" || goto failed
+move /y "%ProgramFiles%\Everything\EverythingARM64.exe" "%ProgramFiles%\Everything\Everything.exe" >nul
+if not exist "%ProgramFiles%\Everything\Everything.exe" goto failed
+rem It reads the list of files from an NTFS disk, which there is none of here, so it is told to go through the folders. Closed, it ends, and does not stay in the memory.
+if not exist "%ProgramFiles%\Everything\Everything.ini" (echo [Everything]& echo auto_include_fixed_volumes=0& echo folders="C:\\"& echo folder_monitor_changes=1& echo check_for_updates_on_startup=0& echo run_in_background=0& echo show_tray_icon=0) >"%ProgramFiles%\Everything\Everything.ini"
+call :icon "Everything" "%ProgramFiles%\Everything\Everything.exe"
+del everything.zip
+goto done
+
 :icon
 rem On the desktop and in the Start menu.
 powershell -NoProfile -Command "$s = New-Object -ComObject WScript.Shell; foreach ($d in 'Desktop', 'Programs') { $l = $s.CreateShortcut((Join-Path ([Environment]::GetFolderPath($d)) '%~1.lnk')); $l.TargetPath = '%~2'; $l.Arguments = '%~3'; $l.WorkingDirectory = Split-Path '%~2'; $l.Save() }"

@@ -8,6 +8,7 @@
     <string name="later">Más tarde</string>
     <string name="next">Continuar</string>
     <string name="back">Atrás</string>
+    <string name="more">Más</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Español</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Instalar</string>
     <string name="work_amount">%1$s de %2$s</string>
     <string name="work_waiting">Esperando la conexión…</string>
+    <string name="net_none">No hay conexión a Internet. La descarga seguirá sola cuando vuelva.</string>
+    <string name="net_silent">El servidor no responde. DeskSlate sigue intentándolo.</string>
+    <string name="net_weak">La conexión es débil y tardará bastante. Si se corta, se conserva lo descargado.</string>
+    <string name="net_retry">Reintentar</string>
     <string name="work_pause">Pausar</string>
     <string name="discard_title">¿Detener la descarga?</string>
     <string name="discard_about">Se eliminará lo que ya se ha descargado. Si la pausas, se conserva.</string>
@@ -100,6 +105,9 @@
     <string name="awake_on">La pantalla sigue encendida mientras DeskSlate está abierto.</string>
     <string name="awake_off">La pantalla se apaga según los ajustes de Android, salvo mientras la necesite un programa, como un reproductor de vídeo.</string>
     <string name="bar_keyboard">Teclado</string>
+    <string name="keyboard_button">Botón del teclado en la pantalla</string>
+    <string name="keyboard_back">Atrás de Android abre el teclado</string>
+    <string name="keyboard_back_on">Ahora Atrás abre el teclado. Para salir de DeskSlate, use Inicio de Android.</string>
     <string name="bar_display">Pantalla</string>
     <string name="display_auto">Automática</string>
     <string name="display_presets">Valores predefinidos</string>
@@ -117,6 +125,7 @@
     <string name="display_restart_about">La nueva escala de la pantalla se aplicará cuando se reinicie Windows.</string>
     <string name="bar_own_window">En su propia ventana</string>
     <string name="bar_shortcut">Añadir a la pantalla de inicio</string>
+    <string name="bar_start_home">Inicio en la pantalla de inicio</string>
     <string name="bar_storage">Almacenamiento del móvil</string>
     <string name="bar_again">Reinstalar Windows</string>
     <string name="bar_log">Registro</string>
@@ -185,8 +194,6 @@
     <string name="update_save">Al instalar la actualización se cierra Windows, así que guarda antes tu trabajo.</string>
     <string name="update_no_news">No se han podido leer las novedades. Están en la página de descarga.</string>
     <string name="update_now">Actualizar</string>
-    <string name="update_loading">Descargando DeskSlate %1$s</string>
-    <string name="update_failed">No se ha podido descargar la actualización</string>
     <string name="update_get">Página de descarga</string>
     <string name="update_skip">Omitir esta versión</string>
     <string name="update_looking">Buscando una versión nueva…</string>
@@ -265,4 +272,26 @@
     <string name="add32_working">%1$d %% completado.</string>
     <string name="add32_stop">Detener</string>
     <string name="add32_again">Este Windows no es de la versión que DeskSlate instala ahora. Vuelve a instalar Windows para poder ejecutar programas de 32 bits.</string>
+    <string name="display_res_label">Resolución: %1$d × %2$d</string>
+    <string name="display_res_native">Nativa</string>
+    <string name="display_res_custom">Personalizada</string>
+    <string name="kept_title">Cuando Android cierra Windows</string>
+    <string name="kept_what">Qué hacer</string>
+    <string name="kept_phone">Activar las opciones para desarrolladores</string>
+    <string name="kept_phone_about">Toque siete veces el número de compilación. En algunos teléfonos está en «Información de software».</string>
+    <string name="kept_developer_about">Un interruptor de las opciones para desarrolladores. Así Windows puede tener todos los procesos que necesite.</string>
+    <string name="kept_battery">Permitir que DeskSlate funcione en segundo plano</string>
+    <string name="kept_battery_about">En Batería, elija el ajuste sin restricciones.</string>
+    <string name="kept_more">Más información</string>
+    <string name="bar_clean">Liberar espacio</string>
+    <string name="clean_looking">Buscando qué se puede quitar…</string>
+    <string name="clean_nothing">No hay nada que liberar.</string>
+    <string name="clean_about">Se pueden liberar %1$s: archivos temporales, páginas web guardadas por los navegadores y restos de programas que ya no están. Sus archivos se conservan. Windows se reinicia para ello, así que guarde antes su trabajo.</string>
+    <string name="clean_doing">Liberando espacio…</string>
+    <string name="clean_done">%1$s liberados</string>
+    <string name="display_zoom">Zoom con dos dedos</string>
+    <string name="programs_basics">Básicos</string>
+    <string name="programs_everyday">Herramientas de cada día</string>
+    <string name="program_find">Buscar archivos por su nombre</string>
+    <string name="kept_developer">Inhabilitar restricciones de procesos secundarios</string>
 </resources>

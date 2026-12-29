@@ -6,6 +6,7 @@
     <string name="later">Mai târziu</string>
     <string name="next">Continuă</string>
     <string name="back">Înapoi</string>
+    <string name="more">Mai multe</string>
     <string name="language_name">Română</string>
     <string name="language_app">Limba aplicației</string>
     <string name="language_phone">Ca pe telefon</string>
@@ -51,6 +52,10 @@
     <string name="work_install">Instalare</string>
     <string name="work_amount">%1$s din %2$s</string>
     <string name="work_waiting">Se așteaptă conexiunea…</string>
+    <string name="net_none">Nu există conexiune la internet. Descărcarea continuă singură când revine.</string>
+    <string name="net_silent">Serverul nu răspunde. DeskSlate încearcă în continuare.</string>
+    <string name="net_weak">Conexiunea este slabă, așa că durează mult. Dacă se întrerupe, ce s-a descărcat se păstrează.</string>
+    <string name="net_retry">Încearcă din nou</string>
     <string name="work_pause">Întrerupe</string>
     <string name="discard_title">Oprești descărcarea?</string>
     <string name="discard_about">Ce s-a descărcat deja va fi șters. Dacă alegi „Întrerupe”, se păstrează.</string>
@@ -85,6 +90,9 @@
     <string name="awake_on">Ecranul rămâne pornit cât timp DeskSlate este deschis.</string>
     <string name="awake_off">Ecranul se stinge conform setărilor Android, dar nu și când un program, de exemplu un player video, are nevoie de el.</string>
     <string name="bar_keyboard">Tastatură</string>
+    <string name="keyboard_button">Butonul tastaturii pe ecran</string>
+    <string name="keyboard_back">Înapoi din Android deschide tastatura</string>
+    <string name="keyboard_back_on">Acum Înapoi deschide tastatura. Pentru a ieși din DeskSlate, folosiți Acasă din Android.</string>
     <string name="bar_display">Ecran</string>
     <string name="display_auto">Automat</string>
     <string name="display_presets">Presetări</string>
@@ -110,6 +118,7 @@
     <string name="capture_off">Mouse-ul este din nou folosit și de Android.</string>
     <string name="bar_own_window">În fereastră proprie</string>
     <string name="bar_shortcut">Adaugă pe ecranul de pornire</string>
+    <string name="bar_start_home">Start pe ecranul de pornire</string>
     <string name="bar_storage">Stocarea telefonului</string>
     <string name="bar_again">Reinstalează Windows</string>
     <string name="bar_log">Jurnal</string>
@@ -173,8 +182,6 @@
     <string name="update_save">Instalarea închide Windows, așa că salvează-ți mai întâi lucrul.</string>
     <string name="update_no_news">Noutățile nu au putut fi încărcate. Le găsești pe pagina de descărcare.</string>
     <string name="update_now">Actualizează</string>
-    <string name="update_loading">Se descarcă DeskSlate %1$s</string>
-    <string name="update_failed">Actualizarea nu a putut fi descărcată</string>
     <string name="update_get">Pagina de descărcare</string>
     <string name="update_skip">Omite această versiune</string>
     <string name="update_looking">Se caută o versiune nouă…</string>
@@ -237,4 +244,26 @@
     <string name="add32_working">%1$d %% finalizat.</string>
     <string name="add32_stop">Oprește</string>
     <string name="add32_again">Acest Windows nu este versiunea pe care o instalează acum DeskSlate. Folosește „Reinstalează Windows” ca să ai una care rulează programe pe 32 de biți.</string>
+    <string name="display_res_label">Rezoluție: %1$d × %2$d</string>
+    <string name="display_res_native">Nativă</string>
+    <string name="display_res_custom">Personalizată</string>
+    <string name="kept_title">Când Android închide Windows</string>
+    <string name="kept_what">Ce este de făcut</string>
+    <string name="kept_phone">Activați opțiunile pentru dezvoltatori</string>
+    <string name="kept_phone_about">Atingeți de șapte ori numărul versiunii. Pe unele telefoane se află la „Informații software”.</string>
+    <string name="kept_developer_about">Un comutator din opțiunile pentru dezvoltatori. Windows poate avea apoi câte procese are nevoie.</string>
+    <string name="kept_battery">Permiteți ca DeskSlate să ruleze în fundal</string>
+    <string name="kept_battery_about">La Baterie, alegeți setarea fără restricții.</string>
+    <string name="kept_more">Citiți mai mult</string>
+    <string name="bar_clean">Eliberați spațiu</string>
+    <string name="clean_looking">Se caută ce poate fi șters…</string>
+    <string name="clean_nothing">Nu este nimic de eliberat.</string>
+    <string name="clean_about">Se pot elibera %1$s: fișiere temporare, pagini web păstrate de browsere și resturi ale programelor care nu mai există. Fișierele dvs. rămân. Windows repornește pentru aceasta, așa că salvați-vă mai întâi lucrul.</string>
+    <string name="clean_doing">Se eliberează spațiu…</string>
+    <string name="clean_done">S-au eliberat %1$s</string>
+    <string name="display_zoom">Zoom cu două degete</string>
+    <string name="programs_basics">Programe de bază</string>
+    <string name="programs_everyday">Instrumente de zi cu zi</string>
+    <string name="program_find">Găsiți fișiere după nume</string>
+    <string name="kept_developer">Dezactivează restricțiile pentru procese secundare</string>
 </resources>

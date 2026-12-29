@@ -8,6 +8,7 @@
     <string name="later">Plus tard</string>
     <string name="next">Continuer</string>
     <string name="back">Retour</string>
+    <string name="more">Plus</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Français</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Installer</string>
     <string name="work_amount">%1$s sur %2$s</string>
     <string name="work_waiting">En attente de connexion…</string>
+    <string name="net_none">Pas de connexion Internet. Le téléchargement reprendra tout seul à son retour.</string>
+    <string name="net_silent">Le serveur ne répond pas. DeskSlate continue d\'essayer.</string>
+    <string name="net_weak">La connexion est faible, ce sera donc long. En cas de coupure, ce qui est téléchargé est conservé.</string>
+    <string name="net_retry">Réessayer</string>
     <string name="work_pause">Pause</string>
     <string name="discard_title">Arrêter le téléchargement ?</string>
     <string name="discard_about">Ce qui est déjà téléchargé sera supprimé. Avec « Pause », tout est conservé.</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">L\'écran reste allumé tant que DeskSlate est ouvert.</string>
     <string name="awake_off">L\'écran s\'éteint selon les paramètres d\'Android, sauf quand un programme en a besoin, comme un lecteur vidéo.</string>
     <string name="bar_keyboard">Clavier</string>
+    <string name="keyboard_button">Bouton du clavier à l\'écran</string>
+    <string name="keyboard_back">Retour d\'Android ouvre le clavier</string>
+    <string name="keyboard_back_on">Retour ouvre maintenant le clavier. Accueil d\'Android permet de quitter DeskSlate.</string>
     <string name="bar_display">Affichage</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Préréglages</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">La souris est de nouveau partagée avec Android.</string>
     <string name="bar_own_window">Fenêtre séparée</string>
     <string name="bar_shortcut">Ajouter à l\'écran d\'accueil</string>
+    <string name="bar_start_home">Démarrer sur l\'écran d\'accueil</string>
     <string name="bar_storage">Stockage du téléphone</string>
     <string name="bar_again">Réinstaller Windows</string>
     <string name="bar_log">Journal</string>
@@ -202,8 +211,6 @@
     <string name="update_save">L\'installation arrête Windows : enregistrez-y d\'abord votre travail.</string>
     <string name="update_no_news">Impossible de charger les nouveautés. Elles sont sur la page de téléchargement.</string>
     <string name="update_now">Mettre à jour</string>
-    <string name="update_loading">Téléchargement de DeskSlate %1$s</string>
-    <string name="update_failed">La mise à jour n\'a pas pu être téléchargée</string>
     <string name="update_get">Page de téléchargement</string>
     <string name="update_skip">Ignorer cette version</string>
     <string name="update_looking">Recherche d\'une nouvelle version…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">%1$d %% effectués.</string>
     <string name="add32_stop">Arrêter</string>
     <string name="add32_again">Cette installation de Windows n\'a pas la version que DeskSlate installe maintenant. Utilisez « Réinstaller Windows » pour en obtenir une qui exécute les programmes 32 bits.</string>
+    <string name="display_res_label">Résolution : %1$d × %2$d</string>
+    <string name="display_res_native">Native</string>
+    <string name="display_res_custom">Personnalisée</string>
+    <string name="kept_title">Quand Android arrête Windows</string>
+    <string name="kept_what">Que faire ?</string>
+    <string name="kept_phone">Activer les options pour les développeurs</string>
+    <string name="kept_phone_about">Appuyez sept fois sur le numéro de build. Sur certains téléphones, il se trouve dans « Informations sur le logiciel ».</string>
+    <string name="kept_developer_about">Un réglage des options pour les développeurs. Windows peut alors avoir autant de processus que nécessaire.</string>
+    <string name="kept_battery">Laisser DeskSlate fonctionner en arrière-plan</string>
+    <string name="kept_battery_about">Dans Batterie, choisissez le réglage sans restriction.</string>
+    <string name="kept_more">En savoir plus</string>
+    <string name="bar_clean">Libérer de l\'espace</string>
+    <string name="clean_looking">Recherche de ce qui peut être supprimé…</string>
+    <string name="clean_nothing">Il n\'y a rien à libérer.</string>
+    <string name="clean_about">%1$s peuvent être libérés : fichiers temporaires, pages web conservées par les navigateurs et restes de programmes disparus. Vos fichiers sont conservés. Windows redémarre pour cela : enregistrez-y d\'abord votre travail.</string>
+    <string name="clean_doing">Libération de l\'espace…</string>
+    <string name="clean_done">%1$s libérés</string>
+    <string name="display_zoom">Zoomer avec deux doigts</string>
+    <string name="programs_basics">Programmes de base</string>
+    <string name="programs_everyday">Outils de tous les jours</string>
+    <string name="program_find">Trouver des fichiers par leur nom</string>
+    <string name="kept_developer">Désactiver les limites pour les processus enfant</string>
 </resources>

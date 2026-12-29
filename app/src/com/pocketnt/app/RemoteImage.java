@@ -26,9 +26,14 @@ final class RemoteImage implements Closeable {
 
     final ParcelFileDescriptor file;
     volatile boolean gone;  // the server does not have it any more
+    volatile boolean lost;  // the connection did not come back
+
+    /** So many tries, with some seconds in between, for each piece. */
+    private static final int TRIES = 300;
 
     private final WindowsImage image;
     private final BooleanSupplier wanted;
+    private final Runnable broken;
     private final HandlerThread thread = new HandlerThread("pocketnt-image");
     private final ExecutorService loaders = Executors.newFixedThreadPool(AHEAD);
     // Used by one thread alone, that of the callback.
@@ -38,9 +43,11 @@ final class RemoteImage implements Closeable {
         }
     };
 
-    RemoteImage(Context ctx, WindowsImage image, BooleanSupplier wanted) throws IOException {
+    /** `broken` hears that nothing comes at the moment, maybe more than once. */
+    RemoteImage(Context ctx, WindowsImage image, BooleanSupplier wanted, Runnable broken) throws IOException {
         this.image = image;
         this.wanted = wanted;
+        this.broken = broken;
         thread.start();
         try {
             file = ctx.getSystemService(StorageManager.class).openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY,
@@ -101,7 +108,11 @@ final class RemoteImage implements Closeable {
                 throw e;
             } catch (IOException e) {
                 Log.i(Kernel.TAG, "image: " + e);
-                if (tries == 40) throw e;
+                if (tries == 3) broken.run();
+                if (tries == TRIES) {
+                    lost = true;
+                    throw e;
+                }
                 Thread.sleep(3000);
             }
         }

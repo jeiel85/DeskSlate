@@ -6,6 +6,7 @@
     <string name="later">ไว้ทีหลัง</string>
     <string name="next">ต่อไป</string>
     <string name="back">กลับ</string>
+    <string name="more">เพิ่มเติม</string>
     <string name="language_name">ไทย</string>
     <string name="language_app">ภาษาของแอป</string>
     <string name="language_phone">ตามโทรศัพท์</string>
@@ -51,6 +52,10 @@
     <string name="work_install">ติดตั้ง</string>
     <string name="work_amount">%1$s จาก %2$s</string>
     <string name="work_waiting">กำลังรอการเชื่อมต่อ…</string>
+    <string name="net_none">ไม่มีการเชื่อมต่ออินเทอร์เน็ต การดาวน์โหลดจะทำต่อเองเมื่อกลับมาเชื่อมต่อได้</string>
+    <string name="net_silent">เซิร์ฟเวอร์ไม่ตอบสนอง DeskSlate กำลังลองใหม่เรื่อยๆ</string>
+    <string name="net_weak">สัญญาณอ่อน จึงใช้เวลานาน หากหลุด ส่วนที่ดาวน์โหลดแล้วจะยังอยู่</string>
+    <string name="net_retry">ลองอีกครั้ง</string>
     <string name="work_pause">หยุดชั่วคราว</string>
     <string name="discard_title">หยุดดาวน์โหลดไหม</string>
     <string name="discard_about">ส่วนที่ดาวน์โหลดแล้วจะถูกลบ หากเลือก “หยุดชั่วคราว” ส่วนนั้นจะยังอยู่</string>
@@ -85,6 +90,9 @@
     <string name="awake_on">หน้าจอจะเปิดค้างไว้ขณะที่ DeskSlate เปิดอยู่</string>
     <string name="awake_off">หน้าจอจะปิดตามที่ตั้งไว้ใน Android ยกเว้นเมื่อมีโปรแกรมที่ต้องใช้หน้าจอ เช่น โปรแกรมเล่นวิดีโอ</string>
     <string name="bar_keyboard">แป้นพิมพ์</string>
+    <string name="keyboard_button">ปุ่มแป้นพิมพ์บนหน้าจอ</string>
+    <string name="keyboard_back">ปุ่มย้อนกลับของ Android เปิดแป้นพิมพ์</string>
+    <string name="keyboard_back_on">ตอนนี้ปุ่มย้อนกลับเปิดแป้นพิมพ์ ใช้ปุ่มหน้าแรกของ Android เพื่อออกจาก DeskSlate</string>
     <string name="bar_display">การแสดงผล</string>
     <string name="display_auto">อัตโนมัติ</string>
     <string name="display_presets">ค่าที่กำหนดไว้</string>
@@ -110,6 +118,7 @@
     <string name="capture_off">เมาส์กลับมาใช้ร่วมกับ Android แล้ว</string>
     <string name="bar_own_window">เปิดในหน้าต่างแยก</string>
     <string name="bar_shortcut">เพิ่มลงในหน้าจอหลัก</string>
+    <string name="bar_start_home">เริ่ม บนหน้าจอหลัก</string>
     <string name="bar_storage">พื้นที่เก็บข้อมูลโทรศัพท์</string>
     <string name="bar_again">ติดตั้ง Windows ใหม่</string>
     <string name="bar_log">บันทึก</string>
@@ -173,8 +182,6 @@
     <string name="update_save">การติดตั้งจะปิด Windows โปรดบันทึกงานของคุณก่อน</string>
     <string name="update_no_news">โหลดข้อมูลว่ามีอะไรใหม่ไม่ได้ ดูได้ที่หน้าดาวน์โหลด</string>
     <string name="update_now">อัปเดต</string>
-    <string name="update_loading">กำลังดาวน์โหลด DeskSlate %1$s</string>
-    <string name="update_failed">ดาวน์โหลดอัปเดตไม่ได้</string>
     <string name="update_get">หน้าดาวน์โหลด</string>
     <string name="update_skip">ข้ามเวอร์ชันนี้</string>
     <string name="update_looking">กำลังตรวจหาเวอร์ชันใหม่…</string>
@@ -237,4 +244,26 @@
     <string name="add32_working">เสร็จแล้ว %1$d %%</string>
     <string name="add32_stop">หยุด</string>
     <string name="add32_again">Windows นี้ไม่ใช่เวอร์ชันที่ DeskSlate ติดตั้งในปัจจุบัน ใช้ “ติดตั้ง Windows ใหม่” เพื่อให้ได้เวอร์ชันที่ใช้โปรแกรม 32 บิตได้</string>
+    <string name="display_res_label">ความละเอียด: %1$d × %2$d</string>
+    <string name="display_res_native">ดั้งเดิม</string>
+    <string name="display_res_custom">กำหนดเอง</string>
+    <string name="kept_title">เมื่อ Android ปิด Windows</string>
+    <string name="kept_what">วิธีแก้ไข</string>
+    <string name="kept_phone">เปิดตัวเลือกสำหรับนักพัฒนาแอป</string>
+    <string name="kept_phone_about">แตะหมายเลขบิลด์เจ็ดครั้ง ในโทรศัพท์บางรุ่นจะอยู่ใน \"ข้อมูลซอฟต์แวร์\"</string>
+    <string name="kept_developer_about">สวิตช์ในตัวเลือกสำหรับนักพัฒนาแอป เมื่อเปิดแล้ว Windows จะมีโปรเซสได้มากเท่าที่ต้องการ</string>
+    <string name="kept_battery">อนุญาตให้ DeskSlate ทำงานในเบื้องหลัง</string>
+    <string name="kept_battery_about">ในส่วนแบตเตอรี่ ให้เลือกการตั้งค่าแบบไม่จำกัด</string>
+    <string name="kept_more">อ่านเพิ่มเติม</string>
+    <string name="bar_clean">เพิ่มพื้นที่ว่าง</string>
+    <string name="clean_looking">กำลังค้นหาสิ่งที่ลบได้…</string>
+    <string name="clean_nothing">ไม่มีอะไรให้ลบ</string>
+    <string name="clean_about">เพิ่มพื้นที่ว่างได้ %1$s จากไฟล์ชั่วคราว หน้าเว็บที่เบราว์เซอร์เก็บไว้ และสิ่งที่เหลือจากโปรแกรมที่ไม่มีแล้ว ไฟล์ของคุณจะยังอยู่ Windows จะรีสตาร์ต โปรดบันทึกงานในนั้นก่อน</string>
+    <string name="clean_doing">กำลังเพิ่มพื้นที่ว่าง…</string>
+    <string name="clean_done">เพิ่มพื้นที่ว่างแล้ว %1$s</string>
+    <string name="display_zoom">ซูมด้วยสองนิ้ว</string>
+    <string name="programs_basics">โปรแกรมพื้นฐาน</string>
+    <string name="programs_everyday">เครื่องมือประจำวัน</string>
+    <string name="program_find">ค้นหาไฟล์ตามชื่อ</string>
+    <string name="kept_developer">ปิดการจำกัดการประมวลผลข้อมูลย่อย</string>
 </resources>

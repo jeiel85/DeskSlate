@@ -3,10 +3,9 @@
 #include "taskbar.hpp"
 #include "files.hpp"
 #include "programs.hpp"
-
-#include "programs.hpp"
 #include "start.hpp"
 #include "switcher.hpp"
+#include "texts.hpp"
 #include "tray.hpp"
 #include "wallpaper.hpp"
 
@@ -91,11 +90,14 @@ static Place place_at(int x) {
     return {};
 }
 
-RECT tray_rect(int i) {
-    RECT r = rect_of({Part::Tray, i});
+static RECT on_screen(Place p) {
+    RECT r = rect_of(p);
+    if (Canvas::from_right) r = {bar().right - r.right, r.top, bar().right - r.left, r.bottom};
     MapWindowPoints(g_window, nullptr, reinterpret_cast<POINT *>(&r), 2);
     return r;
 }
+
+RECT tray_rect(int i) { return on_screen({Part::Tray, i}); }
 
 void changed() { InvalidateRect(g_window, nullptr, FALSE); }
 
@@ -143,8 +145,7 @@ static void tell_reach() {
     static int told = -1;
     int at = 0;
     if (IsWindowVisible(g_window)) {
-        RECT r = rect_of({Part::Menu});
-        MapWindowPoints(g_window, nullptr, reinterpret_cast<POINT *>(&r), 2);
+        const RECT r = on_screen({Part::Menu});
         const POINT middle{(r.left + r.right) / 2, (r.top + r.bottom) / 2};
         DWORD process = 0;
         if (HWND there = WindowFromPoint(middle)) GetWindowThreadProcessId(there, &process);
@@ -370,7 +371,7 @@ static void menu(POINT at) {
     AppendMenuW(m, MF_STRING, kOff, ui::word(ui::Word::ShutDown));
     AppendMenuW(m, MF_STRING, kRestart, ui::word(ui::Word::Restart));
     SetForegroundWindow(g_window);
-    UINT command = TrackPopupMenu(m, TPM_RETURNCMD | TPM_BOTTOMALIGN, at.x, at.y, 0, g_window, nullptr);
+    UINT command = TrackPopupMenu(m, Canvas::menu(TPM_RETURNCMD | TPM_BOTTOMALIGN), at.x, at.y, 0, g_window, nullptr);
     DestroyMenu(m);
     switch (command) {
         case kExplorer: explorer(); break;
@@ -490,7 +491,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         programs::start(p);  // does not wait for it
         return TRUE;
     }
-    POINT p{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+    POINT p = Canvas::pointer(w, lp);
     switch (msg) {
         case WM_PAINT: {
             PAINTSTRUCT ps;
@@ -539,19 +540,19 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             hide_tip();
             g_clicked = true;
             Place at = place_at(p.x);
-            ClientToScreen(w, &p);
+            p = Canvas::on_screen(w, p);
             if (at.part == Part::Tray) tray::mouse(at.index, msg, p);
             return 0;
         }
         case WM_LBUTTONUP: {
             Place at = place_at(p.x);
-            ClientToScreen(w, &p);
+            p = Canvas::on_screen(w, p);
             click(at, p);
             return 0;
         }
         case WM_RBUTTONUP: {
             Place at = place_at(p.x);
-            ClientToScreen(w, &p);
+            p = Canvas::on_screen(w, p);
             if (at.part == Part::Tray) tray::mouse(at.index, msg, p);
             else if (at.part == Part::Window) PostMessageW(g_buttons[at.index].window, 0x313, 0, MAKELPARAM(p.x, p.y));  // its own menu
             else menu(p);
@@ -560,9 +561,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_MOUSEMOVE: {
             Place at = place_at(p.x);
             if (at.part == Part::Tray) {
-                POINT s = p;
-                ClientToScreen(w, &s);
-                tray::mouse(at.index, msg, s);
+                tray::mouse(at.index, msg, Canvas::on_screen(w, p));
             }
             if (!(at == g_hover)) {
                 g_hover = at;
@@ -588,6 +587,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
 static DWORD WINAPI run(void *) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     ui::init();
+    Canvas::from_right = right_to_left();
 
     // Programs look for the taskbar by this class name.
     WNDCLASSEXW cls{};

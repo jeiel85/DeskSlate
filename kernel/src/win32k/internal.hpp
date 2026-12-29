@@ -142,6 +142,8 @@ constexpr u64 dpiContext = 0x120;  // u32: awareness | DPI << 8
 
 u64 heap_alloc(u64 size);  // zeroed
 void heap_free(u64 p);
+constexpr u64 kClassNameA = 0x30;  // in CLS
+u64 ansi_name(const std::u16string& name);
 u64 heap_base();
 struct HeapBlock {  // for the time of a call
     u64 p = 0;

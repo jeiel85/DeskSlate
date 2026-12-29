@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <optional>
+#include <string_view>
 
 #include "../boot.hpp"
 #include "../ke.hpp"
@@ -20,35 +21,52 @@ namespace pn {
 
 // ---- object names ---------------------------------------------------------------------------
 
-// All programs are in one session, so its BaseNamedObjects and the global one are the same
-// directory, and Global\\, Local\\ and Session\\n\\ in front of a name change nothing.
-static void simplify(std::u16string& p) {
-    static const std::u16string own = u"\\SESSIONS\\1\\BASENAMEDOBJECTS", base = u"\\BASENAMEDOBJECTS";
-    std::u16string up = upcase(p);
-    if (up.compare(0, own.size(), own) == 0) {
-        p.erase(0, 11);  // "\\Sessions\\1"
-        up.erase(0, 11);
+// CSR gives Win32 the appropriate directory handle. Resolve links relative to
+// that directory, including when a different process passed us the handle.
+// Leave a final link intact for NtOpenSymbolicLinkObject and NtOpenDirectoryObject.
+static NTSTATUS resolve_named_objects(std::u16string& path) {
+    constexpr std::u16string_view global = u"\\BASENAMEDOBJECTS", sessions = u"\\SESSIONS\\",
+                                  links = u"\\SESSIONS\\BNOLINKS";
+    if (path.size() <= global.size() || path.front() != u'\\') return st::SUCCESS;
+    const auto upper = upcase(path);
+    std::u16string_view rest = upper;
+    if (rest.starts_with(links)) rest.remove_prefix(links.size());
+    else if (rest.starts_with(global)) rest.remove_prefix(global.size());
+    else if (rest.starts_with(sessions)) {
+        rest.remove_prefix(sessions.size());
+        const auto slash = rest.find(u'\\');
+        if (slash == rest.npos || !rest.substr(slash).starts_with(global)) return st::SUCCESS;
+        const auto id = rest.substr(0, slash);
+        rest.remove_prefix(slash + global.size());
+        if (rest.empty() || rest.front() != u'\\') return st::SUCCESS;
+        if (id == u"0") path.erase(0, sessions.size() + 1);
+        else if (id != u"1") return st::OBJECT_PATH_NOT_FOUND;
+    } else return st::SUCCESS;
+
+    // Each link consumes a component of the original name. Use the same
+    // targets as directory handles opened through NtOpenDirectoryObject.
+    bool numbered = upper.starts_with(links);
+    while (!rest.empty() && rest.front() == u'\\') {
+        const auto end = rest.find(u'\\', 1);
+        if (end == rest.npos) break;
+        const auto part = rest.substr(1, end - 1);
+        if (numbered) {
+            if (part != u"0" && part != u"1") return st::OBJECT_PATH_NOT_FOUND;
+        } else if (part != u"GLOBAL" && part != u"LOCAL" && part != u"SESSION") break;
+        rest.remove_prefix(end);
+        const auto length = path.size() - rest.size();
+        auto link = Namespace::get().lookup(path.substr(0, length));
+        if (!link || link->type != ObjType::SymbolicLink) return st::OBJECT_PATH_NOT_FOUND;
+        path.replace(0, length, static_cast<SymbolicLink*>(link.get())->target);
+        numbered = part == u"SESSION";
     }
-    if (up.compare(0, base.size() + 1, base + u"\\") != 0) return;
-    for (;;) {
-        size_t at = base.size() + 1, n = 0;
-        if (up.compare(at, 7, u"GLOBAL\\") == 0) n = 7;
-        else if (up.compare(at, 6, u"LOCAL\\") == 0) n = 6;
-        else if (up.compare(at, 8, u"SESSION\\") == 0) {
-            size_t e = up.find(u'\\', at + 8);
-            if (e != std::u16string::npos) n = e + 1 - at;
-        }
-        if (!n) return;
-        p.erase(at, n);
-        up.erase(at, n);
-    }
+    return st::SUCCESS;
 }
 
 static NTSTATUS object_path_raw(u64 attrs, std::u16string& out);
 NTSTATUS object_path(u64 attrs, std::u16string& out) {
     NTSTATUS s = object_path_raw(attrs, out);
-    if (nt_success(s)) simplify(out);
-    return s;
+    return nt_success(s) ? resolve_named_objects(out) : s;
 }
 
 NTSTATUS new_object_path(u64 attrs, std::u16string& out) {
@@ -296,11 +314,14 @@ using Clock = std::chrono::steady_clock;
 
 // Converts an NT timeout (NULL = infinite, negative = relative, positive = absolute) to a
 // deadline. Returns false for an infinite wait.
-static bool deadline_of(u64 timeout_ptr, Clock::time_point& out) {
+// SleepEx(INFINITE) asks for the most negative number there is: in nanoseconds it became 0, and the thread that
+// .NET keeps for its timers spun. What is longer than a hundred years is a hundred years.
+bool deadline_of(u64 timeout_ptr, Clock::time_point& out) {
     if (!timeout_ptr) return false;
+    constexpr int64_t longest = 864000000000ll * 36500;
     int64_t t = *gp<int64_t>(timeout_ptr);
-    int64_t rel_100ns = t < 0 ? -t : std::max<int64_t>(0, t - static_cast<int64_t>(system_time_100ns()));
-    out = Clock::now() + std::chrono::nanoseconds(rel_100ns * 100);
+    int64_t rel_100ns = t < 0 ? -std::max(t, -longest) : std::max<int64_t>(0, t - static_cast<int64_t>(system_time_100ns()));
+    out = Clock::now() + std::chrono::nanoseconds(std::min(rel_100ns, longest) * 100);
     return true;
 }
 

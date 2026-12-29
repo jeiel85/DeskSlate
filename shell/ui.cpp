@@ -15,7 +15,19 @@ static LOGFONTW g_base;
 
 COLORREF kBar, kPanel, kBorder, kHover, kActive, kField, kText, kFaint, kAccent, kAlert;
 
+// Programs, and Explorer's windows, have dark colours of their own for a Windows that is dark. They read it from here.
+// Only a change is told to them: who sets it in the registry has it so until the app's theme is another one.
 void keep_theme(const wchar_t *name) {
+    static const wchar_t kThemes[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", kTold[] = L"ThemeForPrograms";
+    wchar_t told[16] = L"";
+    DWORD size = sizeof told;
+    RegGetValueW(HKEY_CURRENT_USER, kKey, kTold, RRF_RT_REG_SZ, nullptr, told, &size);
+    if (wcscmp(told, name)) {
+        const DWORD light = wcscmp(name, L"dark") != 0;
+        for (const wchar_t *v : {L"AppsUseLightTheme", L"SystemUsesLightTheme"}) RegSetKeyValueW(HKEY_CURRENT_USER, kThemes, v, REG_DWORD, &light, sizeof light);
+        RegSetKeyValueW(HKEY_CURRENT_USER, kKey, kTold, REG_SZ, name, static_cast<DWORD>((wcslen(name) + 1) * sizeof(wchar_t)));
+        SendNotifyMessageW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(L"ImmersiveColorSet"));
+    }
     RegSetKeyValueW(HKEY_CURRENT_USER, kKey, L"Theme", REG_SZ, name, static_cast<DWORD>((wcslen(name) + 1) * sizeof(wchar_t)));
 }
 

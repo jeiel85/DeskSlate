@@ -8,6 +8,7 @@
     <string name="later">Daha sonra</string>
     <string name="next">Devam</string>
     <string name="back">Geri</string>
+    <string name="more">Daha fazla</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Türkçe</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Kur</string>
     <string name="work_amount">%1$s / %2$s</string>
     <string name="work_waiting">Bağlantı bekleniyor…</string>
+    <string name="net_none">İnternet bağlantısı yok. Bağlantı geri gelince indirme kendiliğinden sürer.</string>
+    <string name="net_silent">Sunucu yanıt vermiyor. DeskSlate denemeyi sürdürüyor.</string>
+    <string name="net_weak">Bağlantı zayıf, bu yüzden uzun sürecek. Kesilirse indirilen kısım korunur.</string>
+    <string name="net_retry">Yeniden dene</string>
     <string name="work_pause">Duraklat</string>
     <string name="discard_title">İndirme durdurulsun mu?</string>
     <string name="discard_about">İndirilen kısım silinecek. Duraklat seçeneğiyle korunur.</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">DeskSlate açıkken ekran kapanmaz.</string>
     <string name="awake_off">Ekran Android ayarlarına göre kapanır; ancak video oynatıcı gibi bir program açıkken kapanmaz.</string>
     <string name="bar_keyboard">Klavye</string>
+    <string name="keyboard_button">Ekranda klavye düğmesi</string>
+    <string name="keyboard_back">Android\'in Geri tuşu klavyeyi açar</string>
+    <string name="keyboard_back_on">Geri artık klavyeyi açıyor. DeskSlate\'den çıkmak için Android\'in Ana Ekran tuşunu kullanın.</string>
     <string name="bar_display">Görüntü</string>
     <string name="display_auto">Otomatik</string>
     <string name="display_presets">Hazır ayarlar</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">Fare yeniden Android ile paylaşılıyor.</string>
     <string name="bar_own_window">Ayrı pencere</string>
     <string name="bar_shortcut">Ana ekrana ekle</string>
+    <string name="bar_start_home">Başlat ana ekranda</string>
     <string name="bar_storage">Telefon depolaması</string>
     <string name="bar_again">Windows\'u yeniden kur</string>
     <string name="bar_log">Günlük</string>
@@ -202,8 +211,6 @@
     <string name="update_save">Kurulum Windows\'u kapatır; önce çalışmanızı kaydedin.</string>
     <string name="update_no_news">Yenilikler okunamadı. İndirme sayfasında yer alıyor.</string>
     <string name="update_now">Güncelle</string>
-    <string name="update_loading">DeskSlate %1$s indiriliyor</string>
-    <string name="update_failed">Güncelleme indirilemedi</string>
     <string name="update_get">İndirme sayfası</string>
     <string name="update_skip">Bu sürümü atla</string>
     <string name="update_looking">Yeni sürüm aranıyor…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">%%%1$d tamamlandı.</string>
     <string name="add32_stop">Durdur</string>
     <string name="add32_again">Bu Windows, DeskSlate\'nin şimdi kurduğu sürüm değil. 32 bit programları çalıştırabilen bir Windows için \"Windows\'u yeniden kur\" seçeneğini kullanın.</string>
+    <string name="display_res_label">Çözünürlük: %1$d × %2$d</string>
+    <string name="display_res_native">Yerel</string>
+    <string name="display_res_custom">Özel</string>
+    <string name="kept_title">Android Windows\'u kapattığında</string>
+    <string name="kept_what">Ne yapmalı</string>
+    <string name="kept_phone">Geliştirici seçeneklerini açın</string>
+    <string name="kept_phone_about">Derleme numarasına yedi kez dokunun. Bazı telefonlarda \"Yazılım bilgileri\" altındadır.</string>
+    <string name="kept_developer_about">Geliştirici seçeneklerindeki bir anahtar. Böylece Windows gerektiği kadar işlem çalıştırabilir.</string>
+    <string name="kept_battery">DeskSlate\'nin arka planda çalışmasına izin verin</string>
+    <string name="kept_battery_about">Pil bölümünde kısıtlamasız ayarı seçin.</string>
+    <string name="kept_more">Daha fazla bilgi</string>
+    <string name="bar_clean">Yer aç</string>
+    <string name="clean_looking">Silinebilecekler aranıyor…</string>
+    <string name="clean_nothing">Silinecek bir şey yok.</string>
+    <string name="clean_about">%1$s yer açılabilir: geçici dosyalar, tarayıcıların sakladığı web sayfaları ve artık olmayan programların kalıntıları. Dosyalarınız kalır. Bunun için Windows yeniden başlatılır, önce oradaki işinizi kaydedin.</string>
+    <string name="clean_doing">Yer açılıyor…</string>
+    <string name="clean_done">%1$s yer açıldı</string>
+    <string name="display_zoom">İki parmakla yakınlaştırma</string>
+    <string name="programs_basics">Temel programlar</string>
+    <string name="programs_everyday">Günlük araçlar</string>
+    <string name="program_find">Dosyaları adıyla bulun</string>
+    <string name="kept_developer">Alt işlem kısıtlamalarını devre dışı bırak</string>
 </resources>

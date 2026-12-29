@@ -8,6 +8,7 @@
 #include "../nls.hpp"
 #include "../syscall.hpp"
 #include "draw.hpp"
+#include "keyboard.hpp"
 #include "window.hpp"
 
 namespace pn::win32k {
@@ -67,54 +68,11 @@ u64 mouse_keys() {
     return (b & 3) | ((b & 4) ? 0x10 : 0) | ((m & 1) ? 4 : 0) | ((m & 2) ? 8 : 0);
 }
 
-// ---- keyboard layout: US ------------------------------------------------------------------
+// ---- keys ----------------------------------------------------------------------------------
 
 namespace {
 
-// A US keyboard: the character of a virtual key, or 0.
-u32 vk_char(u32 vk, bool shift, bool ctrl, bool caps) {
-    if (ctrl && vk >= 'A' && vk <= 'Z') return vk - 'A' + 1;
-    if (vk >= 'A' && vk <= 'Z') return (shift != caps) ? vk : vk + 32;
-    static const char digits[] = ")!@#$%^&*(";
-    if (vk >= '0' && vk <= '9') return shift ? static_cast<u32>(digits[vk - '0']) : vk;
-    if (vk >= 0x60 && vk <= 0x69) return '0' + (vk - 0x60);  // numeric keypad
-    switch (vk) {
-    case 0x20: return ' ';
-    case 0x0D: return '\r';
-    case 0x08: return '\b';
-    case 0x09: return '\t';
-    case 0x1B: return 0x1B;
-    case 0xBA: return shift ? ':' : ';';
-    case 0xBB: return shift ? '+' : '=';
-    case 0xBC: return shift ? '<' : ',';
-    case 0xBD: return shift ? '_' : '-';
-    case 0xBE: return shift ? '>' : '.';
-    case 0xBF: return shift ? '?' : '/';
-    case 0xC0: return shift ? '~' : '`';
-    case 0xDB: return shift ? '{' : '[';
-    case 0xDC: return shift ? '|' : '\\';
-    case 0xDD: return shift ? '}' : ']';
-    case 0xDE: return shift ? '"' : '\'';
-    case 0x6A: return '*';
-    case 0x6B: return '+';
-    case 0x6D: return '-';
-    case 0x6E: return '.';
-    case 0x6F: return '/';
-    }
-    return 0;
-}
-
-// Where the keys are, as the keyboard numbers them: the key for each scan code, and for those that come after a byte E0.
-// The keypad's digits have the scan codes of the keys that they are without Num Lock.
-constexpr u8 kKeys[0x80] = {
-    0,    0x1B, '1',  '2',  '3',  '4',  '5',  '6',  '7',  '8',  '9',  '0',  0xBD, 0xBB, 0x08, 0x09,  // 00
-    'Q',  'W',  'E',  'R',  'T',  'Y',  'U',  'I',  'O',  'P',  0xDB, 0xDD, 0x0D, 0xA2, 'A',  'S',   // 10
-    'D',  'F',  'G',  'H',  'J',  'K',  'L',  0xBA, 0xDE, 0xC0, 0xA0, 0xDC, 'Z',  'X',  'C',  'V',   // 20
-    'B',  'N',  'M',  0xBC, 0xBE, 0xBF, 0xA1, 0x6A, 0xA4, 0x20, 0x14, 0x70, 0x71, 0x72, 0x73, 0x74,  // 30
-    0x75, 0x76, 0x77, 0x78, 0x79, 0x90, 0x91, 0x24, 0x26, 0x21, 0x6D, 0x25, 0x0C, 0x27, 0x6B, 0x23,  // 40
-    0x28, 0x22, 0x2D, 0x2E, 0x2C, 0,    0xE2, 0x7A, 0x7B, 0,    0,    0,    0,    0,    0,    0,     // 50
-    0,    0,    0,    0,    0x7C, 0x7D, 0x7E, 0x7F, 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0,     // 60
-    0,    0,    0,    0,    0,    0,    0x87};
+// The keys that have a scan code after a byte E0. The others are the layout's (keyboard.cpp).
 constexpr struct {
     u8 scan, vk;
 } kExtended[] = {{0x1C, 0x0D}, {0x1D, 0xA3}, {0x35, 0x6F}, {0x37, 0x2C}, {0x38, 0xA5}, {0x47, 0x24}, {0x48, 0x26}, {0x49, 0x21}, {0x4B, 0x25},
@@ -127,7 +85,7 @@ u32 vk_of_scan(u32 scan) {  // 0xE0nn for the second kind; Shift, Ctrl and Alt w
             if (e.scan == (scan & 0xFF)) return e.vk;
         return 0;
     }
-    return scan < 0x80 ? kKeys[scan] : 0;
+    return layout_vk(scan);
 }
 
 u32 scan_of_vk(u32 vk) {
@@ -140,9 +98,13 @@ u32 scan_of_vk(u32 vk) {
     if (vk != 0x0D && vk)
         for (auto& e : kExtended)
             if (e.vk == vk) return 0xE000u | e.scan;
-    for (u32 i = 1; vk && i < 0x80; ++i)
-        if (kKeys[i] == vk) return i;
-    return 0;
+    return layout_scan(vk);
+}
+
+// The one character that a key alone types, 0 for others.
+u32 plain_char(u32 vk) {
+    const Typed t = typed_by(vk, 0, false);
+    return t.text.empty() ? 0 : t.text[0];
 }
 
 // What the keys are called that have no character of their own.
@@ -231,20 +193,22 @@ NTSYS(NtUserSetCursorPos) {
 }
 
 // NtUserGetKeyboardLayout(tid) -> HKL
-NTSYS(NtUserGetKeyboardLayout) { return 0x04090409; }
+NTSYS(NtUserGetKeyboardLayout) { return layout_handle(); }
 
 // NtUserGetKeyboardLayoutName(UNICODE_STRING*)
 NTSYS(NtUserGetKeyboardLayoutName) {
     u64 us = c.arg(0);
     if (!us || !*gp<u64>(us + 8) || gp<u16>(us)[1] < 18) return 0;
-    std::memcpy(gp<void>(*gp<u64>(us + 8)), u"00000409", 18);
+    char number[9];
+    std::snprintf(number, sizeof number, "%08X", layout_number());
+    std::copy(number, number + 9, gp<char16_t>(*gp<u64>(us + 8)));
     *gp<u16>(us) = 16;
     return 1;
 }
 
 // NtUserGetKeyboardLayoutList(count, HKL*)
 NTSYS(NtUserGetKeyboardLayoutList) {
-    if (c.arg32(0) && c.arg(1)) *gp<u64>(c.arg(1)) = 0x04090409;
+    if (c.arg32(0) && c.arg(1)) *gp<u64>(c.arg(1)) = layout_handle();
     return 1;
 }
 
@@ -257,10 +221,11 @@ NTSYS(NtUserMapVirtualKeyEx) {
         u32 vk = vk_of_scan(code);
         return vk >= 0xA0 && vk <= 0xA5 ? 0x10 + (vk - 0xA0) / 2 : vk;
     }
-    case 2:  // the unshifted character, letters in upper case
+    case 2: {  // the unshifted character, letters in upper case; an accent has the highest bit
         if (code >= 'A' && code <= 'Z') return code;
-        if (code >= '0' && code <= '9') return code;
-        return vk_char(code, false, false, false);
+        const Typed t = typed_by(code, 0, false);
+        return t.text.empty() ? 0 : t.text[0] | (t.dead ? 0x80000000u : 0);
+    }
     case 3: return vk_of_scan(code);
     case 4: return scan_of_vk(code);
     }
@@ -278,7 +243,7 @@ NTSYS(NtUserGetKeyNameText) {
     std::u16string name;
     if (const char* n = key_name(scan, extended)) name.assign(n, n + std::strlen(n));
     else if (u32 vk = extended ? 0 : vk_of_scan(scan))
-        if (u32 ch = vk >= 'A' && vk <= 'Z' ? vk : vk_char(vk, false, false, false)) name.assign(1, static_cast<char16_t>(ch));
+        if (u32 ch = vk >= 'A' && vk <= 'Z' ? vk : plain_char(vk)) name.assign(1, static_cast<char16_t>(ch));
     if (!c.arg(1) || !room) return 0;
     if (name.size() >= room) name.resize(room - 1);
     std::memcpy(gp<void>(c.arg(1)), name.c_str(), name.size() * 2 + 2);
@@ -287,23 +252,15 @@ NTSYS(NtUserGetKeyNameText) {
 
 // NtUserVkKeyScanEx(ch, hkl) -> vk | shift << 8
 NTSYS(NtUserVkKeyScanEx) {
-    u32 ch = c.arg32(0) & 0xFFFF;
-    if (ch >= 'a' && ch <= 'z') return ch - 'a' + 'A';
-    if (ch >= 'A' && ch <= 'Z') return 0x100 | ch;
-    if (ch >= '0' && ch <= '9') return ch;
-    if (ch == ' ') return 0x20;
-    for (u32 vk = 0xBA; vk <= 0xDE; ++vk) {
-        if (vk_char(vk, false, false, false) == ch) return vk;
-        if (vk_char(vk, true, false, false) == ch) return 0x100 | vk;
-    }
-    for (u32 vk = '0'; vk <= '9'; ++vk)
-        if (vk_char(vk, true, false, false) == ch) return 0x100 | vk;
+    const u32 k = key_for(static_cast<char16_t>(c.arg32(0)));
+    if (k != ~0u) return k;
     return static_cast<u64>(-1);
 }
 
 // ---- input lines --------------------------------------------------------------------------
 //
-//   k <vk> <1|0>        a key down or up (Windows virtual-key code)
+//   k <vk> <1|0> [<ch>] a key down or up (Windows virtual-key code), and what it types on the keyboard it is from,
+//                       which may have another layout than Windows
 //   c <codepoint>       a character, as a keyboard with an input method sends it
 //   t <utf-8 text>      characters
 //   m <x> <y> <buttons> [<dx> <dy>]  the pointer, in screen pixels; buttons: 1 left, 2 right, 4 middle; how far a
@@ -335,8 +292,9 @@ void post_input(Window* w, u32 msg, u64 wp, u64 lp) {
     q.notify(0x1 /*QS_KEY*/);
 }
 
-void key(u8 vk, bool down, bool extended = false) {
+void key(u8 vk, bool down, bool extended = false, char16_t types = 0) {
     Input& in = input_state();
+    if (down) in.types[vk] = types;
     const bool was_down = in.keys[vk] & 0x80;
     set_key(in.keys, vk, down);
     u32 mods = key_modifiers();
@@ -482,8 +440,8 @@ void input_line(const std::string& line) {
     UserGuard g;
     switch (line[0]) {
     case 'k': {
-        unsigned vk = 0, down = 0;
-        if (std::sscanf(a, "%u %u", &vk, &down) == 2) key(static_cast<u8>(vk), down != 0);
+        unsigned vk = 0, down = 0, ch = 0;
+        if (std::sscanf(a, "%u %u %u", &vk, &down, &ch) >= 2) key(static_cast<u8>(vk), down != 0, false, static_cast<char16_t>(ch));
         break;
     }
     case 'c': {
@@ -613,27 +571,40 @@ NTSYS(NtUserTranslateMessage) {
     if (!w) return 0;
     u32 vk = static_cast<u32>(*gp<u64>(m + 0x10));
     const u8* keys = queue_of(w->tid).keys;
-    u32 mods = key_modifiers(keys);
-    bool caps = keys[0x14] & 1;
-    u32 ch = vk_char(vk, mods & 1, (mods & 2) && !(mods & 4), caps);
-    if (!ch) return 0;
     Queue& q = queue_of(w->tid);
-    q.posted.push_front(Msg{w->hwnd, msg == 0x104 ? 0x106u : 0x102u, ch, *gp<u64>(m + 0x18),
-                            static_cast<u32>(now_ms()), 0, 0, false});
+    const u32 mods = key_modifiers(keys);
+    Typed t = typed_by(vk, mods, keys[0x14] & 1);
+    if (const char16_t ch = input_state().types[vk & 0xFF]; ch && !(mods & 6)) t = {std::u16string(1, ch), false};
+    if (t.text.empty()) return 0;
+    const bool alt = msg == 0x104;
+    if (q.accent) t = {with_accent(q.accent, t.text[0]), false};
+    q.accent = t.dead ? t.text[0] : 0;
+    // WM_CHAR, WM_DEADCHAR and the same with Alt
+    for (auto ch = t.text.rbegin(); ch != t.text.rend(); ++ch)
+        q.posted.push_front(Msg{w->hwnd, (alt ? 0x106u : 0x102u) + (t.dead ? 1 : 0), *ch, *gp<u64>(m + 0x18), static_cast<u32>(now_ms()), 0, 0, false});
     return 1;
 }
 
-// NtUserToUnicodeEx(vk, scan, keystate[256], buffer, count, flags, hkl) -> characters
+// NtUserToUnicodeEx(vk, scan, keystate[256], buffer, count, flags, hkl) -> characters, -1 for an accent.
+// Flag 4: the accent that waits stays as it is.
 NTSYS(NtUserToUnicodeEx) {
     u32 vk = c.arg32(0);
     const u8* ks = c.arg(2) ? gp<u8>(c.arg(2)) : nullptr;
     u64 buf = c.arg(3);
     i32 n = static_cast<i32>(c.arg32(4));
     if (!ks || !buf || n < 1) return 0;
-    u32 ch = vk_char(vk, ks[0x10] & 0x80, (ks[0x11] & 0x80) && !(ks[0x12] & 0x80), ks[0x14] & 1);
-    if (!ch) return 0;
-    *gp<char16_t>(buf) = static_cast<char16_t>(ch);
-    return 1;
+    if (c.arg32(1) & 0x8000) return 0;  // the key goes up
+    const u32 mods = key_modifiers(ks);
+    Typed t = typed_by(vk, mods, ks[0x14] & 1);
+    if (const char16_t ch = input_state().types[vk & 0xFF]; ch && !(mods & 6) && (input_state().keys[vk & 0xFF] & 0x80)) t = {std::u16string(1, ch), false};
+    if (t.text.empty()) return 0;
+    Queue& q = queue_of(w32(c).tid);
+    if (q.accent) t = {with_accent(q.accent, t.text[0]), false};
+    if (!(c.arg32(5) & 4)) q.accent = t.dead ? t.text[0] : 0;
+    const u32 len = std::min<u32>(static_cast<u32>(n), static_cast<u32>(t.text.size()));
+    std::memcpy(gp<void>(buf), t.text.data(), len * 2);
+    if (len < static_cast<u32>(n)) gp<char16_t>(buf)[len] = 0;
+    return t.dead ? static_cast<u64>(-1) : len;
 }
 
 // NtUserGetCursorPos(POINT*)

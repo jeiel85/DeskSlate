@@ -21,7 +21,7 @@ NTSTATUS volume_fsctl(Call& c, const std::shared_ptr<File>& f, const Volume& v);
 NTSTATUS file_usn(Call& c, const std::shared_ptr<File>& f);
 
 // What happened to a file, for the journal. Costs nothing while no program asked for one.
-enum Reason : u32 { kDataChanged = 0x1, kCreated = 0x100, kDeleted = 0x200, kOldName = 0x1000, kNewName = 0x2000, kLinked = 0x100000 };
+enum Reason : u32 { kDataChanged = 0x1, kCreated = 0x100, kDeleted = 0x200, kOldName = 0x1000, kNewName = 0x2000 };
 void journal(const std::string& host, u32 reason);
 
 }  // namespace pn

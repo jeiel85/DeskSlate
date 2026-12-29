@@ -8,6 +8,7 @@
     <string name="later">لاحقاً</string>
     <string name="next">متابعة</string>
     <string name="back">رجوع</string>
+    <string name="more">المزيد</string>
 
     <!-- Setup: the language -->
     <string name="language_title">مرحباً بك في DeskSlate</string>
@@ -58,6 +59,10 @@
     <string name="work_install">التثبيت</string>
     <string name="work_amount">%1$s من %2$s</string>
     <string name="work_waiting">في انتظار الاتصال…</string>
+    <string name="net_none">لا يوجد اتصال بالإنترنت. سيستأنف التنزيل تلقائيًا عند عودته.</string>
+    <string name="net_silent">الخادم لا يستجيب. يواصل DeskSlate المحاولة.</string>
+    <string name="net_weak">الاتصال ضعيف، لذلك يستغرق الأمر وقتًا طويلًا. ما نُزّل محفوظ إذا انقطع الاتصال.</string>
+    <string name="net_retry">إعادة المحاولة</string>
     <string name="work_pause">إيقاف مؤقت</string>
     <string name="discard_title">إيقاف التنزيل؟</string>
     <string name="discard_about">سيُحذف ما نُزّل حتى الآن. أما الإيقاف المؤقت فيحتفظ به.</string>
@@ -114,8 +119,12 @@
     <string name="display_apply">تطبيق</string>
     <string name="display_restart_about">يسري الحجم الجديد بعد إعادة تشغيل ويندوز.</string>
     <string name="bar_keyboard">لوحة المفاتيح</string>
+    <string name="keyboard_button">زر لوحة المفاتيح على الشاشة</string>
+    <string name="keyboard_back">زر الرجوع في Android يفتح لوحة المفاتيح</string>
+    <string name="keyboard_back_on">زر الرجوع يفتح لوحة المفاتيح الآن. للخروج استخدم زر الشاشة الرئيسية.</string>
     <string name="bar_own_window">نافذة مستقلة</string>
     <string name="bar_shortcut">إضافة إلى الشاشة الرئيسية</string>
+    <string name="bar_start_home">قائمة ابدأ على الشاشة الرئيسية</string>
     <string name="bar_storage">ملفات الهاتف</string>
     <string name="bar_again">تثبيت ويندوز من جديد</string>
     <string name="bar_log">السجل</string>
@@ -181,8 +190,6 @@
     <string name="update_save">يؤدي التثبيت إلى إغلاق ويندوز، فاحفظ عملك فيه أولًا.</string>
     <string name="update_no_news">تعذّرت قراءة الجديد. تجده في صفحة التنزيل.</string>
     <string name="update_now">تحديث</string>
-    <string name="update_loading">جارٍ تنزيل DeskSlate %1$s</string>
-    <string name="update_failed">تعذّر تنزيل التحديث</string>
     <string name="update_get">صفحة التنزيل</string>
     <string name="update_skip">تخطي هذا الإصدار</string>
     <string name="update_looking">جارٍ البحث عن إصدار جديد…</string>
@@ -199,6 +206,9 @@
     <string name="program_video">تشغيل الفيديو والموسيقى</string>
     <string name="program_text">كتابة النصوص وتحريرها</string>
     <string name="program_archives">فتح ملفات ZIP المضغوطة وغيرها</string>
+    <string name="programs_basics">الأساسيات</string>
+    <string name="programs_everyday">أدوات يومية</string>
+    <string name="program_find">البحث عن الملفات بأسمائها</string>
     <string name="program_there">مثبّت</string>
     <string name="program_size">%1$d م.ب</string>
     <string name="program_about">سيُنزَّل من %1$s (نحو %2$d م.ب) ثم يُثبَّت في ويندوز. يحتاج التثبيت إلى مساحة خالية تصل إلى %3$d م.ب، ويعود جزء منها بعد الانتهاء.</string>
@@ -263,4 +273,23 @@
     <string name="add32_working">اكتمل %1$d%%.</string>
     <string name="add32_stop">إيقاف</string>
     <string name="add32_again">هذا الويندوز ليس من الإصدار الذي يثبّته DeskSlate الآن. أعد تثبيت ويندوز لتشغيل برامج 32 بت.</string>
+    <string name="display_res_label">الدقة: %1$d × %2$d</string>
+    <string name="display_res_native">الأصلية</string>
+    <string name="display_res_custom">مخصصة</string>
+    <string name="kept_title">عندما يُنهي أندرويد Windows</string>
+    <string name="kept_what">ما العمل؟</string>
+    <string name="kept_phone">إظهار خيارات المطورين</string>
+    <string name="kept_phone_about">اضغط على رقم الإصدار سبع مرات. في بعض الهواتف تجده ضمن «معلومات البرنامج».</string>
+    <string name="kept_developer_about">مفتاح في خيارات المطورين. بعده يمكن أن يكون لـ Windows ما يحتاجه من العمليات.</string>
+    <string name="kept_battery">السماح لـ DeskSlate بالعمل في الخلفية</string>
+    <string name="kept_battery_about">ضمن «البطارية» اختر الإعداد من دون قيود.</string>
+    <string name="kept_more">اقرأ المزيد</string>
+    <string name="bar_clean">إخلاء مساحة</string>
+    <string name="clean_looking">جارٍ البحث عمّا يمكن حذفه…</string>
+    <string name="clean_nothing">لا يوجد ما يمكن إخلاؤه.</string>
+    <string name="clean_about">يمكن إخلاء %1$s: ملفات مؤقتة، وما تحتفظ به المتصفحات من صفحات الويب، وبقايا برامج لم تعد موجودة. تبقى ملفاتك كما هي. سيُعاد تشغيل Windows لذلك، فاحفظ عملك فيه أولاً.</string>
+    <string name="clean_doing">جارٍ إخلاء المساحة…</string>
+    <string name="clean_done">تم إخلاء %1$s</string>
+    <string name="display_zoom">التكبير بإصبعين</string>
+    <string name="kept_developer">إيقاف القيود المفروضة على العمليات الثانوية</string>
 </resources>

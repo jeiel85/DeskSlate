@@ -30,6 +30,8 @@ final class Help {
                 Toast.makeText(a, R.string.gpu_next_start, Toast.LENGTH_LONG).show();
             });
         }
+        names.add(a.getString(R.string.kept_title));
+        does.add(() -> Kept.show(a));
         names.add(a.getString(R.string.help_updates, Updates.version(a)));
         does.add(() -> Updates.lookNow(a));
         names.add(a.getString(R.string.help_discord));

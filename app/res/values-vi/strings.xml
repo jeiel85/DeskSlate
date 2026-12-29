@@ -6,6 +6,7 @@
     <string name="later">Để sau</string>
     <string name="next">Tiếp tục</string>
     <string name="back">Quay lại</string>
+    <string name="more">Thêm</string>
     <string name="language_name">Tiếng Việt</string>
     <string name="language_app">Ngôn ngữ ứng dụng</string>
     <string name="language_phone">Theo điện thoại</string>
@@ -51,6 +52,10 @@
     <string name="work_install">Cài đặt</string>
     <string name="work_amount">%1$s / %2$s</string>
     <string name="work_waiting">Đang chờ kết nối…</string>
+    <string name="net_none">Không có kết nối Internet. Khi có lại, việc tải xuống sẽ tự tiếp tục.</string>
+    <string name="net_silent">Máy chủ không phản hồi. DeskSlate vẫn đang thử lại.</string>
+    <string name="net_weak">Kết nối yếu nên sẽ mất nhiều thời gian. Nếu bị ngắt, phần đã tải vẫn được giữ lại.</string>
+    <string name="net_retry">Thử lại</string>
     <string name="work_pause">Tạm dừng</string>
     <string name="discard_title">Dừng tải xuống?</string>
     <string name="discard_about">Phần đã tải sẽ bị xóa. Nếu chọn “Tạm dừng”, phần này sẽ được giữ lại.</string>
@@ -85,6 +90,9 @@
     <string name="awake_on">Màn hình luôn bật khi DeskSlate đang mở.</string>
     <string name="awake_off">Màn hình tắt theo chế độ cài đặt của Android, trừ khi có chương trình cần màn hình, chẳng hạn như trình phát video.</string>
     <string name="bar_keyboard">Bàn phím</string>
+    <string name="keyboard_button">Nút bàn phím trên màn hình</string>
+    <string name="keyboard_back">Nút Quay lại của Android mở bàn phím</string>
+    <string name="keyboard_back_on">Giờ Quay lại sẽ mở bàn phím. Để rời DeskSlate, dùng nút Màn hình chính của Android.</string>
     <string name="bar_display">Màn hình</string>
     <string name="display_auto">Tự động</string>
     <string name="display_presets">Thiết lập sẵn</string>
@@ -110,6 +118,7 @@
     <string name="capture_off">Chuột đã được dùng chung với Android trở lại.</string>
     <string name="bar_own_window">Cửa sổ riêng</string>
     <string name="bar_shortcut">Thêm vào màn hình chính</string>
+    <string name="bar_start_home">Bắt đầu trên màn hình chính</string>
     <string name="bar_storage">Bộ nhớ điện thoại</string>
     <string name="bar_again">Cài đặt lại Windows</string>
     <string name="bar_log">Nhật ký</string>
@@ -173,8 +182,6 @@
     <string name="update_save">Quá trình cài đặt sẽ đóng Windows, vì vậy hãy lưu công việc trong đó trước.</string>
     <string name="update_no_news">Không tải được thông tin về điểm mới. Bạn có thể xem trên trang tải xuống.</string>
     <string name="update_now">Cập nhật</string>
-    <string name="update_loading">Đang tải xuống DeskSlate %1$s</string>
-    <string name="update_failed">Không tải được bản cập nhật</string>
     <string name="update_get">Trang tải xuống</string>
     <string name="update_skip">Bỏ qua phiên bản này</string>
     <string name="update_looking">Đang tìm phiên bản mới…</string>
@@ -237,4 +244,26 @@
     <string name="add32_working">Đã xong %1$d %%.</string>
     <string name="add32_stop">Dừng</string>
     <string name="add32_again">Bản Windows này không phải phiên bản mà DeskSlate hiện cài đặt. Hãy dùng “Cài đặt lại Windows” để có bản chạy được chương trình 32-bit.</string>
+    <string name="display_res_label">Độ phân giải: %1$d × %2$d</string>
+    <string name="display_res_native">Gốc</string>
+    <string name="display_res_custom">Tùy chỉnh</string>
+    <string name="kept_title">Khi Android đóng Windows</string>
+    <string name="kept_what">Cần làm gì</string>
+    <string name="kept_phone">Mở tùy chọn cho nhà phát triển</string>
+    <string name="kept_phone_about">Nhấn vào số bản dựng bảy lần. Trên một số điện thoại, mục này nằm trong \"Thông tin phần mềm\".</string>
+    <string name="kept_developer_about">Một công tắc trong tùy chọn cho nhà phát triển. Khi bật, Windows có thể có bao nhiêu tiến trình tùy nhu cầu.</string>
+    <string name="kept_battery">Cho phép DeskSlate chạy trong nền</string>
+    <string name="kept_battery_about">Trong mục Pin, hãy chọn cài đặt không hạn chế.</string>
+    <string name="kept_more">Đọc thêm</string>
+    <string name="bar_clean">Giải phóng dung lượng</string>
+    <string name="clean_looking">Đang tìm những gì có thể xóa…</string>
+    <string name="clean_nothing">Không có gì để giải phóng.</string>
+    <string name="clean_about">Có thể giải phóng %1$s: tệp tạm, trang web mà trình duyệt giữ lại và phần còn sót của các chương trình không còn nữa. Tệp của bạn vẫn còn. Windows sẽ khởi động lại, vì vậy hãy lưu công việc của bạn trước.</string>
+    <string name="clean_doing">Đang giải phóng dung lượng…</string>
+    <string name="clean_done">Đã giải phóng %1$s</string>
+    <string name="display_zoom">Thu phóng bằng hai ngón tay</string>
+    <string name="programs_basics">Chương trình cơ bản</string>
+    <string name="programs_everyday">Công cụ hằng ngày</string>
+    <string name="program_find">Tìm tệp theo tên</string>
+    <string name="kept_developer">Tắt các mục hạn chế đối với tiến trình con</string>
 </resources>

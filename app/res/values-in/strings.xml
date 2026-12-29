@@ -6,6 +6,7 @@
     <string name="later">Nanti</string>
     <string name="next">Lanjutkan</string>
     <string name="back">Kembali</string>
+    <string name="more">Lainnya</string>
     <string name="language_name">Bahasa Indonesia</string>
     <string name="language_app">Bahasa aplikasi</string>
     <string name="language_phone">Sama seperti ponsel</string>
@@ -51,6 +52,10 @@
     <string name="work_install">Instal</string>
     <string name="work_amount">%1$s dari %2$s</string>
     <string name="work_waiting">Menunggu koneksi…</string>
+    <string name="net_none">Tidak ada koneksi internet. Download berlanjut sendiri setelah koneksi kembali.</string>
+    <string name="net_silent">Server tidak menjawab. DeskSlate terus mencoba.</string>
+    <string name="net_weak">Koneksi lemah, jadi ini akan lama. Jika terputus, bagian yang sudah didownload tetap disimpan.</string>
+    <string name="net_retry">Coba lagi</string>
     <string name="work_pause">Jeda</string>
     <string name="discard_title">Hentikan download?</string>
     <string name="discard_about">Bagian yang sudah didownload akan dihapus. Jika Anda memilih “Jeda”, bagian itu tetap disimpan.</string>
@@ -85,6 +90,9 @@
     <string name="awake_on">Layar tetap aktif selama DeskSlate terbuka.</string>
     <string name="awake_off">Layar akan mati sesuai setelan Android, kecuali saat program seperti pemutar video memerlukannya.</string>
     <string name="bar_keyboard">Keyboard</string>
+    <string name="keyboard_button">Tombol keyboard di layar</string>
+    <string name="keyboard_back">Tombol Kembali Android membuka keyboard</string>
+    <string name="keyboard_back_on">Sekarang Kembali membuka keyboard. Untuk keluar dari DeskSlate, gunakan tombol Beranda Android.</string>
     <string name="bar_display">Tampilan</string>
     <string name="display_auto">Otomatis</string>
     <string name="display_presets">Preset</string>
@@ -110,6 +118,7 @@
     <string name="capture_off">Mouse kembali digunakan bersama Android.</string>
     <string name="bar_own_window">Di jendela sendiri</string>
     <string name="bar_shortcut">Tambahkan ke layar utama</string>
+    <string name="bar_start_home">Mulai di layar utama</string>
     <string name="bar_storage">Penyimpanan ponsel</string>
     <string name="bar_again">Instal ulang Windows</string>
     <string name="bar_log">Log</string>
@@ -173,8 +182,6 @@
     <string name="update_save">Penginstalan akan menghentikan Windows, jadi simpan pekerjaan Anda terlebih dahulu.</string>
     <string name="update_no_news">Info tentang yang baru tidak dapat dimuat. Lihat di halaman download.</string>
     <string name="update_now">Update</string>
-    <string name="update_loading">Mendownload DeskSlate %1$s</string>
-    <string name="update_failed">Update tidak dapat didownload</string>
     <string name="update_get">Halaman download</string>
     <string name="update_skip">Lewati versi ini</string>
     <string name="update_looking">Mencari versi baru…</string>
@@ -237,4 +244,26 @@
     <string name="add32_working">%1$d %% selesai.</string>
     <string name="add32_stop">Hentikan</string>
     <string name="add32_again">Windows ini bukan versi yang sekarang diinstal DeskSlate. Gunakan “Instal ulang Windows” untuk mendapatkan versi yang dapat menjalankan program 32-bit.</string>
+    <string name="display_res_label">Resolusi: %1$d × %2$d</string>
+    <string name="display_res_native">Asli</string>
+    <string name="display_res_custom">Khusus</string>
+    <string name="kept_title">Saat Android menghentikan Windows</string>
+    <string name="kept_what">Yang bisa dilakukan</string>
+    <string name="kept_phone">Buka opsi developer</string>
+    <string name="kept_phone_about">Ketuk nomor build tujuh kali. Di beberapa ponsel, letaknya di \"Informasi perangkat lunak\".</string>
+    <string name="kept_developer_about">Sakelar di opsi developer. Setelah itu Windows boleh memiliki proses sebanyak yang diperlukan.</string>
+    <string name="kept_battery">Izinkan DeskSlate berjalan di latar belakang</string>
+    <string name="kept_battery_about">Di Baterai, pilih setelan tanpa batasan.</string>
+    <string name="kept_more">Selengkapnya</string>
+    <string name="bar_clean">Kosongkan ruang</string>
+    <string name="clean_looking">Mencari yang bisa dihapus…</string>
+    <string name="clean_nothing">Tidak ada yang bisa dikosongkan.</string>
+    <string name="clean_about">%1$s dapat dikosongkan: file sementara, halaman web yang disimpan browser, dan sisa program yang sudah tidak ada. File Anda tetap ada. Windows dimulai ulang untuk ini, jadi simpan dulu pekerjaan Anda di sana.</string>
+    <string name="clean_doing">Mengosongkan ruang…</string>
+    <string name="clean_done">%1$s dikosongkan</string>
+    <string name="display_zoom">Zoom dengan dua jari</string>
+    <string name="programs_basics">Program dasar</string>
+    <string name="programs_everyday">Alat sehari-hari</string>
+    <string name="program_find">Mencari file menurut namanya</string>
+    <string name="kept_developer">Nonaktifkan batasan proses turunan</string>
 </resources>

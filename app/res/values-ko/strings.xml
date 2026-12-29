@@ -6,6 +6,7 @@
     <string name="later">나중에</string>
     <string name="next">계속</string>
     <string name="back">뒤로</string>
+    <string name="more">더보기</string>
     <string name="language_name">한국어</string>
     <string name="language_app">앱 언어</string>
     <string name="language_phone">휴대전화 설정과 동일</string>
@@ -51,6 +52,10 @@
     <string name="work_install">설치</string>
     <string name="work_amount">%1$s/%2$s</string>
     <string name="work_waiting">연결을 기다리는 중…</string>
+    <string name="net_none">인터넷에 연결되어 있지 않습니다. 연결되면 다운로드가 자동으로 계속됩니다.</string>
+    <string name="net_silent">서버가 응답하지 않습니다. DeskSlate가 계속 다시 시도합니다.</string>
+    <string name="net_weak">연결이 약해 시간이 오래 걸립니다. 연결이 끊겨도 받은 데이터는 유지됩니다.</string>
+    <string name="net_retry">다시 시도</string>
     <string name="work_pause">일시중지</string>
     <string name="discard_title">다운로드를 중지할까요?</string>
     <string name="discard_about">지금까지 받은 데이터가 삭제됩니다. ‘일시중지’를 누르면 유지됩니다.</string>
@@ -85,6 +90,9 @@
     <string name="awake_on">DeskSlate가 열려 있는 동안 화면이 켜져 있습니다.</string>
     <string name="awake_off">화면이 Android 설정에 따라 꺼집니다. 단, 동영상 플레이어처럼 화면이 필요한 프로그램이 실행 중일 때는 꺼지지 않습니다.</string>
     <string name="bar_keyboard">키보드</string>
+    <string name="keyboard_button">화면의 키보드 버튼</string>
+    <string name="keyboard_back">Android의 뒤로 버튼으로 키보드 열기</string>
+    <string name="keyboard_back_on">이제 뒤로 버튼이 키보드를 엽니다. DeskSlate에서 나가려면 Android의 홈 버튼을 누르세요.</string>
     <string name="bar_display">디스플레이</string>
     <string name="display_auto">자동</string>
     <string name="display_presets">사전 설정</string>
@@ -110,6 +118,7 @@
     <string name="capture_off">마우스를 다시 Android와 함께 사용합니다.</string>
     <string name="bar_own_window">별도 창으로 열기</string>
     <string name="bar_shortcut">홈 화면에 추가</string>
+    <string name="bar_start_home">홈 화면에 시작 추가</string>
     <string name="bar_storage">휴대전화 저장공간</string>
     <string name="bar_again">Windows 다시 설치</string>
     <string name="bar_log">로그</string>
@@ -173,8 +182,6 @@
     <string name="update_save">업데이트를 설치하면 Windows가 종료되므로 먼저 Windows에서 작업을 저장하세요.</string>
     <string name="update_no_news">새로운 기능을 불러오지 못했습니다. 다운로드 페이지에서 확인할 수 있습니다.</string>
     <string name="update_now">업데이트</string>
-    <string name="update_loading">DeskSlate %1$s 다운로드 중</string>
-    <string name="update_failed">업데이트를 다운로드하지 못했습니다</string>
     <string name="update_get">다운로드 페이지</string>
     <string name="update_skip">이 버전 건너뛰기</string>
     <string name="update_looking">새 버전 확인 중…</string>
@@ -237,4 +244,26 @@
     <string name="add32_working">%1$d%% 완료되었습니다.</string>
     <string name="add32_stop">중지</string>
     <string name="add32_again">이 Windows는 현재 DeskSlate가 설치하는 버전이 아닙니다. 32비트 프로그램을 실행하려면 ‘Windows 다시 설치’를 사용하세요.</string>
+    <string name="display_res_label">해상도: %1$d × %2$d</string>
+    <string name="display_res_native">기본</string>
+    <string name="display_res_custom">사용자 지정</string>
+    <string name="kept_title">Android가 Windows를 종료할 때</string>
+    <string name="kept_what">해결 방법</string>
+    <string name="kept_phone">개발자 옵션 켜기</string>
+    <string name="kept_phone_about">빌드 번호를 일곱 번 누르세요. 일부 휴대전화에서는 ‘소프트웨어 정보’에 있습니다.</string>
+    <string name="kept_developer_about">개발자 옵션에 있는 스위치입니다. 켜면 Windows가 필요한 만큼 프로세스를 가질 수 있습니다.</string>
+    <string name="kept_battery">DeskSlate의 백그라운드 실행 허용</string>
+    <string name="kept_battery_about">‘배터리’에서 제한 없는 설정을 선택하세요.</string>
+    <string name="kept_more">자세히 보기</string>
+    <string name="bar_clean">공간 확보</string>
+    <string name="clean_looking">지울 수 있는 항목을 찾는 중…</string>
+    <string name="clean_nothing">확보할 공간이 없습니다.</string>
+    <string name="clean_about">%1$s를 확보할 수 있습니다. 임시 파일, 브라우저가 보관한 웹페이지, 없어진 프로그램이 남긴 것입니다. 사용자의 파일은 그대로 남습니다. Windows가 다시 시작되므로 먼저 작업을 저장하세요.</string>
+    <string name="clean_doing">공간을 확보하는 중…</string>
+    <string name="clean_done">%1$s 확보됨</string>
+    <string name="display_zoom">두 손가락으로 확대/축소</string>
+    <string name="programs_basics">기본 프로그램</string>
+    <string name="programs_everyday">일상 도구</string>
+    <string name="program_find">이름으로 파일 찾기</string>
+    <string name="kept_developer">하위 프로세스 제한 사용 중지</string>
 </resources>

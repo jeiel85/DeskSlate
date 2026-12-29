@@ -8,6 +8,7 @@
     <string name="later">পরে</string>
     <string name="next">চালিয়ে যান</string>
     <string name="back">ফিরে যান</string>
+    <string name="more">আরও</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">বাংলা</string>
@@ -63,6 +64,10 @@
     <string name="work_install">ইনস্টল</string>
     <string name="work_amount">%2$s-এর মধ্যে %1$s</string>
     <string name="work_waiting">কানেকশনের জন্য অপেক্ষা করা হচ্ছে…</string>
+    <string name="net_none">ইন্টারনেট কানেকশন নেই। ফিরে এলে ডাউনলোড নিজে থেকেই চলবে।</string>
+    <string name="net_silent">সার্ভার সাড়া দিচ্ছে না। DeskSlate চেষ্টা চালিয়ে যাচ্ছে।</string>
+    <string name="net_weak">কানেকশন দুর্বল, তাই সময় লাগবে। বিচ্ছিন্ন হলেও যতটা ডাউনলোড হয়েছে তা রাখা থাকবে।</string>
+    <string name="net_retry">আবার চেষ্টা করুন</string>
     <string name="work_pause">থামিয়ে রাখুন</string>
     <string name="discard_title">ডাউনলোড বন্ধ করবেন?</string>
     <string name="discard_about">এ পর্যন্ত যা ডাউনলোড হয়েছে তা মুছে যাবে। “থামিয়ে রাখুন” বেছে নিলে তা থেকে যাবে।</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">DeskSlate খোলা থাকলে স্ক্রিন চালু থাকবে।</string>
     <string name="awake_off">স্ক্রিন Android-এর সেটিংস অনুযায়ী বন্ধ হবে, তবে ভিডিও প্লেয়ারের মতো কোনো প্রোগ্রামের স্ক্রিন দরকার হলে নয়।</string>
     <string name="bar_keyboard">কীবোর্ড</string>
+    <string name="keyboard_button">স্ক্রিনে কীবোর্ড বোতাম</string>
+    <string name="keyboard_back">Android-এর Back কিবোর্ড খোলে</string>
+    <string name="keyboard_back_on">এখন Back কিবোর্ড খোলে। DeskSlate ছাড়তে Android-এর Home ব্যবহার করুন।</string>
     <string name="bar_display">ডিসপ্লে</string>
     <string name="display_auto">অটো</string>
     <string name="display_presets">আগে থেকে ঠিক করা বিকল্প</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">মাউস এখন আবার Android-এর সঙ্গেও কাজ করবে।</string>
     <string name="bar_own_window">আলাদা উইন্ডোতে খুলুন</string>
     <string name="bar_shortcut">হোম স্ক্রিনে যোগ করুন</string>
+    <string name="bar_start_home">হোম স্ক্রিনে স্টার্ট</string>
     <string name="bar_storage">ফোনের স্টোরেজ</string>
     <string name="bar_again">Windows আবার ইনস্টল করুন</string>
     <string name="bar_log">লগ</string>
@@ -202,8 +211,6 @@
     <string name="update_save">ইনস্টল করলে Windows বন্ধ হয়ে যাবে, তাই আগে সেখানে আপনার কাজ সেভ করুন।</string>
     <string name="update_no_news">নতুন কী আছে তা জানা যায়নি। ডাউনলোড পৃষ্ঠায় তা পাবেন।</string>
     <string name="update_now">আপডেট করুন</string>
-    <string name="update_loading">DeskSlate %1$s ডাউনলোড হচ্ছে</string>
-    <string name="update_failed">আপডেট ডাউনলোড করা যায়নি</string>
     <string name="update_get">ডাউনলোড পৃষ্ঠা</string>
     <string name="update_skip">এই ভার্সনটি বাদ দিন</string>
     <string name="update_looking">নতুন ভার্সন খোঁজা হচ্ছে…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">%1$d %% হয়েছে।</string>
     <string name="add32_stop">থামান</string>
     <string name="add32_again">DeskSlate এখন যে ভার্সন ইনস্টল করে, এই Windows সেই ভার্সনের নয়। 32-বিট প্রোগ্রাম চালাতে পারে এমন Windows পেতে “Windows আবার ইনস্টল করুন” ব্যবহার করুন।</string>
+    <string name="display_res_label">রেজোলিউশন: %1$d × %2$d</string>
+    <string name="display_res_native">নেটিভ</string>
+    <string name="display_res_custom">কাস্টম</string>
+    <string name="kept_title">Android যখন Windows বন্ধ করে দেয়</string>
+    <string name="kept_what">কী করবেন</string>
+    <string name="kept_phone">ডেভেলপার বিকল্প চালু করুন</string>
+    <string name="kept_phone_about">বিল্ড নম্বরে সাতবার ট্যাপ করুন। কিছু ফোনে এটি \"সফটওয়্যার তথ্য\"-এ থাকে।</string>
+    <string name="kept_developer_about">ডেভেলপার বিকল্পের একটি সুইচ। এরপর Windows-এর যত প্রসেস দরকার, তত থাকতে পারে।</string>
+    <string name="kept_battery">DeskSlate-কে ব্যাকগ্রাউন্ডে চলতে দিন</string>
+    <string name="kept_battery_about">ব্যাটারির অধীনে সীমাহীন সেটিংটি বেছে নিন।</string>
+    <string name="kept_more">আরও পড়ুন</string>
+    <string name="bar_clean">জায়গা খালি করুন</string>
+    <string name="clean_looking">কী সরানো যায় তা খোঁজা হচ্ছে…</string>
+    <string name="clean_nothing">খালি করার মতো কিছু নেই।</string>
+    <string name="clean_about">%1$s খালি করা যায়: অস্থায়ী ফাইল, ব্রাউজারের রাখা ওয়েব পেজ এবং আর নেই এমন প্রোগ্রামের অবশিষ্টাংশ। আপনার ফাইল থাকবে। এর জন্য Windows আবার চালু হবে, তাই আগে সেখানে আপনার কাজ সংরক্ষণ করুন।</string>
+    <string name="clean_doing">জায়গা খালি করা হচ্ছে…</string>
+    <string name="clean_done">%1$s খালি হয়েছে</string>
+    <string name="display_zoom">দুই আঙুলে জুম</string>
+    <string name="programs_basics">প্রাথমিক প্রোগ্রাম</string>
+    <string name="programs_everyday">নিত্যদিনের টুল</string>
+    <string name="program_find">নাম দিয়ে ফাইল খুঁজুন</string>
+    <string name="kept_developer">চাইল্ড প্রসেস সংক্রান্ত বিধিনিষেধ বন্ধ করুন</string>
 </resources>

@@ -8,6 +8,7 @@
     <string name="later">Mamaya na</string>
     <string name="next">Magpatuloy</string>
     <string name="back">Bumalik</string>
+    <string name="more">Higit pa</string>
 
     <!-- The language of the app itself -->
     <string name="language_name">Filipino</string>
@@ -63,6 +64,10 @@
     <string name="work_install">Pag-install</string>
     <string name="work_amount">%1$s sa %2$s</string>
     <string name="work_waiting">Naghihintay ng koneksyon…</string>
+    <string name="net_none">Walang internet. Kusang magpapatuloy ang download kapag bumalik ito.</string>
+    <string name="net_silent">Hindi sumasagot ang server. Patuloy na sumusubok ang DeskSlate.</string>
+    <string name="net_weak">Mahina ang koneksyon kaya matatagalan ito. Nakatabi ang na-download na kahit maputol.</string>
+    <string name="net_retry">Subukan ulit</string>
     <string name="work_pause">I-pause</string>
     <string name="discard_title">Ihinto ang pag-download?</string>
     <string name="discard_about">Made-delete ang na-download na. Kung pipiliin mo ang “I-pause”, mananatili ito.</string>
@@ -103,6 +108,9 @@
     <string name="awake_on">Mananatiling naka-on ang screen habang bukas ang DeskSlate.</string>
     <string name="awake_off">Mag-o-off ang screen ayon sa setting ng Android, pero hindi habang kailangan ito ng isang program gaya ng video player.</string>
     <string name="bar_keyboard">Keyboard</string>
+    <string name="keyboard_button">Button ng keyboard sa screen</string>
+    <string name="keyboard_back">Binubuksan ng Back ng Android ang keyboard</string>
+    <string name="keyboard_back_on">Binubuksan na ng Back ang keyboard. Ang Home ng Android ang paraan para umalis sa DeskSlate.</string>
     <string name="bar_display">Display</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Mga preset</string>
@@ -128,6 +136,7 @@
     <string name="capture_off">Magagamit na ulit ng Android ang mouse.</string>
     <string name="bar_own_window">Buksan sa sariling window</string>
     <string name="bar_shortcut">Idagdag sa Home screen</string>
+    <string name="bar_start_home">Start sa Home screen</string>
     <string name="bar_storage">Storage ng telepono</string>
     <string name="bar_again">I-install ulit ang Windows</string>
     <string name="bar_log">Log</string>
@@ -202,8 +211,6 @@
     <string name="update_save">Isasara ng pag-install ang Windows, kaya i-save mo muna ang iyong ginagawa roon.</string>
     <string name="update_no_news">Hindi mabasa kung ano ang bago. Nasa page ng pag-download ito.</string>
     <string name="update_now">I-update</string>
-    <string name="update_loading">Dina-download ang DeskSlate %1$s</string>
-    <string name="update_failed">Hindi ma-download ang update</string>
     <string name="update_get">Page ng pag-download</string>
     <string name="update_skip">Laktawan ang bersyong ito</string>
     <string name="update_looking">Naghahanap ng bagong bersyon…</string>
@@ -269,4 +276,26 @@
     <string name="add32_working">%1$d %% na ang tapos.</string>
     <string name="add32_stop">Ihinto</string>
     <string name="add32_again">Hindi ito ang bersyon ng Windows na ini-install ngayon ng DeskSlate. Gamitin ang “I-install ulit ang Windows” para makakuha ng Windows na nagpapatakbo ng mga 32-bit na program.</string>
+    <string name="display_res_label">Resolusyon: %1$d × %2$d</string>
+    <string name="display_res_native">Likas</string>
+    <string name="display_res_custom">Sarili</string>
+    <string name="kept_title">Kapag isinara ng Android ang Windows</string>
+    <string name="kept_what">Ano ang gagawin</string>
+    <string name="kept_phone">I-unlock ang mga opsyon ng developer</string>
+    <string name="kept_phone_about">I-tap nang pitong beses ang build number. Sa ilang telepono, nasa \"Impormasyon ng software\" ito.</string>
+    <string name="kept_developer_about">Isang switch sa mga opsyon ng developer. Magkakaroon na ang Windows ng lahat ng prosesong kailangan nito.</string>
+    <string name="kept_battery">Hayaang tumakbo sa background ang DeskSlate</string>
+    <string name="kept_battery_about">Sa Baterya, piliin ang setting na walang limitasyon.</string>
+    <string name="kept_more">Magbasa pa</string>
+    <string name="bar_clean">Magbakante ng espasyo</string>
+    <string name="clean_looking">Hinahanap ang puwedeng alisin…</string>
+    <string name="clean_nothing">Walang puwedeng alisin.</string>
+    <string name="clean_about">%1$s ang puwedeng mabakante: mga pansamantalang file, mga web page na itinabi ng mga browser, at mga naiwan ng mga programang wala na. Mananatili ang mga file mo. Magre-restart ang Windows para dito, kaya i-save muna ang ginagawa mo roon.</string>
+    <string name="clean_doing">Nagbabakante ng espasyo…</string>
+    <string name="clean_done">%1$s ang nabakante</string>
+    <string name="display_zoom">Mag-zoom gamit ang dalawang daliri</string>
+    <string name="programs_basics">Mga pangunahing programa</string>
+    <string name="programs_everyday">Mga pang-araw-araw na tool</string>
+    <string name="program_find">Maghanap ng mga file ayon sa pangalan</string>
+    <string name="kept_developer">I-disable ang mga paghihigpit sa proseso ng child</string>
 </resources>

@@ -102,7 +102,7 @@ NTSYS(NtUserBroadcastThemeChangeEvent) {
 // Draws a picture in nine pieces: the corners as they are, the edges and the middle stretched or
 // tiled to fit.
 namespace {
-enum : u32 { DS_STRETCH = 1, DS_TILE = 2, DS_ALPHA = 4, DS_COLORKEY = 8 };
+enum : u32 { DS_STRETCH = 1, DS_TILE = 2, DS_ALPHA = 4, DS_COLORKEY = 8, DS_MIRROR = 0x10 };
 
 struct NineGrid {
     Rect clip, src;
@@ -124,9 +124,27 @@ u32 over(u32 p, u32 q) {  // p's colours are multiplied by its alpha already
     return out;
 }
 
+// For a window laid out from the right: the clip comes with its sides swapped, and the picture is drawn as in a mirror.
+void mirror(Dc& from, NineGrid& n) {
+    if (n.clip.left > n.clip.right) std::swap(n.clip.left, n.clip.right);
+    const Rect all{0, 0, from.surface->width, from.surface->height}, r = intersect(n.src, all);
+    auto turned = std::make_shared<Bitmap>();
+    turned->width = r.width();
+    turned->height = r.height();
+    turned->bpp = 32;
+    turned->pixels.resize(size_t(r.width()) * r.height());
+    for (i32 y = 0; y < r.height(); ++y) {
+        const u32* in = from.surface->row(r.top + y) + r.left;
+        std::reverse_copy(in, in + r.width(), turned->row(y));
+    }
+    from.surface = turned;
+    n.src = Rect{0, 0, r.width(), r.height()};
+    std::swap(n.left, n.right);
+}
+
 void draw_nine(Dc& d, Dc& from, const Rect& to, const NineGrid& n) {
     std::vector<Rect> clips = d.clips;
-    Rect limit = offset(n.clip, d.org_x, d.org_y);
+    Rect limit = on_surface(d, n.clip);
     for (Rect& r : d.clips) r = intersect(r, limit);
     std::erase_if(d.clips, [](const Rect& r) { return r.empty(); });
 
@@ -191,7 +209,10 @@ NTSYS(NtGdiDrawStream) {
             std::memcpy(&n, p + i, sizeof n);
             i += sizeof n / 4;
             if (!d || !from.surface) return 0;
+            const auto picture = from.surface;
+            if (n.options & DS_MIRROR && !d->mirrored()) mirror(from, n);  // on a mirrored DC every picture is
             draw_nine(*d, from, to, n);
+            from.surface = picture;
         } else {
             PN_INFO("[gdi] draw stream command %u is unknown", what);
             return 0;

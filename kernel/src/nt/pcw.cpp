@@ -57,7 +57,8 @@ std::vector<Processor> processors() {
     for (size_t i = 0; i < cpus.size(); ++i) {
         const CpuTimes& t = cpus[i];
         Sum& s = sums[i];
-        u64 busy = t.user + t.kernel, percent = t.mhz * 100ull / t.max_mhz;
+        u64 busy = t.user + t.kernel;
+        u64 percent = t.max_mhz ? (t.mhz ? std::min<u64>(1000, t.mhz * 100ull / t.max_mhz) : 0) : 100;
         s.performance += (now - s.at) * percent;
         s.frequency += (now - s.at) * t.mhz;
         if (busy > s.busy) s.utility += (busy - s.busy) * percent;

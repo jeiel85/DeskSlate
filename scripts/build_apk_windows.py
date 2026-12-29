@@ -22,7 +22,8 @@ OUT, KERNEL, GUEST = ROOT / "build-apk", ROOT / "build/android", ROOT / "build/g
 SDK = pathlib.Path(os.environ.get("ANDROID_HOME") or pathlib.Path.home() / "AppData/Local/Android/Sdk")
 ID = os.environ.get("POCKETNT_APP_ID", "com.jeiel85.deskslate")
 NATIVE = ("pocketnt", "pntgpu", "pntsound", "pntsetup")
-ASSETS = ("pntshell.exe", "pntd3d.dll", "pntaudio.dll", "pntd3d64.dll", "pntaudio64.dll", "pntd3d32.dll", "pntaudio32.dll")
+ASSETS = ("pntshell.exe", "pntd3d.dll", "pntaudio.dll", "pntd3d64.dll", "pntaudio64.dll", "pntd3d32.dll", "pntaudio32.dll",
+          "pntsxs.dll", "pntsxs64.dll", "pntsxs32.dll")
 
 
 def newest(folder, pattern):
@@ -68,8 +69,8 @@ def guest():
     todo = list(commands("build_shell.sh"))
     for cpu, to in (("aarch64", ""), ("x86_64", "64"), ("x86", "32")):
         todo += commands("build_driver.sh", {"cpu": cpu, "to": to})
-    if len(todo) != 10:
-        sys.exit(f"{len(todo)} zig commands in the scripts, not 10: this script has to follow them")
+    if len(todo) != 13:
+        sys.exit(f"{len(todo)} zig commands in the scripts, not 13: this script has to follow them")
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda c: run(*zig, *c), todo))
 
@@ -82,7 +83,7 @@ def java():
     for d in ("res", "classes", "dex", "native"):
         (OUT / d).mkdir(parents=True)
     manifest = (ROOT / "app/AndroidManifest.xml").read_text(encoding="utf-8")
-    (OUT / "AndroidManifest.xml").write_text(manifest.replace("com.pocketnt.app.files", ID + ".files"), encoding="utf-8")
+    (OUT / "AndroidManifest.xml").write_text(re.sub(r'com\.pocketnt\.app\.(files|documents)"', ID + r'.\1"', manifest), encoding="utf-8")
     run(tools / "aapt2.exe", "compile", "--dir", ROOT / "app/res", "-o", OUT / "res/compiled.zip")
     run(tools / "aapt2.exe", "link", "-o", OUT / "base.apk", "-I", jar, "--manifest", OUT / "AndroidManifest.xml",
         "--rename-manifest-package", ID, "--java", OUT / "gen",

@@ -369,6 +369,11 @@ final class Link {
         send("k " + vk + " " + (down ? 1 : 0));
     }
 
+    /** A key of a keyboard, and what it types there: Windows may have another layout. */
+    void key(int vk, boolean down, int types) {
+        send("k " + vk + " " + (down ? 1 : 0) + (types != 0 ? " " + types : ""));
+    }
+
     void press(int vk) {
         key(vk, true);
         key(vk, false);

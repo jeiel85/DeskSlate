@@ -140,6 +140,7 @@ Window* new_root(const char16_t* name, u16 atom, u32 fnid) {
     k->cls = heap_alloc(0x60);
     *gp<u16>(k->cls) = k->atom;
     *gp<u16>(k->cls + 2) = k->atom;
+    *gp<u64>(k->cls + kClassNameA) = ansi_name(name);
     Window* w = new_window(k, 0);
     w->server_proc = true;
     w->style() = WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
@@ -199,6 +200,7 @@ void bury(Window* w) {
     if (w->dead) return;
     w->dead = true;
     u64 h = w->hwnd;
+    if (Queue* q = find_queue(w->top()->tid); q && q->focus == h) q->focus = 0;
     if (Queue* q = find_queue(w->tid)) {
         if (q->focus == h) q->focus = 0;
         if (q->active == h) q->active = 0;
@@ -333,7 +335,11 @@ Rect default_client_rect(Window* w, const Rect& r) {
     c.left += b; c.right -= b; c.bottom -= b; c.top += b;
     if ((s & WS_CAPTION) == WS_CAPTION) c.top += dp(23);
     if (!w->child() && w->f<u64>(wnd::spmenu)) c.top += menu_bar_height(w);
-    if (s & WS_VSCROLL) c.right -= dp(17);
+    if (s & WS_VSCROLL) {  // on the left where WS_EX_LEFTSCROLLBAR or the layout says so, if not both; r may be mirrored already
+        const bool turned = w->child() && w->parent() && w->parent() != state().desktop && mirrored(w->parent());
+        if (bar_on_left(w) != turned) c.left += dp(17);
+        else c.right -= dp(17);
+    }
     if (s & WS_HSCROLL) c.bottom -= dp(17);
     if (c.right < c.left) c.right = c.left;
     if (c.bottom < c.top) c.bottom = c.top;
@@ -352,18 +358,14 @@ void set_window_text(Window* w, const std::u16string& s) {
 }
 
 // Parent-client coordinates of a window's rectangle.
-static Rect to_parent(Window* w, const Rect& r) {
+Rect to_parent(Window* w, const Rect& r) {
     Window* p = w->parent();
-    if (!p || p == state().desktop) return r;
-    const Rect& pc = p->client();
-    return Rect{r.left - pc.left, r.top - pc.top, r.right - pc.left, r.bottom - pc.top};
+    return !p || p == state().desktop ? r : to_client(p, r);
 }
 
-static Rect from_parent(Window* w, const Rect& r) {
+Rect from_parent(Window* w, const Rect& r) {
     Window* p = w->parent();
-    if (!p || p == state().desktop) return r;
-    const Rect& pc = p->client();
-    return Rect{r.left + pc.left, r.top + pc.top, r.right + pc.left, r.bottom + pc.top};
+    return !p || p == state().desktop ? r : from_client(p, r);
 }
 
 // Recomputes the client rectangle through WM_NCCALCSIZE.
@@ -394,7 +396,8 @@ static void calc_client(Call& c, Window* w, bool params = false) {
     Rect old = w->client();
     w->client() = cr;
     relayout();
-    if (cr.left != old.left || cr.top != old.top) offset_tree(w, cr.left - old.left, cr.top - old.top);
+    const i32 dx = mirrored(w) ? cr.right - old.right : cr.left - old.left;  // children keep their place from where x counts
+    if (dx || cr.top != old.top) offset_tree(w, dx, cr.top - old.top);
 }
 
 MinMaxInfo min_max_info(Call& c, Window* w) {
@@ -546,7 +549,12 @@ NTSYS(NtUserCreateWindowEx) {
     if (!(style & (WS_CHILD | WS_POPUP))) style |= WS_CAPTION | WS_CLIPSIBLINGS;
     if ((style & WS_CAPTION) == WS_CAPTION || (style & WS_THICKFRAME) || (exstyle & WS_EX_DLGMODALFRAME))
         exstyle |= WS_EX_WINDOWEDGE;
-    w->style() = style & ~WS_VISIBLE;
+    if (w->style() = style & ~WS_VISIBLE; (style & (WS_CHILD | WS_POPUP)) == WS_CHILD) {
+        if (parent != desktop() && mirrored(parent) && !(parent->exstyle() & 0x100000 /*WS_EX_NOINHERITLAYOUT*/)) exstyle |= 0x400000;
+    } else if (!owner && parent == desktop() && (g_default_layout & 1)) {
+        exstyle |= 0x400000 /*WS_EX_LAYOUTRTL*/;
+    }
+    w->has_sysmenu = style & WS_SYSMENU;
     w->exstyle() = exstyle;
     w->f<u64>(wnd::hModule) = hinst;
     set_link(w, wnd::spwndOwner, owner);
@@ -695,7 +703,7 @@ NTSYS(NtUserCreateWindowEx) {
 
 // What w covered in its parent (or on the screen) shows again.
 static void uncover(Window* w, const Rect& r) {
-    if (w->parent() == desktop()) damage(r);
+    if (w->parent() == desktop()) damage(shadow_bounds(r));
     else if (w->parent() && really_visible(w->parent())) invalidate(w->parent(), &r, true, true);
 }
 
@@ -970,7 +978,7 @@ bool set_window_pos(Call& c, Window* w, u64 hafter, i32 x, i32 y, i32 cx, i32 cy
         w->rect() = nr;
         Rect oldc = w->client();
         // Children keep their place relative to the client origin.
-        i32 dx = nr.left - before.left, dy = nr.top - before.top;
+        i32 dx = mirrored(w) ? nr.right - before.right : nr.left - before.left, dy = nr.top - before.top;
         shift(w->client(), dx, dy);
         offset_tree(w, dx, dy);
         relayout();
@@ -1025,6 +1033,20 @@ static Rect minimized_place(Window* w) {
     }
 }
 
+// Programs open their windows as large as suits a monitor. On a phone, above all upright and with everything drawn large, the
+// buttons of such a window are off the screen, and its edges, too: one that can be sized gets a size and a place that fit. True if they
+// are others.
+bool fit_screen(Window* w, Rect& r) {
+    if (!w->top_level() || !(w->style() & WS_THICKFRAME) || (w->style() & WS_CAPTION) != WS_CAPTION || (w->exstyle() & WS_EX_TOOLWINDOW) || w->view_w) return false;
+    const Rect work = work_area();
+    const i32 edge = 2 * frame_width(w);  // most of the frame cannot be seen
+    if (r.left >= work.left - edge && r.top >= work.top - edge && r.right <= work.right + edge && r.bottom <= work.bottom + edge) return false;
+    const i32 cx = std::min(r.width(), work.width()), cy = std::min(r.height(), work.height());
+    const i32 x = std::max(work.left, std::min(r.left, work.right - cx)), y = std::max(work.top, std::min(r.top, work.bottom - cy));
+    r = Rect{x, y, x + cx, y + cy};
+    return true;
+}
+
 bool show_window(Call& c, Window* w, u32 cmd) {
     if (!w || w->dead) return false;
     bool was = w->visible();
@@ -1073,7 +1095,10 @@ bool show_window(Call& c, Window* w, u32 cmd) {
         } else if (normal && (st & (WS_MINIMIZE | WS_MAXIMIZE))) {
             w->style() &= ~(WS_MINIMIZE | WS_MAXIMIZE);
             if (w->have_normal) r = w->normal;
+            fit_screen(w, r);
             flags = (flags & ~3u) | 0x20;
+        } else if (w->tell_size && !minimize && !(st & (WS_MINIMIZE | WS_MAXIMIZE)) && fit_screen(w, r)) {
+            flags &= ~3u;
         }
         if (cmd == 4 || cmd == 8 || cmd == 7 || (!top && !(w->exstyle() & 0x40 /*WS_EX_MDICHILD*/))) flags |= 0x10;
     }
@@ -1119,7 +1144,9 @@ NTSYS(NtUserShowWindow) {
 // NtUserShowWindowAsync(hwnd, cmd)
 NTSYS(NtUserShowWindowAsync) {
     Window* w = window(c.arg(0));
-    return show_window(c, w, c.arg32(1)) ? 1 : 0;
+    if (!w) return 0;
+    show_window(c, w, c.arg32(1));
+    return 1;  // it was begun; not, as for NtUserShowWindow, whether it was seen before
 }
 
 // NtUserSetWindowPos(hwnd, after, x, y, cx, cy, flags)
