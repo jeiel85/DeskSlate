@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="start">#0C2B68</color>
+    <!-- Behind the picture of StartView, from top to bottom; the first is Android's own start screen too. -->
+    <color name="start">#142D52</color>
+    <color name="start_end">#0A1830</color>
     <!-- Behind the panes of ic_start -->
     <color name="start_icon">#F3F9FF</color>
 

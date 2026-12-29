@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same in one colour, for themed icons.
-     The Android robot is reproduced or modified from work created and shared by Google and used according to terms
-     described in the Creative Commons 3.0 Attribution License. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.195" android:scaleY="0.195" android:translateX="15.000" android:translateY="11.685">
-        <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M163,110l-14,-25M237,110l14,-25" />
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M130,168a70,70 0,0 1,140 0zM164.5,134a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0zM220.5,134a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0z" />
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M130,176h140v102a22,22 0,0 1,-22 22h-96a22,22 0,0 1,-22 -22zM152,185h96a13,13 0,0 1,13 13v80a13,13 0,0 1,-13 13h-96a13,13 0,0 1,-13 -13v-80a13,13 0,0 1,13 -13zM153,191h36a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-36a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8zM211,191h36a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-36a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8zM153,241h36a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-36a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8zM211,241h36a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-36a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M112.5,177h0.0a12.5,12.5 0,0 1,12.5 12.5v61.0a12.5,12.5 0,0 1,-12.5 12.5h-0.0a12.5,12.5 0,0 1,-12.5 -12.5v-61.0a12.5,12.5 0,0 1,12.5 -12.5z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M287.5,177h0.0a12.5,12.5 0,0 1,12.5 12.5v61.0a12.5,12.5 0,0 1,-12.5 12.5h-0.0a12.5,12.5 0,0 1,-12.5 -12.5v-61.0a12.5,12.5 0,0 1,12.5 -12.5z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M166,307h6a11,11 0,0 1,11 11v20a11,11 0,0 1,-11 11h-6a11,11 0,0 1,-11 -11v-20a11,11 0,0 1,11 -11z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M228,307h6a11,11 0,0 1,11 11v20a11,11 0,0 1,-11 11h-6a11,11 0,0 1,-11 -11v-20a11,11 0,0 1,11 -11z" />
-    </group>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M30.62,39.28A4.48,4.48 0 0 1 35.11,34.8L72.92,34.8A4.48,4.48 0 0 1 77.4,39.28L77.4,61.31A4.48,4.48 0 0 1 72.92,65.79L35.11,65.79A4.48,4.48 0 0 1 30.62,61.31zM32.72,40.01A3.07,3.07 0 0 1 35.79,36.95L72.16,36.95A3.07,3.07 0 0 1 75.23,40.01L75.23,60.58A3.07,3.07 0 0 1 72.16,63.65L35.79,63.65A3.07,3.07 0 0 1 32.72,60.58z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M38.57,42.3A1.98,1.98 0 0 1 40.55,40.32L59.68,40.32A1.98,1.98 0 0 1 61.67,42.3L61.67,43.9L47.04,43.9A2.64,2.64 0 0 0 44.4,46.55L44.4,54.33L40.55,54.33A1.98,1.98 0 0 1 38.57,52.35z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M45.08,46.57A1.98,1.98 0 0 1 47.06,44.59L67.45,44.59A1.98,1.98 0 0 1 69.43,46.57L69.43,56.03A1.98,1.98 0 0 1 67.45,58.01L47.06,58.01A1.98,1.98 0 0 1 45.08,56.03z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M46.5,61.19A0.8,0.8 0 0 1 47.3,60.39L60.68,60.39A0.8,0.8 0 0 1 61.48,61.19L61.48,61.22A0.8,0.8 0 0 1 60.68,62.02L47.3,62.02A0.8,0.8 0 0 1 46.5,61.22z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M30.99,67.18A1.79,1.79 0 0 1 32.46,66.41L75.54,66.41A1.79,1.79 0 0 1 77.01,67.18L79.62,70.96A1.42,1.42 0 0 1 78.46,73.18L29.54,73.18A1.42,1.42 0 0 1 28.38,70.96zM32.33,68.21A1.23,1.23 0 0 1 33.35,67.68L74.65,67.68A1.23,1.23 0 0 1 75.67,68.21L76.75,69.8A0.8,0.8 0 0 1 76.09,71.05L31.91,71.05A0.8,0.8 0 0 1 31.25,69.8z" />
 </vector>

@@ -1,4 +1,4 @@
-<img src="site/static/icon.svg" width="96" height="96" alt="The PocketNT icon: the Android robot with a window in its body">
+<img src="docs/images/icon.png" width="96" height="96" alt="The DeskSlate icon">
 
 # DeskSlate
 
@@ -147,5 +147,6 @@ their own.
 PocketNT is an independent project, not affiliated with or endorsed by Microsoft or Google. Windows is a trademark of
 Microsoft, Android of Google.
 
-The Android robot in the icon is reproduced or modified from work created and shared by Google and used according to
-terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
+The Android robot in the icon of PocketNT, which its website shows, is reproduced or modified from work created and shared by Google
+and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
+DeskSlate has an icon of its own.
