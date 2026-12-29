@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <asm/hwcap.h>
 #include <fcntl.h>
+#include <sys/auxv.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -22,6 +23,7 @@
 #include "fs.hpp"
 #include "image.hpp"
 #include "debug.hpp"
+#include "hostinfo.hpp"
 #include "ke.hpp"
 #include "log.hpp"
 #include "nt/accounts.hpp"
@@ -140,17 +142,30 @@ static void setup_kusd() {
     *reinterpret_cast<u32*>(k + kusd::NtMinorVersion) = 0;
     // PF_* feature flags: those of every ARM64 processor, and those Linux says this one has. JavaScript engines
     // write FJCVTZS where flag 44 is set, and a processor before ARMv8.3 ends the program there.
-    for (int f : {2, 12, 19, 23, 25, 26, 27, 29}) k[kusd::ProcessorFeatures + f] = 1;
-    const unsigned long has = processor_features(), crypto = HWCAP_AES | HWCAP_PMULL | HWCAP_SHA1 | HWCAP_SHA2;
-    const struct { int flag; unsigned long needs; } optional[] = {
-        {30, crypto}, {31, HWCAP_CRC32}, {34, HWCAP_ATOMICS}, {43, HWCAP_ASIMDDP}, {44, HWCAP_JSCVT}, {45, HWCAP_LRCPC}};
-    for (auto& f : optional) k[kusd::ProcessorFeatures + f.flag] = (has & f.needs) == f.needs;
+    auto feature = [&](int f, bool on) { k[kusd::ProcessorFeatures + f] = on ? 1 : 0; };
+    for (int f : {2, 12, 18, 19, 23, 24, 25, 26, 27, 29}) feature(f, true);
+    const unsigned long has = processor_features();
+    const unsigned long has2 = getauxval(AT_HWCAP2);
+    feature(30, (has & (HWCAP_AES | HWCAP_PMULL | HWCAP_SHA1 | HWCAP_SHA2)) == (HWCAP_AES | HWCAP_PMULL | HWCAP_SHA1 | HWCAP_SHA2));
+    feature(31, has & HWCAP_CRC32);
+    feature(34, has & HWCAP_ATOMICS);
+    feature(43, has & HWCAP_ASIMDDP);
+    feature(44, has & HWCAP_JSCVT);
+    feature(45, has & HWCAP_LRCPC);
+    // Not SVE and SME: the contexts of threads that programs get and set have no room for their registers here.
+    feature(62, has & HWCAP_USCAT);
+    feature(64, has & HWCAP_SHA3);
+    feature(65, has & HWCAP_SHA512);
+    feature(66, has2 & HWCAP2_I8MM);
+    feature(67, (has & (HWCAP_FPHP | HWCAP_ASIMDHP)) == (HWCAP_FPHP | HWCAP_ASIMDHP));
+    feature(68, has2 & HWCAP2_BF16);
+    feature(69, has2 & HWCAP2_EBF16);
     *reinterpret_cast<u32*>(k + kusd::SuiteMask) = 0x110;  // single user terminal server
     *reinterpret_cast<u32*>(k + kusd::ActiveConsoleId) = 1;
     // Spin-wait backoff divides by this; Windows measures it at boot.
     *reinterpret_cast<u16*>(k + kusd::CyclesPerYield) = 10;
     *reinterpret_cast<u32*>(k + kusd::NumberOfPhysicalPages) =
-        static_cast<u32>(sysconf(_SC_PHYS_PAGES) * (sysconf(_SC_PAGESIZE) / 4096));
+        static_cast<u32>(host_memory().total / 4096);
     // Programs ask for the performance counter thousands of times a second: ntdll reads the processor's own, without a
     // system call, where this says so. QpcBias stays 0.
     *reinterpret_cast<u64*>(k + kusd::QpcFrequency) = performance_frequency();
@@ -321,6 +336,15 @@ static void wow_process(u64 p, u64 pp) {
     text(0x24, 0x38), word(0x2C, 0x48), text(0x30, 0x50), text(0x38, 0x60), text(0x40, 0x70);
     for (u32 i = 0; i < 9; ++i) word(0x4C + 4 * i, 0x88 + 4 * i);
     text(0x70, 0xB0), text(0x78, 0xC0), text(0x80, 0xD0), text(0x88, 0xE0);
+    // The C runtime's table of open files, {count, a byte of flags each, a handle each}, comes with handles of 64 bits from every
+    // program: wow64.dll widens it for a 32-bit one that starts another.
+    if (const u32 at = *gp<u32>(q + 0x8C), size = *gp<u16>(q + 0x88); at && size > 4) {
+        const u32 n = *gp<u32>(at);
+        if (n && size == 4 + u64(n) * 9) {
+            for (u32 i = 0; i < n; ++i) std::memmove(gp<u8>(at + 4 + n + 4 * i), gp<u8>(at + 4 + n + 8 * i), 4);
+            gp<u16>(q + 0x88)[0] = gp<u16>(q + 0x88)[1] = static_cast<u16>(4 + n * 5);
+        }
+    }
     word(0x290, 0x3F0);
     *gp<u32>(q) = *gp<u32>(q + 4) = static_cast<u32>(pool - q);
     // An environment of its own: the 64-bit ntdll frees the other when it has its copy.
@@ -562,7 +586,9 @@ static std::u16string fewer_processes(const std::u16string& image, const std::u1
     auto& proc = process();
     proc.pid = static_cast<u64>(getpid()) * 8;
     if (spec.child) set_process_token(spec.token);
+    proc.session = process_token()->session;
     ke::attach(spec.parent_pid);
+    PN_INFO("[boot] pid %llu session %u", (unsigned long long)proc.pid, proc.session);
 
     setup_kusd();
 
@@ -663,7 +689,7 @@ static std::u16string fewer_processes(const std::u16string& image, const std::u1
     *gp<u32>(p + peb::ImageSubsystemMajorVersion) = exe->img.subsystem_major;
     *gp<u32>(p + peb::ImageSubsystemMinorVersion) = exe->img.subsystem_minor;
     *gp<u64>(p + peb::ActiveProcessAffinityMask) = (1ull << g_config.cpus) - 1;
-    *gp<u32>(p + peb::SessionId) = 1;
+    *gp<u32>(p + peb::SessionId) = proc.session;
 
     // API set schema: the .apiset section of apisetschema.dll.
     auto apiset = pe_section_bytes(system32_file("apisetschema.dll"), ".apiset");
@@ -694,6 +720,7 @@ static std::u16string fewer_processes(const std::u16string& image, const std::u1
     *gp<u64>(p + peb::OemCodePageData) = oem_data;
     *gp<u64>(p + peb::UnicodeCaseTableData) = case_data;
 
+    if (spec.child && spec.console_windows) console_off();
     // A console program without a terminal still has a console, and so do the programs it starts.
     if (!console_enabled() && !spec.console_windows && (spec.child || exe->img.subsystem == 3)) {
         ConsoleState cs = spec.child ? spec.console_state() : ConsoleState{};
@@ -721,7 +748,7 @@ static std::u16string fewer_processes(const std::u16string& image, const std::u1
         hout = spec.std_out;
         herr = spec.std_err;
         hcon = spec.console;
-        PN_INFO("[boot] child: console %llx, std %llx %llx %llx, %zu handles", (unsigned long long)hcon,
+        PN_INFO("[boot] child: console %llx flags %x, std %llx %llx %llx, %zu handles", (unsigned long long)hcon, spec.console_flags,
                 (unsigned long long)hin, (unsigned long long)hout, (unsigned long long)herr, spec.handles.size());
         // No console (0) or a new one (-2, or -3 without a window): it gets the one terminal we
         // have; without a terminal the process runs detached (-1) on its std handles.
@@ -783,6 +810,7 @@ static std::u16string fewer_processes(const std::u16string& image, const std::u1
     *gp<u32>(pp + upp::Flags) = 0x1;  // RTL_USER_PROC_PARAMS_NORMALIZED
     // Without a terminal: CONSOLE_DETACHED_PROCESS, the std handles are files or pipes.
     *gp<u64>(pp + upp::ConsoleHandle) = hcon;
+    *gp<u32>(pp + 0x18) = spec.console_flags;
     *gp<u64>(pp + upp::StandardInput) = hin;
     *gp<u64>(pp + upp::StandardOutput) = hout;
     *gp<u64>(pp + upp::StandardError) = herr;
@@ -831,6 +859,7 @@ static std::u16string fewer_processes(const std::u16string& image, const std::u1
     s = setup_thread_memory(th.get(), std::max<u64>(exe->img.stack_reserve, 1 << 20), exe->img.stack_commit);
     if (!nt_success(s)) fatal("cannot allocate the initial thread");
     *gp<u16>(th->teb + teb::SameTebFlags) = 0x400;  // InitialThread: ntdll gives .NET programs their entry point by it
+    if (g_wow) *gp<u16>(th->teb + kWowTeb + 0xFCA) = 0x400;
     handles().insert(th, 0x1FFFFF);  // keeps it alive; Windows code never sees this handle
     register_thread(th);
 

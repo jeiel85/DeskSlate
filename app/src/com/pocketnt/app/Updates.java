@@ -2,15 +2,10 @@ package com.pocketnt.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.ProgressDialog;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
@@ -26,25 +21,23 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Whether there is a newer PocketNT. At most once a day the app asks GitHub for the address of the latest release, which
- * ends in its version. If that is newer, it reads what has changed, and shows it. The new version is downloaded when the
- * user wants it, and installed by Android, which asks and takes only one with the same signature. It can be turned off.
+ * Whether there is a newer DeskSlate. At most once a day the app asks GitHub for the address of the latest release, which
+ * ends in its version. If that is newer, it reads what has changed, and shows it. The browser gets the new version
+ * when the user wants it, and Android installs it, which asks and takes only one with the same signature. It can be turned off.
  */
 final class Updates {
-    private static final String REPO = "everettjf/PocketNT";
+    private static final String REPO = "jeiel85/DeskSlate";
     static final String PAGE = "https://github.com/" + REPO + "/releases/latest";
-    static final String FILE = "PocketNT-update.apk";  // in the cache folder
     private static final int MOST_NOTES = 1 << 20;
     private static final Pattern TAG = Pattern.compile("/releases/tag/v(\\d+(?:\\.\\d+)*)$");
     private static final long DAY = 24 * 3600 * 1000L;
 
     /** For development: these are the versions, not those of the app and on the web. */
-    static String pretendCurrent, pretendLatest, pretendApk;
+    static String pretendCurrent, pretendLatest;
 
     private Updates() { }
 
@@ -69,7 +62,7 @@ final class Updates {
     static void look(Activity a) {
         long now = System.currentTimeMillis(), last = prefs(a).getLong("looked for updates", 0);
         if (!on(a) || now >= last && now - last < DAY) return;
-        new File(a.getCacheDir(), FILE).delete();
+        new File(a.getCacheDir(), "PocketNT-update.apk").delete();  // of 0.2.6 and before
         ask(a, (latest, news) -> {
             if (latest == null) return;  // another time
             prefs(a).edit().putLong("looked for updates", now).apply();
@@ -111,59 +104,12 @@ final class Updates {
         b.show();
     }
 
-    @SuppressWarnings("deprecation")
+    /**
+     * The browser downloads it, and Android's installer opens from there. The app does not install anything itself: one that may, and
+     * downloads programs, looks to Google Play Protect like those that bring harmful ones.
+     */
     private static void get(Activity a, String latest) {
-        AtomicBoolean cancelled = new AtomicBoolean();
-        ProgressDialog shown = new ProgressDialog(a);
-        shown.setTitle(a.getString(R.string.update_loading, latest));
-        shown.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        shown.setMax(100);
-        shown.setProgressNumberFormat(null);
-        shown.setCancelable(false);
-        shown.setButton(AlertDialog.BUTTON_NEGATIVE, a.getString(R.string.cancel), (d, w) -> cancelled.set(true));
-        shown.show();
-        String address = pretendApk != null ? pretendApk
-                : "https://github.com/" + REPO + "/releases/download/v" + latest + "/PocketNT-" + latest + ".apk";
-        new Thread(() -> {
-            String wrong = null;
-            try {
-                File to = new File(a.getCacheDir(), FILE);
-                Download.get(a, address, null, to, (done, all) -> {
-                    if (all > 0) shown.setProgress((int) (done * 100 / all));
-                    return !cancelled.get();
-                });
-                PackageInfo is = a.getPackageManager().getPackageArchiveInfo(to.getPath(), 0);
-                if (is == null || !is.packageName.equals(a.getPackageName())) throw new IOException(a.getString(R.string.program_broken));
-            } catch (IOException e) {
-                wrong = String.valueOf(e.getMessage());
-            }
-            String why = wrong;
-            a.runOnUiThread(() -> {
-                if (a.isDestroyed()) return;
-                shown.dismiss();
-                if (cancelled.get()) return;
-                if (why == null) install(a);
-                else fail(a, why);
-            });
-        }, "pocketnt-update").start();
-    }
-
-    /** Android's installer does the rest. The first time it sends the user to the setting that allows it. */
-    @SuppressWarnings("deprecation")  // ACTION_VIEW also finds file managers, and asks which one to take
-    private static void install(Activity a) {
-        Uri apk = new Uri.Builder().scheme("content").authority(a.getPackageName() + ".files").appendPath("update").appendPath(FILE).build();
-        try {
-            a.startActivity(new Intent(Intent.ACTION_INSTALL_PACKAGE).setData(apk)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-        } catch (ActivityNotFoundException | SecurityException e) {
-            fail(a, String.valueOf(e.getMessage()));
-        }
-    }
-
-    private static void fail(Activity a, String why) {
-        new AlertDialog.Builder(a).setTitle(R.string.update_failed).setMessage(why)
-                .setPositiveButton(R.string.update_get, (d, w) -> Help.open(a, PAGE))
-                .setNegativeButton(R.string.close, null).show();
+        Help.open(a, "https://github.com/" + REPO + "/releases/download/v" + latest + "/DeskSlate-" + latest + ".apk");
     }
 
     private interface Answer {
@@ -244,7 +190,7 @@ final class Updates {
         return s.replaceAll("\\*([^*]+)\\*", "$1");
     }
 
-    private static String read(String address) throws IOException {
+    static String read(String address) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         try {
             c.setRequestProperty("User-Agent", "PocketNT");

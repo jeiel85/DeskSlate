@@ -9,6 +9,7 @@
 
 #include <fcntl.h>
 #include <ifaddrs.h>
+#include <linux/filter.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -52,6 +53,7 @@ constexpr NTSTATUS S_PENDING = 0x103, S_CANCELLED = 0xC0000120, S_NOT_READY = 0x
 
 struct Endpoint {
     ~Endpoint() {
+        if (listed >= 0) unlist();
         for (auto& [seq, fd] : accepted) ::close(fd);
         if (fd >= 0) ::close(fd);
     }
@@ -63,6 +65,9 @@ struct Endpoint {
     bool closed = false;  // the last handle is gone
     NTSTATUS connect_status = 0;
     std::string context;  // mswsock's own
+    int listed = -1;      // its row in the session's table
+    void list();          // tells the table where it listens or is connected now
+    void unlist();
     u32 next_sequence = 1;
     std::map<u32, int> accepted;  // connections reported but not yet given a socket
 
@@ -75,6 +80,51 @@ struct Endpoint {
 
     bool stream() const { return type == SOCK_STREAM; }
 };
+
+// Android does not let apps read Linux' tables of connections, and those do not say which program has one. Programs ask for that
+// (netstat; Steam, before it trusts who connects to it), so the session has a table of its own.
+namespace {
+constexpr u32 kSockets = 4096;
+struct SocketTable {
+    win32k::ShmLock lock;
+    i32 owner[kSockets];  // the host's process, 0: free
+    ListedSocket row[kSockets];
+};
+SocketTable& socket_table() { return win32k::shared_state<SocketTable>(win32k::SLOT_SOCKETS); }
+bool lives(i32 host_pid) { return kill(host_pid, 0) == 0 || errno == EPERM; }
+}  // namespace
+
+void Endpoint::list() {
+    if (fd < 0 || (family != AF_INET && family != AF_INET6)) return;
+    ListedSocket r;
+    r.pid = process().pid, r.tcp = stream(), r.listening = listening;
+    socklen_t len = sizeof r.local;
+    if (getsockname(fd, reinterpret_cast<sockaddr*>(&r.local), &len) != 0) return;
+    len = sizeof r.remote;
+    if (!connected || getpeername(fd, reinterpret_cast<sockaddr*>(&r.remote), &len) != 0) r.remote = {}, r.remote.sin6_family = r.local.sin6_family;
+    SocketTable& t = socket_table();
+    std::lock_guard lk(t.lock);
+    static u32 next;
+    for (u32 i = 0; listed < 0 && i < kSockets; ++i, ++next)
+        if (i32& o = t.owner[next % kSockets]; !o || !lives(o)) o = getpid(), listed = static_cast<int>(next % kSockets);
+    if (listed >= 0) t.row[listed] = r;
+}
+
+void Endpoint::unlist() {
+    SocketTable& t = socket_table();
+    std::lock_guard lk(t.lock);
+    if (t.owner[listed] == getpid()) t.owner[listed] = 0;
+    listed = -1;
+}
+
+std::vector<ListedSocket> listed_sockets() {
+    std::vector<ListedSocket> out;
+    SocketTable& t = socket_table();
+    std::lock_guard lk(t.lock);
+    for (u32 i = 0; i < kSockets; ++i)
+        if (t.owner[i] && lives(t.owner[i])) out.push_back(t.row[i]);
+    return out;
+}
 
 namespace {
 
@@ -179,6 +229,30 @@ u32 address_out(const sockaddr_storage& a, u64 p, u32 room) {
     if (a.ss_family != AF_INET6) std::memset(reinterpret_cast<char*>(&b) + 8, 0, 8);
     if (p) std::memcpy(gp<void>(p), &b, std::min(n, room));
     return std::min(n, room);
+}
+
+// Whether a socket takes connections at every address of the device. One without an address gets that by listening.
+bool listens_anywhere(int fd) {
+    sockaddr_storage a{};
+    socklen_t len = sizeof a;
+    if (getsockname(fd, reinterpret_cast<sockaddr*>(&a), &len) != 0) return true;
+    if (a.ss_family == AF_INET) return reinterpret_cast<sockaddr_in&>(a).sin_addr.s_addr == htonl(INADDR_ANY);
+    if (a.ss_family != AF_INET6) return false;
+    const in6_addr& at = reinterpret_cast<sockaddr_in6&>(a).sin6_addr;
+    return IN6_IS_ADDR_UNSPECIFIED(&at) || (IN6_IS_ADDR_V4MAPPED(&at) && at.s6_addr32[3] == htonl(INADDR_ANY));
+}
+
+// Has a socket take only what comes from this device, also at its own address in the network: that all goes through "lo",
+// which is always the first interface. (An app may not use SO_BINDTODEVICE on every phone.)
+bool keep_to_this_device(int fd) {
+    sock_filter code[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, static_cast<u32>(SKF_AD_OFF + SKF_AD_IFINDEX)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, 1, 0, 1),
+        BPF_STMT(BPF_RET | BPF_K, 0xffffffff),
+        BPF_STMT(BPF_RET | BPF_K, 0),
+    };
+    sock_fprog prog{static_cast<unsigned short>(std::size(code)), code};
+    return setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &prog, sizeof prog) == 0;
 }
 
 std::string address_text(const sockaddr_storage& a) {
@@ -650,6 +724,7 @@ NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 addre
             return true;
         }
         ep->connected = ep->bound = true;
+        ep->list();
         if (first.total) {  // ConnectEx's data
             msghdr m{};
             m.msg_iov = first.v.data();
@@ -679,6 +754,7 @@ void give_connection(File& f, int fd) {  // the socket that was opened for it be
     }
     f.fd = e.fd;
     e.connected = e.bound = true;
+    e.list();
 }
 
 // ---- options ------------------------------------------------------------------------------
@@ -1058,6 +1134,7 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
                 return net_status(errno);
             }
             ep->bound = true;
+            if (!ep->stream()) ep->list();
             len = sizeof a;
             getsockname(ep->fd, reinterpret_cast<sockaddr*>(&a), &len);
             return done(io, st::SUCCESS, out ? address_out(a, out, out_len) : 0);
@@ -1084,9 +1161,16 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
         }
         case 2: {  // AFD_START_LISTEN {BOOLEAN SanActive; ULONG Backlog; BOOLEAN DelayedAcceptance}
             if (in_len < 8) return st::INVALID_PARAMETER;
+            // Windows' firewall keeps others out, and does not run here: without it, whoever is in the same network gets to
+            // the services of an administrator without a password. A program that means to serve others names the address.
+            if (listens_anywhere(ep->fd) && !keep_to_this_device(ep->fd)) {
+                PN_INFO("[net] cannot keep a listening socket to this device: %s", strerror(errno));
+                return net_status(errno);
+            }
             if (::listen(ep->fd, static_cast<int>(std::min<u32>(*gp<u32>(in + 4), 4096))) != 0) return net_status(errno);
             std::lock_guard lk(net().mu);
             ep->listening = true;
+            ep->list();
             if (ep->mask) wake_net();
             return done(io, st::SUCCESS);
         }
@@ -1148,14 +1232,26 @@ NTSTATUS afd_ioctl(Call& c, const std::shared_ptr<File>& f, u64 event, u64 apc, 
                     give_connection(*t, fd);
                     socklen_t len = sizeof here;
                     getsockname(t->fd, reinterpret_cast<sockaddr*>(&here), &len);
-                    // GetAcceptExSockaddrs finds each address after its length.
-                    if (local > 4) *gp<u16>(out + data) = address_out(here, out + data + 2, local - 2);
-                    if (remote > 4) *gp<u16>(out + data + local) = address_out(from, out + data + local + 2, remote - 2);
+                    // GetAcceptExSockaddrs finds each address at the start of its part, and its length in the part's last two bytes.
+                    // The 32-bit one finds a TRANSPORT_ADDRESS {LONG count; USHORT length without the family; address}, the local
+                    // one after another number.
+                    auto put = [&](const sockaddr_storage& a, u64 at, u32 room, u32 before) {
+                        if (room <= before + 2) return;
+                        if (!g_wow) {
+                            *gp<u16>(at + room - 2) = address_out(a, at, room - 2);
+                            return;
+                        }
+                        *gp<u32>(at + before - 6) = 1;
+                        *gp<u16>(at + before - 2) = address_out(a, at + before, room - before) - 2;
+                    };
+                    put(here, out + data, local, g_wow ? 10 : 0);
+                    put(from, out + data + local, remote, g_wow ? 6 : 0);
                     have = true;
                 }
                 if (data) {
                     pollfd p{t->fd, POLLIN, 0};
                     if (::poll(&p, 1, 2000) > 0) {
+                        about_to_write(out, data);
                         ssize_t n = ::recv(t->fd, gp<void>(out), data, MSG_DONTWAIT);
                         info = n > 0 ? static_cast<u64>(n) : 0;
                     }
@@ -1403,6 +1499,7 @@ void afd_decode(File& f, const std::string& s) {
         ep->family = s[0], ep->type = s[1], ep->proto = static_cast<u8>(s[2]);
         ep->bound = s[3] & 1, ep->listening = s[3] & 2, ep->connected = s[3] & 4, ep->nonblocking = s[3] & 8;
         ep->context = s.substr(8);
+        if (ep->listening || ep->connected) ep->list();
     }
     f.sock = ep;
 }

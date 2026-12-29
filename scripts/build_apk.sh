@@ -5,6 +5,7 @@
 # and pntsetup, which unpacks the Windows image, as libpntsetup.so. The Windows
 # programs of our own, the shell, the graphics driver and the audio library, are
 # assets: the app puts them into its root, so an update brings them along. They need zig.
+# The app is com.jeiel85.deskslate, so that Android does not take it for the original; the code keeps its package.
 # POCKETNT_APP_ID=com.pocketnt.app.test makes an app that can be installed beside the usual one.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -30,8 +31,8 @@ fi
 rm -rf "$OUT"
 mkdir -p "$OUT/res" "$OUT/classes" "$OUT/dex" "$OUT/apk/lib/arm64-v8a" "$OUT/apk/assets"
 
-ID="${POCKETNT_APP_ID:-com.pocketnt.app}"
-sed "s/com\.pocketnt\.app\.files/$ID.files/" "$ROOT/app/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
+ID="${POCKETNT_APP_ID:-com.jeiel85.deskslate}"
+sed -E "s/com\.pocketnt\.app\.(files|documents)\"/$ID.\1\"/" "$ROOT/app/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 "$BT/aapt2" compile --dir "$ROOT/app/res" -o "$OUT/res/compiled.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
   --manifest "$OUT/AndroidManifest.xml" --rename-manifest-package "$ID" --java "$OUT/gen" \
@@ -49,7 +50,7 @@ cp "$KERNEL" "$OUT/apk/lib/arm64-v8a/libpocketnt.so"
 cp "$ROOT/build/android/pntgpu" "$OUT/apk/lib/arm64-v8a/libpntgpu.so"
 cp "$ROOT/build/android/pntsound" "$OUT/apk/lib/arm64-v8a/libpntsound.so"
 cp "$ROOT/build/android/pntsetup" "$OUT/apk/lib/arm64-v8a/libpntsetup.so"
-for f in pntshell.exe pntd3d.dll pntaudio.dll pntd3d64.dll pntaudio64.dll pntd3d32.dll pntaudio32.dll; do
+for f in pntshell.exe pntd3d.dll pntaudio.dll pntd3d64.dll pntaudio64.dll pntd3d32.dll pntaudio32.dll pntsxs.dll pntsxs64.dll pntsxs32.dll; do
   [[ -f "$ROOT/build/guest/$f" ]] && cp "$ROOT/build/guest/$f" "$OUT/apk/assets/"
 done
 # Without what only a debugger needs; the files in build/android keep it.
@@ -63,5 +64,5 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 KS="${POCKETNT_KEYSTORE:-$HOME/.android/debug.keystore}"
 "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:${POCKETNT_KS_PASS:-android}" \
-  --out "$OUT/PocketNT.apk" "$OUT/aligned.apk"
-echo "[apk] $OUT/PocketNT.apk"
+  --out "$OUT/DeskSlate.apk" "$OUT/aligned.apk"
+echo "[apk] $OUT/DeskSlate.apk"

@@ -97,6 +97,7 @@ u32 Client::flush() {
     auto* c = command<gpu::FlushCmd>(gpu::Op::Flush);
     c->serial = serial_;
     push();
+    __atomic_store_n(&header_->submitted, serial_, __ATOMIC_RELEASE);
     wake();
     return serial_++;
 }

@@ -194,24 +194,25 @@ final class Session implements Link.Listener {
         if (cursorClip != null) a.onCursorClip(cursorClip);
     }
 
-    void detach(MainActivity a) {
+    /** `again`: Android only makes it anew, as when it goes to another display, and Windows has to be there still. */
+    void detach(MainActivity a, boolean again) {
         if (desktop != a) return;
         desktop = null;
         showDesktop(0, 0, 0);
         if (front == a) front = null;
         // Without the desktop and without a window there is nothing to come back to.
-        if (programs.isEmpty()) stop();
+        if (!again && programs.isEmpty()) stop();
     }
 
     void attach(ProgramActivity a) {
         programs.add(a);
     }
 
-    void detach(ProgramActivity a) {
+    void detach(ProgramActivity a, boolean again) {
         programs.remove(a);
         starting.remove(a);
         if (front == a) front = null;
-        if (programs.isEmpty() && desktop == null && windows.isEmpty()) stop();
+        if (!again && programs.isEmpty() && desktop == null && windows.isEmpty()) stop();
     }
 
     void nowAt(PanelActivity a) {

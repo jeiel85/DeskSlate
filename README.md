@@ -1,17 +1,23 @@
-<img src="site/static/icon.svg" width="96" height="96" alt="The PocketNT icon: the Android robot with a window in its body">
+<img src="docs/images/icon.png" width="96" height="96" alt="The DeskSlate icon">
 
-# PocketNT
+# DeskSlate
 
-**Run Windows programs on Android: ARM64 natively, x64 with Windows' own translator.**
+**A Windows laptop out of an Android tablet.** DeskSlate is a fork of [PocketNT](https://github.com/everettjf/PocketNT) by everettjf and its
+contributors, under the same license, the [GPLv3](LICENSE). It is an app of its own, `com.jeiel85.deskslate`, with its own signature and
+updates. The code keeps the names of PocketNT, so that what is new there can be merged. What follows describes PocketNT.
+
+## PocketNT
+
+**Run Windows programs on Android: ARM64 natively, x64 and 32-bit x86 with Windows' own translator.**
 
 PocketNT is a user-mode NT kernel. It loads unmodified Windows programs and Microsoft's own DLLs
 into ordinary Android processes, where ARM64 code runs directly on the phone's CPU, and it answers the
-system calls they make. There is no virtual machine. Programs for Intel and AMD (x64) run too: Windows 11 for Arm brings
+system calls they make. There is no virtual machine. Programs for Intel and AMD (x64 and 32-bit x86) run too: Windows 11 for Arm brings
 a translator for them, Prism, and PocketNT runs it.
 
 [![Watch the video on YouTube: PocketNT 0.2.0 runs x64 Windows programs on a Pixel 10 Pro](site/static/images/video-x64.jpg)](https://youtu.be/5ws9RY33JBY)
 
-**New in 0.2.0: x64 programs** (1:40, above). The first video shows the way
+**New in 0.2.8: Windows also downloads over a bad connection**: PocketNT says what is wrong, and goes on by itself. 0.2.7 brought a clearer menu, programs that follow a dark Android, and help when Android ends Windows. The video above shows x64 programs, new in 0.2.0 (1:40). The first video shows the way
 [from the download of Windows to its desktop](https://youtu.be/SWrLO1bKi5s) (1:49):
 
 [<img src="site/static/images/video.jpg" width="320" alt="Watch the first video on YouTube: PocketNT 0.1.0, from the download of Windows to its programs">](https://youtu.be/SWrLO1bKi5s)
@@ -37,12 +43,12 @@ These pictures are from the app on a Pixel 10 Pro, with an English Windows.
 PocketNT is young: 0.1.0 was its first public version, and many programs will not start yet.
 
 It has been tested on one device, a Pixel 10 Pro, with Windows 11 Pro 26H2 (build 26300.10251),
-in English and in Simplified Chinese. We have no other phones to try it on, so this is where
+in English, Chinese, Japanese, German and Arabic. We have no other phones to try it on, so this is where
 [your report](https://github.com/everettjf/PocketNT/issues) helps most.
 
 | Area | Works today |
 | --- | --- |
-| Phone | Setup on the phone alone, with the download of Windows; the app in 25 languages, touch, programs as Android windows, the phone's files as a drive |
+| Phone | Setup on the phone alone, with the download of Windows, in 19 languages; the app in 25, touch, programs as Android windows, the phone's files as a drive |
 | Desktop | Icons, wallpaper, Recycle Bin, drag and drop, and a clipboard shared with Android |
 | Shell | PocketNT's own Start menu with search, taskbar, window switcher, notification area and notifications |
 | Folders | Explorer's windows: browse, copy, move, rename, delete, undo, properties, Control Panel |
@@ -73,8 +79,8 @@ Windows. Do not use PocketNT to open what you do not trust.
 
 You need an arm64 phone or tablet with Android 10 or later, about 14 GB of free space, and a license for Windows 11. No computer, no root.
 
-1. Download the APK from the [releases](https://github.com/everettjf/PocketNT/releases) and open it on the phone.
-2. Choose the language of Windows, English or Simplified Chinese, and accept Microsoft's terms.
+1. Download the APK from the [releases](https://github.com/everettjf/PocketNT/releases) and open it on the phone. [If Google Play Protect warns](docs/use.md#when-google-play-protect-warns).
+2. Choose the language of Windows, one of 19, and accept Microsoft's terms.
 3. Tap *Download and install*. The app contains no Windows files; it downloads Windows from Microsoft's server, 6.4 GB, checks it and installs it.
 
 [Install](docs/install.md) has the details, and what to do if it does not work.
@@ -116,6 +122,7 @@ Also on [pocketnt.com](https://pocketnt.com/docs/install), with a [blog](https:/
 - [Programs that work](docs/programs.md): what was tried, where to get it, how to install it; also as [a list to search](https://pocketnt.com/software)
 - [The Windows image](docs/windows-image.md): where to get it, which files work
 - [Architecture](docs/architecture.md): how each part works
+- [Hardware reporting](docs/hardware.md): what Windows programs are told about the phone's CPU, GPU and memory
 - [Development](docs/development.md): build, run from a shell, debug, test
 - [Roadmap](docs/roadmap.md): what is done, what comes next, known limits
 - [Changelog](CHANGELOG.md)
@@ -140,5 +147,6 @@ their own.
 PocketNT is an independent project, not affiliated with or endorsed by Microsoft or Google. Windows is a trademark of
 Microsoft, Android of Google.
 
-The Android robot in the icon is reproduced or modified from work created and shared by Google and used according to
-terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
+The Android robot in the icon of PocketNT, which its website shows, is reproduced or modified from work created and shared by Google
+and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
+DeskSlate has an icon of its own.

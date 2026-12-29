@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.pocketnt.app"
-    android:versionCode="30"
-    android:versionName="0.2.5">
+    android:versionCode="33"
+    android:versionName="0.2.8">
 
     <!-- It needs Android 10 (29); Older has what differs before 12. On older ones it can be installed to say so: OldAndroid. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
@@ -20,8 +20,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- A new version of the app itself: Android asks the user each time. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -80,22 +78,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- The programs of Windows, as an app of its own among those of Android. -->
+        <!-- The programs of Windows, without the desktop: a shortcut of the app's icon. -->
         <activity
             android:name=".AppsActivity"
             android:enabled="@bool/fits"
-            android:exported="true"
+            android:exported="false"
             android:icon="@drawable/ic_start"
             android:label="@string/apps_title"
             android:launchMode="singleTask"
             android:taskAffinity="com.pocketnt.app.apps"
             android:theme="@style/Apps"
-            android:windowSoftInputMode="adjustResize|stateHidden">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:windowSoftInputMode="adjustResize|stateHidden" />
         <!-- A program's window by itself: from the list of programs, the desktop's bar, or a shortcut on the home screen. -->
         <activity
             android:name=".ProgramActivity"
@@ -118,5 +111,17 @@
             android:authorities="com.pocketnt.app.files"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- Drive C: in Android's file manager. Only the system can ask it, for what the user chose. -->
+        <provider
+            android:name=".WindowsDocuments"
+            android:authorities="com.pocketnt.app.documents"
+            android:enabled="@bool/fits"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>

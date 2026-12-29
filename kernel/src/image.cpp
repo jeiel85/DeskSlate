@@ -2,6 +2,7 @@
 
 #include "fs.hpp"
 
+#include <atomic>
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/file.h>
@@ -73,16 +74,19 @@ bool x64_allowed() {
 }
 bool g_wow = false, g_wow_up = false;
 bool x86_allowed() {
-    static const bool yes = [] {
+    static std::atomic<bool> yes{false};
+    if (yes) return true;
+    static const bool off = [] {
         const char* v = std::getenv("POCKETNT_X86");  // 0: do without
-        if (v && *v == '0') return false;
-        for (const char16_t* f : {u"\\??\\C:\\Windows\\SysWOW64\\ntdll.dll", u"\\??\\C:\\Windows\\System32\\xtajit.dll"}) {
-            ResolvedPath rp;
-            if (!nt_success(resolve_nt_path(f, rp)) || !rp.exists) return false;
-        }
-        return true;
+        return v && *v == '0';
     }();
-    return yes;
+    if (off) return false;
+    // Only a yes is kept: the app can add these files while programs run, ntdll.dll as the last one.
+    for (const char16_t* f : {u"\\??\\C:\\Windows\\SysWOW64\\ntdll.dll", u"\\??\\C:\\Windows\\System32\\xtajit.dll"}) {
+        ResolvedPath rp;
+        if (!nt_success(resolve_nt_path(f, rp)) || !rp.exists) return false;
+    }
+    return yes = true;
 }
 bool ImageInfo::runs() const {
     if (g_wow && machine == IMAGE_FILE_MACHINE_I386) return true;
@@ -256,6 +260,7 @@ static NTSTATUS parse_headers(int fd, const u8* hdr, ssize_t n, ImageInfo& out, 
             out.il_only = false;
         else
             out.il_only = true;
+        out.managed = flags & 1;
         if (!out.il_only && out.machine != IMAGE_FILE_MACHINE_I386) return st::INVALID_IMAGE_FORMAT;
     }
     if (!out.size_of_image || out.size_of_headers > out.size_of_image) return st::INVALID_IMAGE_FORMAT;
@@ -446,7 +451,7 @@ struct Origin {
 };
 constexpr char kOriginMagic[8] = {'P', 'N', 'T', 'I', 'M', 'G', '0', '1'};
 constexpr char kOriginMagicPieces[8] = {'P', 'N', 'T', 'I', 'M', 'P', '0', '1'};  // made where atomics are replaced
-// Where they go: above what programs usually get, and the session (win32k::kSessionBase).
+// Where they go: above what programs usually get, and the session (win32k::g_session_base).
 constexpr u64 kSharedLow = 0x2000000000, kSharedHigh = 0x2F00000000;
 
 std::string g_images;  // the directory; empty: none
@@ -721,7 +726,7 @@ SectionImageInformation image_information(const ImageInfo& img) {
     i.DllCharacteristics = img.dll_characteristics;
     i.Machine = img.machine;
     i.ImageContainsCode = img.contains_code;
-    i.ImageFlags = img.il_only ? 2 : 0;  // ComPlusILOnly
+    i.ImageFlags = img.il_only || img.managed ? 2 : 0;  // ComPlusILOnly
     i.LoaderFlags = img.loader_flags;
     i.ImageFileSize = img.file_size;
     i.CheckSum = img.checksum;

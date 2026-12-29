@@ -116,11 +116,37 @@ static void device() {
     printf("length: %d, that of the drive: %d\n", ok, l.Length.QuadPart == LONGLONG(total.QuadPart));
 }
 
+// The disk below, by which programs know the computer: the same serial number in both ways to ask.
+static void disk() {
+    HANDLE h = CreateFileW(L"\\\\.\\PhysicalDrive0", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    printf("disk: %d\n", h != INVALID_HANDLE_VALUE);
+    STORAGE_PROPERTY_QUERY q{};
+    char serial[21] = {}, other[21] = {};
+    DWORD n = 0;
+    if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &q, sizeof q, buf, sizeof buf, &n, nullptr))
+        if (auto* d = reinterpret_cast<STORAGE_DEVICE_DESCRIPTOR*>(buf); d->SerialNumberOffset) lstrcpynA(serial, buf + d->SerialNumberOffset, 21);
+    GETVERSIONINPARAMS v{};
+    BOOL ok = DeviceIoControl(h, SMART_GET_VERSION, nullptr, 0, &v, sizeof v, &n, nullptr);
+    printf("version: %d, %d, disks %d, can %lx\n", ok, v.bVersion, v.bIDEDeviceMap, v.fCapabilities);
+    SENDCMDINPARAMS in{};
+    in.cBufferSize = 512;
+    in.irDriveRegs.bCommandReg = ID_CMD;
+    ok = DeviceIoControl(h, SMART_RCV_DRIVE_DATA, &in, sizeof in - 1, buf, sizeof(SENDCMDOUTPARAMS) - 1 + 512, &n, nullptr);
+    for (int i = 0; ok && i < 20; ++i) other[i] = buf[16 + 20 + (i ^ 1)];
+    for (int i = 19; i >= 0 && other[i] == ' '; --i) other[i] = 0;
+    printf("identify: %d, serial numbers: %d letters, the same: %d\n", ok, lstrlenA(serial), !strcmp(serial, other));
+    DWORD number[3] = {};
+    ok = DeviceIoControl(h, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0, number, sizeof number, &n, nullptr);
+    printf("number: %d, %lu, part %lu\n", ok, number[1], number[2]);
+    CloseHandle(h);
+}
+
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     drive = CreateFileW(L"\\\\.\\C:", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
     printf("open: %d\n", drive != INVALID_HANDLE_VALUE);
     device();
+    disk();
     list();
     changes();
 }

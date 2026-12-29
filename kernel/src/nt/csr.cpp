@@ -33,7 +33,6 @@ namespace {
 
 constexpr u64 kSharedSize = 0x10000;
 constexpr u64 kServerBase = 0x7FF000000000ull;  // where the shared section is "in the server"
-constexpr u64 kCsrProcessId = 0x1F0;  // reported as the server's process id
 
 // PORT_MESSAGE (64-bit) followed by the CSR API header.
 namespace msg {
@@ -109,7 +108,9 @@ SharedSection& shared() {
         u8* b = ss.host + base;
         ss.ustr(base + 0x00, u"C:\\Windows");
         ss.ustr(base + 0x10, u"C:\\Windows\\system32");
-        ss.ustr(base + 0x20, u"\\Sessions\\1\\BaseNamedObjects");
+        // Session zero uses the root directories. Others have a session prefix.
+        const std::u16string prefix = process().session ? u"\\Sessions\\1" : u"";
+        ss.ustr(base + 0x20, prefix + u"\\BaseNamedObjects");
         *reinterpret_cast<u16*>(b + 0x30) = 10;                                     // WindowsMajorVersion
         *reinterpret_cast<u16*>(b + 0x32) = 0;                                      // WindowsMinorVersion
         *reinterpret_cast<u16*>(b + 0x34) = static_cast<u16>(g_config.build);       // BuildNumber
@@ -124,12 +125,12 @@ SharedSection& shared() {
         reinterpret_cast<u64*>(ss.host + table)[1] = ss.guest + base;
 
         std::shared_ptr<Object> ex;
-        Namespace::get().insert(u"\\Sessions\\1\\Windows\\SharedSection", sec, ex);
+        Namespace::get().insert(prefix + u"\\Windows\\SharedSection", sec, ex);
         ss.port = std::make_shared<CsrPort>();
-        Namespace::get().insert(u"\\Sessions\\1\\Windows\\ApiPort", ss.port, ex);
+        Namespace::get().insert(prefix + u"\\Windows\\ApiPort", ss.port, ex);
         ss.dwm = std::make_shared<PortObject>(nullptr);
         ss.dwm->dwm = true;
-        Namespace::get().insert(u"\\Sessions\\1\\Windows\\DwmApiPort", ss.dwm, ex);
+        Namespace::get().insert(prefix + u"\\Windows\\DwmApiPort", ss.dwm, ex);
     });
     return ss;
 }
@@ -218,7 +219,7 @@ NTSYS(NtConnectPort) {
             *gp<u64>(info + 0x08) = ss.static_server_data;
             *gp<u64>(info + 0x10) = 0;
         }
-        if (len >= 0x30) *gp<u64>(info + 0x28) = kCsrProcessId;
+        if (len >= 0x30) *gp<u64>(info + 0x28) = ke::csrss_pid(process().session);
     }
     put_word(c.arg(0), handles().insert(o, 0x1F0001));
     return st::SUCCESS;
@@ -230,17 +231,18 @@ NTSYS(NtSecureConnectPort) {
 }
 
 // The desktop window manager's port: win32k/dwm.cpp. The message is
-// {header, u32 function, HRESULT, the request}, and comes back with the answer.
+// {header, u32 function, HRESULT, the request}, and comes back with the answer. A 32-bit program's header is a shorter one.
 u64 dwm_send(Call& c) {
     u64 send = c.arg(2), recv = c.arg(4);
     if (!send) return st::INVALID_PARAMETER;
-    u32 total = *gp<u16>(send + msg::TotalLength);
-    if (total < 0x30) return st::INVALID_PARAMETER;
-    u32 result = win32k::dwm_request(send + 0x30, total - 0x30);
+    const u32 total = *gp<u16>(send + msg::TotalLength), data = *gp<u16>(send + msg::DataLength);
+    if (data < 8 || total < data + 0x18) return st::INVALID_PARAMETER;
+    const u32 head = total - data;
+    u32 result = win32k::dwm_request(send + head + 8, data - 8);
     if (recv) {
         if (recv != send) std::memmove(gp<void>(recv), gp<void>(send), total);
         *gp<u16>(recv + msg::Type) = kLpcReply;
-        *gp<u32>(recv + 0x2C) = result;
+        *gp<u32>(recv + head + 4) = result;
     }
     return st::SUCCESS;
 }

@@ -39,7 +39,8 @@ struct ImageInfo {
     };
     std::vector<Sec> sections;
     // .NET code for any CPU: a 32-bit header, but no machine code. The loader in ntdll and the runtime do the rest.
-    bool il_only = false;
+    bool il_only = false;  // .NET code for any processor
+    bool managed = false;  // .NET code and nothing else, perhaps for 32-bit processes alone
     bool wide = true;  // PE32+
     bool x86() const { return machine == 0x14C && !il_only; }
     // A file with two views, x64 as it is on disk and ARM64 with these changes made (ARM64X).

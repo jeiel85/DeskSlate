@@ -14,7 +14,7 @@ MAIN=$ID/com.pocketnt.app.MainActivity
 
 if [ "${NO_BUILD:-0}" != 1 ]; then
     POCKETNT_APP_ID=$ID ./scripts/build_apk.sh >/dev/null || exit 1
-    adb install -r build-apk/PocketNT.apk >/dev/null || exit 1
+    adb install -r build-apk/DeskSlate.apk >/dev/null || exit 1
 fi
 if ! adb shell "run-as $ID ls files/rootfs/Windows/System32/ntdll.dll" >/dev/null 2>&1; then
     echo "Windows is not installed in $ID: open it and do that first"

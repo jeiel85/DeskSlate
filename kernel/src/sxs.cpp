@@ -6,15 +6,19 @@
 // names of the controls to versioned names owned by comctl32.dll. user32 does the rest: when a
 // versioned class is not registered yet it loads the DLL and has it register the class.
 //
-// The others are private: a directory next to the program, with a manifest that lists its DLLs. The
-// context then says where these are.
+// The others are private, a directory next to the program with a manifest that lists its DLLs, or shared: installers
+// put these into WinSxS (driver/sxs). The context then says where the DLLs are. A program may list DLLs in its
+// own manifest too, which are next to it. Office does, as it has the loader look for all others in System32 only.
 //
 // The layouts are the documented ACTIVATION_CONTEXT_* structures; offsets are from the start of the
 // data, or of the section inside a section.
+#include <dirent.h>
+
 #include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <map>
 
 #include "boot.hpp"
 #include "fs.hpp"
@@ -60,7 +64,7 @@ u32 hash_x65599(const std::u16string& s) {
     return h;
 }
 
-// The program's manifest: its resource of the type 24 and the name 1.
+// The program's manifest: its resource of the type 24 and the name 1, without the comments.
 std::string manifest_of(u64 base) {
     const u8* image = gp<u8>(base);
     auto rd = [](const u8* p) {
@@ -84,17 +88,24 @@ std::string manifest_of(u64 base) {
     if (at & 0x80000000) at = find(root + (at & 0x7FFFFFFF), 1);
     if (at & 0x80000000) at = find(root + (at & 0x7FFFFFFF), ~0u);
     if (!at || at & 0x80000000) return {};
-    return std::string(reinterpret_cast<const char*>(image + rd(root + at)), rd(root + at + 4));
+    std::string xml(reinterpret_cast<const char*>(image + rd(root + at)), rd(root + at + 4));
+    for (size_t from = 0; (from = xml.find("<!--", from)) != std::string::npos;) {
+        size_t to = xml.find("-->", from + 4);
+        xml.erase(from, to == std::string::npos ? to : to + 3 - from);
+    }
+    return xml;
 }
 
-// The values of `attribute` in every element <name ...> of a manifest.
+// The values of `attribute` in every element <name ...> of a manifest. The element may have a namespace's prefix, as
+// in manifests that mt.exe merged: <ms_compatibility:supportedOS ...> is the same to Windows.
 std::vector<std::string> attributes(const std::string& xml, const std::string& name, const std::string& attribute) {
     std::vector<std::string> out;
-    for (size_t at = 0; (at = xml.find("<" + name, at)) != std::string::npos;) {
-        size_t end = xml.find('>', at += name.size() + 1);
+    for (size_t at = 0; (at = xml.find(name, at)) != std::string::npos;) {
+        const char before = at ? xml[at - 1] : 0;
+        size_t end = xml.find('>', at += name.size());
         if (end == std::string::npos) break;
         std::string tag = xml.substr(at, end - at);
-        if (tag.empty() || !std::isspace(static_cast<u8>(tag[0]))) continue;
+        if ((before != '<' && before != ':') || tag.empty() || !std::isspace(static_cast<u8>(tag[0]))) continue;
         for (size_t p = 0; (p = tag.find(attribute, p + 1)) != std::string::npos;) {
             size_t q = tag.find_first_not_of(" \t\r\n", p + attribute.size());
             if (!std::isspace(static_cast<u8>(tag[p - 1])) || q == std::string::npos || tag[q] != '=') continue;
@@ -111,14 +122,15 @@ struct Private {
     std::u16string dll, directory;  // the latter ends with a backslash
 };
 
-// The DLLs of the private assemblies the program's manifest names.
+// The DLLs the program's manifest names, and those of the private assemblies it names.
 std::vector<Private> private_dlls(const std::u16string& program, u64 base) {
     std::vector<Private> out;
     std::u16string dir = program.substr(0, program.rfind(u'\\') + 1);
+    auto dos = [](const std::u16string& in) { return in.starts_with(u"\\??\\") ? in.substr(4) : in; };
     std::string xml = manifest_of(base);
+    for (const std::string& dll : attributes(xml, "file", "name")) out.push_back({widen(dll), dos(dir)});
     size_t dep = xml.find("<dependency");
-    if (dep == std::string::npos) return out;
-    for (const std::string& name : attributes(xml.substr(dep), "assemblyIdentity", "name")) {
+    for (const std::string& name : attributes(dep == std::string::npos ? "" : xml.substr(dep), "assemblyIdentity", "name")) {
         if (name.starts_with("Microsoft.Windows.")) continue;
         for (const std::u16string& in : {dir, dir + widen(name) + u"\\"}) {
             ResolvedPath rp;
@@ -128,14 +140,57 @@ std::vector<Private> private_dlls(const std::u16string& program, u64 base) {
             std::string text(1 << 16, 0);
             text.resize(std::fread(text.data(), 1, text.size(), f));
             std::fclose(f);
-            std::u16string dos = in.compare(0, 4, u"\\??\\") == 0 ? in.substr(4) : in;
-            for (const std::string& dll : attributes(text, "file", "name")) out.push_back({widen(dll), dos});
-            PN_INFO("[sxs] assembly %s in %s", name.c_str(), narrow(dos).c_str());
+            for (const std::string& dll : attributes(text, "file", "name")) out.push_back({widen(dll), dos(in)});
+            PN_INFO("[sxs] assembly %s in %s", name.c_str(), narrow(dos(in)).c_str());
             break;
         }
     }
-    std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return hash_x65599(a.dll) < hash_x65599(b.dll); });
     return out;
+}
+
+// The DLLs of the shared assemblies, for the program's processor. It gets all of them, asked for or not: DLLs
+// it loads later have manifests of their own, and share this context. Of several versions the newest serves, which is
+// what the policies installed with them say.
+void add_shared_dlls(std::vector<Private>& out, u64 base) {
+    ResolvedPath rp;
+    const std::u16string store = u"C:\\Windows\\WinSxS\\";
+    if (!nt_success(resolve_nt_path(u"\\??\\" + store + u"Manifests", rp))) return;
+    DIR* dir = opendir(rp.host.c_str());
+    if (!dir) return;
+    u32 nt;
+    std::memcpy(&nt, gp<u8>(base) + 0x3C, 4);
+    const u16 machine = *gp<u16>(base + nt + 4);
+    const std::string processor = machine == 0x14C ? "x86_" : machine == 0x8664 ? "amd64_" : "arm64_";
+    struct Shared {
+        std::array<u32, 4> version;
+        std::u16string directory;
+    };
+    std::map<std::u16string, Shared> newest;  // by DLL
+    while (dirent* e = readdir(dir)) {
+        std::string name = e->d_name;
+        if (!name.starts_with(processor) || !name.ends_with(".manifest") || name.starts_with(processor + "microsoft.windows.")) continue;
+        FILE* f = std::fopen((rp.host + "/" + name).c_str(), "re");
+        if (!f) continue;
+        std::string text(1 << 16, 0);
+        text.resize(std::fread(text.data(), 1, text.size(), f));
+        std::fclose(f);
+        name.resize(name.size() - 9);
+        // processor_name_token_version_language
+        const size_t language = name.rfind('_'), version = language ? name.rfind('_', language - 1) : std::string::npos;
+        std::array<u32, 4> v{};
+        if (version == std::string::npos || std::sscanf(name.c_str() + version + 1, "%u.%u.%u.%u", &v[0], &v[1], &v[2], &v[3]) != 4) continue;
+        for (const std::string& dll : attributes(text, "file", "name")) {
+            std::u16string key = widen(dll);
+            for (char16_t& c : key)
+                if (c >= u'A' && c <= u'Z') c += 32;
+            auto [it, first] = newest.try_emplace(key);
+            if (first || it->second.version < v) it->second = {v, store + widen(name) + u"\\"};
+        }
+    }
+    closedir(dir);
+    for (auto& [dll, where] : newest)
+        if (std::none_of(out.begin(), out.end(), [&](const Private& p) { return hash_x65599(p.dll) == hash_x65599(dll); })) out.push_back({dll, where.directory});
+    PN_TRACE("    %zu DLLs in shared assemblies", newest.size());
 }
 
 // What the program's manifest says of DPI, by namespace and name. For a program that says nothing see
@@ -196,6 +251,8 @@ Known known_systems(u64 base) {
 std::vector<u8> default_activation_context(const std::u16string& program, u64 base) {
     Blob o;
     std::vector<Private> dlls = private_dlls(program, base);
+    add_shared_dlls(dlls, base);
+    std::sort(dlls.begin(), dlls.end(), [](auto& a, auto& b) { return hash_x65599(a.dll) < hash_x65599(b.dll); });
     u32 head = o.reserve(0x20), toc = o.reserve(0x10), entries = o.reserve(5 * 0x10);
     // The assembly roster: entry 0 is unused, 1 is the program, 2 the common controls.
     u32 roster = o.reserve(0x14), assemblies = o.reserve(3 * 0x18);

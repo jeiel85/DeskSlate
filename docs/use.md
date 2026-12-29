@@ -20,6 +20,9 @@ Three and four fingers work while the picture is not zoomed, and only where Andr
 make a screenshot with three. Their settings can turn that off.
 
 The **keyboard** appears when you tap where text goes, in Edge too, with a row for Esc, Tab, Ctrl, Alt and other keys above it.
+Android's Back closes it. Under *More* are two other ways to open it: *Keyboard button on the screen*, a button that can be drawn to where you like it, and
+*Android's Back opens the keyboard*. With the latter, Android's Home leaves PocketNT. If Back is a swipe on your phone, Android takes the first one to show its
+bars, and the second opens the keyboard. With a keyboard connected, Back leaves PocketNT as before.
 
 ![File Explorer on a Pixel 10 Pro](../site/static/images/explorer.jpg)
 
@@ -35,12 +38,13 @@ The **keyboard** appears when you tap where text goes, in Edge too, with a row f
 | two fingers move | the wheel, or a zoom of the view |
 | two fingers apart or together | zoom |
 | tap with two fingers | the right button |
+| tap twice away from a pointer that rests | opens what is under the finger |
 | three fingers move | panning the view, when zoomed in |
 
 A small dock holds the left and right buttons and the wheel. The round button with the arrow folds it to one small button;
 a tap on that brings it back. Drag either of them to move the dock. *Mouse buttons* in the menu, there
 while the mouse is on, hides the dock altogether and shows it again. Hold a button and slide to drag, drag the wheel to
-scroll or hold it to scroll further, and tap the wheel for the middle button. It hides while the keyboard is up. An
+scroll, down to go on in the page, or hold it to scroll further, and tap the wheel for the middle button. It hides while the keyboard is up. An
 outside mouse or pen hides the drawn pointer and points for itself. *Mouse* again goes back to touching the desktop
 directly; the choice is remembered. While the mouse is on, the three- and four-finger gestures above do not apply.
 
@@ -59,14 +63,22 @@ finger can still tap outside of it.
 
 - *Turn the desktop with the phone*, for an upright desktop;
 - *Shape of the desktop*: as the screen, or 16:9, 16:10 or 4:3 as on a PC, with black bars beside it;
-- *Theme*, for the app, Start and the taskbar: as Android is, light or dark. Programs have their own setting;
+- the resolution Windows draws in: a lower one makes slow phones and games faster, and is stretched to the screen;
+- *Theme*, for the app, Start, the taskbar and the programs that ask Windows for it: as Android is, light or dark;
+- *Zoom with two fingers*: without it they only scroll;
 - *Keep clear of the camera and the gesture bar*, where they cover a part of the desktop;
-- a line that says which GPU draws Windows. Task Manager does not list it.
+- a line that says which GPU draws Windows.
+
+A window that is larger than the screen when it opens is made to fit, if its size can be changed at all.
 
 ## The menu
 
-The button with three lines in the taskbar opens it. While the taskbar is covered, by a program with the whole screen, say, a pale handle at the left edge does: the keyboard, keeping the screen on, the display, the mouse, a window of
-its own, a shortcut, the phone's storage, installing Windows again, the log, the app's language, and help and feedback.
+The button with three lines in the taskbar opens it. While the taskbar is covered, by a program with the whole screen, say, a pale handle at the left edge does. What is needed most is on six
+tiles: programs to install, the keyboard, the mouse, the display, keeping the screen on, and help. The rest is below them and under *More*.
+
+- **Keyboard button on the screen** adds a button that opens the keyboard, and then the keyboard comes only with it.
+- **Free up space** removes Windows' temporary files, what browsers keep of web pages, and what is left of programs that are gone. It says how
+  much that is before it does so. Your files, programs and logins stay. Windows starts again for it.
 
 - **Keep the screen on** does so while PocketNT is in front. While a program plays a video the screen stays on by itself.
 - **Display** sets how large Windows draws, from 100 to 350 %, once Windows has started again. *Turn the desktop with the phone* gives an upright desktop
@@ -74,7 +86,8 @@ its own, a shortcut, the phone's storage, installing Windows again, the log, the
 - **Window of its own** turns a program's window into an Android window, with its own card among the recent apps.
 - **Add to Home screen** makes an icon that starts the program that way.
 - **App language** is for PocketNT's own menus and messages, from Android 13 on. Windows keeps the language it was installed in.
-- **Phone storage** asks Android for access and gives Windows the phone's files as drive D:. Without it, files can be opened in
+- **Phone storage** asks Android for access and gives Windows the phone's files as drive D:. An SD card or USB drive that is in the device when Windows
+  starts is drive F:, a second one G:. Without it, files can be opened in
   PocketNT from other apps, and handed to them with *Open in Android* and *Share with Android* in Explorer's menu.
 - **Disc images** (`.iso`): open one in Explorer, and its files are in drive E:. It stays there until you choose *Eject* in the drive's menu or open
   another one. Leave the `.iso` where it is meanwhile. Protected video DVDs do not play.
@@ -91,15 +104,20 @@ Download programs with Edge, or on the phone, and open them as on a PC. Take the
 
 ## Start, without the desktop
 
-A second icon among Android's apps, *Start*, lists the programs of Windows as the desktop's Start does, with those pinned there first. A tap opens one in an Android window of its own,
+Hold PocketNT's icon and tap *Start*. It lists the programs of Windows as the desktop's Start does, with those pinned there first. A tap opens one in an Android window of its own,
 or goes back to the window it has; Windows starts for it if it does not run, and the desktop is not shown. A long press puts the
-program on the home screen. The list comes from Start: it is there after the desktop has started once.
+program on the home screen. *Start on the Home screen*, in the menu below *More*, gives it an icon of its own; until 0.2.7 it had one from the beginning.
+The list comes from Start: it is there after the desktop has started once.
 
 ## Files
 
 A double tap opens a file in the best program that is installed: videos and music in VLC, pages and PDFs in Chrome, text in Notepad++ or
 Notepad, pictures in PocketNT's own viewer. What nothing here opens goes to Android's apps. **Open with** in the menu of a file lists the
 programs, and *Always use it* keeps the choice for the type. An installer that registers its own program for a type is respected.
+
+Android's file manager shows Windows' files, too, also while Windows does not run: **PocketNT** is in its menu twice, once with the user's own
+folders (`C:\Users\user`) and once with the whole drive C:. Copy, move, rename and delete there as anywhere else; other apps can open and
+save files there as well. What is in `C:\Windows` can only be read.
 
 ## Start and the taskbar
 
@@ -116,10 +134,48 @@ R, D, M, S, N, Tab and the arrows. Android may keep the Windows key for itself.
 
 ![The window switcher](../site/static/images/switcher.jpg)
 
+## When Android ends Windows
+
+Every Windows program is a process, and Android allows some 32 of them for all apps together, besides the apps' own. Browsers alone take ten
+or more. When there are too many, or when memory runs short, Android ends Windows without a warning. PocketNT says so afterwards; *What to do*
+there, and *Help and feedback* → *When Android ends Windows*, open the right pages of Android's settings:
+
+1. **Android 14 and later**: *Disable child process restrictions* in the developer options takes the limit away. Those options are hidden until you tap the
+   build number seven times. It is in *About phone*, on some phones in *Software information* or *Version* there.
+2. **Battery**: let PocketNT run in the background without restrictions. On Samsung's phones, also keep it out of the sleeping apps. Other makers call it
+   *Autostart* or *Background activity*.
+3. **Memory**: close other apps, and open fewer programs and tabs at once.
+
+On Android 12L and 13 the first one needs a computer with `adb`, once:
+
+```
+adb shell settings put global settings_enable_monitor_phantom_procs false
+```
+
+Android 12 has only the limit itself, and may set it back later:
+
+```
+adb shell device_config put activity_manager max_phantom_processes 2147483647
+```
+
+## When Google Play Protect warns
+
+Play Protect may say that it does not know the app, or even that it is harmful. PocketNT is not in Google Play, and what it does is unusual: it runs
+programs that were not made for Android. Its source is public, and every release is built from it.
+
+- Download PocketNT only from its [releases on GitHub](https://github.com/everettjf/PocketNT/releases). Copies from elsewhere may be changed.
+- Each release there names the SHA-256 of its APK. Android itself takes an update only if it is signed with the same key as the one you have.
+- Leave Play Protect turned on: it protects you from other apps. Where it lets you, *More details* → *Install anyway* is for this app alone.
+- If it blocks PocketNT, please [tell us](https://github.com/everettjf/PocketNT/issues) with a screenshot. We have such blocks looked at by Google.
+
+What the app asks Android for: the network, notifications while Windows runs, the microphone when a program records, and all files only if you choose *Phone storage*.
+Since 0.2.7 it cannot install other apps, not even its own updates.
+
 ## New versions
 
 Once a day the app asks GitHub whether there is a new PocketNT. GitHub sees that request like a visit to its website; nothing about you or
 the phone is added to it. *Help and feedback* → *Check for a new version* turns it off.
+*Update* opens the new version's download in your browser. Open the file when it is there, and Android installs it over the old one. Windows, your programs and files stay.
 
 ## Security
 

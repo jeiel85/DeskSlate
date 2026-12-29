@@ -164,6 +164,7 @@ static NTSTATUS start_child(const BootSpec& spec, std::vector<int> fds, const st
     proc->remote = true;
     proc->host_pid = pid;
     proc->pid = static_cast<u64>(pid) * 8;
+    proc->session = token_session(spec.token);
     proc->peb = ready.peb;
     proc->params = ready.params;
     proc->main_tid = ready.tid;
@@ -378,7 +379,13 @@ NTSYS(NtCreateUserProcess) {
         if (!(std_info & 16)) spec.std_err = *gp<u64>(mine + kStdErr);
     }
     spec.console = *gp<u64>(pp + kConsoleHandle);
+    spec.console_flags = *gp<u32>(pp + 0x18);
     spec.console_windows = g_config.console_windows;
+    if (!spec.console_windows) {  // the host of a pseudoconsole, or a program in one
+        auto hosted = [](const std::shared_ptr<Object>& o) { return o && o->type == ObjType::File && static_cast<File&>(*o).dev == Device::ConDrv; };
+        spec.console_windows = hosted(handles().get(spec.console));
+        for (u64 h : list) spec.console_windows |= hosted(handles().get(h));
+    }
     if (console_enabled()) {
         ConsoleState cs = console_state();
         spec.cursor_x = cs.cx;

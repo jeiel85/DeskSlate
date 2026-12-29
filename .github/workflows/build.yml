@@ -77,7 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PocketNT-debug
-          path: build-apk/PocketNT.apk
+          path: build-apk/DeskSlate.apk
       - uses: actions/upload-artifact@v4
         with:
           name: kernel
@@ -138,7 +138,7 @@ jobs:
           edition=$(pnt/pntsetup list windows.esd | awk -F'\t' '$2 == "Professional" && $5 == "12" && $7 == "Client" { print $1; exit }')
           pnt/pntsetup install windows.esd "$edition" pnt/rootfs | tail -1
           rm windows.esd
-          cp build/guest/pntshell.exe build/guest/pntd3d.dll build/guest/pntaudio.dll pnt/rootfs/Windows/System32/
+          cp build/guest/pntshell.exe build/guest/pntd3d.dll build/guest/pntaudio.dll build/guest/pntsxs.dll pnt/rootfs/Windows/System32/
           df -h .
       - name: It starts
         run: cd pnt && timeout 120 ./pocketnt --root rootfs cmd.exe /c ver

@@ -1,5 +1,6 @@
 // The performance counter: it runs as fast as it says, never goes back, on any thread, and the precise times that
-// Windows works out from it agree with the others. With an argument: how long asking takes, too.
+// Windows works out from it agree with the others. A sleep without end does not end by itself. With an argument: how
+// long asking takes, too.
 #define _WIN32_WINNT 0x0A00
 #include <windows.h>
 #include <realtimeapiset.h>
@@ -27,6 +28,15 @@ static DWORD WINAPI watch(void*) {
     return 0;
 }
 
+static volatile LONG g_woke;
+static DWORD WINAPI sleeper(void*) {
+    SleepEx(INFINITE, TRUE);  // .NET's thread for timers does this in a loop
+    InterlockedIncrement(&g_woke);
+    return 0;
+}
+
+static void CALLBACK called(ULONG_PTR) {}
+
 int main(int argc, char**) {
     LARGE_INTEGER f;
     QueryPerformanceFrequency(&f);
@@ -49,6 +59,11 @@ int main(int argc, char**) {
     for (auto& x : h) x = CreateThread(nullptr, 0, watch, nullptr, 0, nullptr);
     WaitForMultipleObjects(4, h, TRUE, INFINITE);
     printf("went back %ld times\n", g_back);
+    HANDLE z = CreateThread(nullptr, 0, sleeper, nullptr, 0, nullptr);
+    Sleep(300);
+    printf("a sleep without end %s", g_woke ? "ended" : "lasts");
+    QueueUserAPC(called, z, 0);
+    printf(", and %s\n", WaitForSingleObject(z, 5000) == WAIT_OBJECT_0 ? "is woken by a call" : "cannot be woken");
     if (argc > 1) {
         c0 = counter();
         for (int k = 0; k < 100000; ++k) counter();

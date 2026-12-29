@@ -150,13 +150,14 @@ void unref(Job* job);
 // Processes. By their Windows process id; null if there is none (any more).
 std::shared_ptr<Process> open_process(u64 pid, bool ended = false);  // ended: also one that is only held
 // System processes whose work the kernel does. They only have a name and an id.
+constexpr u32 csrss_pid(u32 session) { return session ? 0x38 : 0x28; }
 struct StandIn {
     u64 pid, parent;
     u32 session;
     const char16_t* name;
 };
-inline constexpr StandIn stand_ins[] = {{4, 0, 0, u"System"},      {0x20, 4, 0, u"smss.exe"},   {0x28, 0x20, 0, u"csrss.exe"},
-                                        {0x30, 0x20, 0, u"wininit.exe"}, {0x38, 0x20, 1, u"csrss.exe"}, {0x40, 0x20, 1, u"winlogon.exe"}};
+inline constexpr StandIn stand_ins[] = {{4, 0, 0, u"System"},      {0x20, 4, 0, u"smss.exe"},   {csrss_pid(0), 0x20, 0, u"csrss.exe"},
+                                        {0x30, 0x20, 0, u"wininit.exe"}, {csrss_pid(1), 0x20, 1, u"csrss.exe"}, {0x40, 0x20, 1, u"winlogon.exe"}};
 // Makes a child's object the proxy of its process.
 void adopt_process(u64 pid, const std::shared_ptr<Process>& p);
 std::vector<Cell*> processes();  // Guard held

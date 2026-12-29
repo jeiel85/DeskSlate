@@ -74,7 +74,7 @@ struct Host {
     u16 emitted_attr = 7;
     u32 cursor_size = 25;
     bool cursor_visible = true;
-    std::u16string title = u"PocketNT", original_title = u"PocketNT";
+    std::u16string title = u"DeskSlate", original_title = u"DeskSlate";
     std::deque<InputRecord> input;
     std::u16string pending_line;   // cooked input not yet handed out
     std::string pending_bytes;     // raw terminal bytes not yet parsed
@@ -821,6 +821,7 @@ NTSTATUS dispatch(File& target, Msg& m) {
 }  // namespace
 
 bool console_enabled() { return g_enabled; }
+void console_off() { g_enabled = false; }
 bool console_forced() { return g_forced; }
 
 static void start(const ConsoleState* inherited);

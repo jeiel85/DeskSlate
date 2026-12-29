@@ -58,6 +58,7 @@ struct Thread : Object {
     u64 start = 0, param = 0;
     u32 exit_status = st::PENDING;
     bool exited = false;
+    std::atomic<bool> hidden{false};  // ThreadHideFromDebugger: once set, it stays
     bool alerted = false;        // NtAlertThread
     u32 execution_state = 0;     // SetThreadExecutionState's flags that last
     bool id_alert = false;       // NtAlertThreadByThreadId
@@ -88,6 +89,9 @@ struct Thread : Object {
     std::vector<Callout*> callouts;
     std::vector<void*> callout_stacks;
     void* win32 = nullptr;  // win32k's per-thread state
+    // For Windows' translator: this thread may write to translated code, and what the kernel wrote to for it (trap.cpp).
+    bool writes_code = false;
+    std::vector<u64> wrote_code;
     std::shared_ptr<Object> token;  // set while it impersonates
     std::shared_ptr<Process> remote;  // the initial thread of a child process
     bool remote_started = false;
@@ -96,6 +100,8 @@ struct Thread : Object {
 };
 
 Process& process();
+// Before the kernel writes into the program's memory in a way that must not fault.
+void about_to_write(u64 addr, u64 len);
 std::shared_ptr<Process> process_ref();
 extern thread_local Thread* t_self;
 

@@ -37,6 +37,7 @@ struct RegNode {
     u64 last_write = 0;
     bool is_volatile = false;
     bool deleted = false;
+    std::vector<std::pair<u64, u64>> later;  // from, to: records of the journal that reg_load applies
     std::u16string link;  // symbolic link target (a full registry path), if this key is a link
 };
 

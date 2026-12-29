@@ -9,13 +9,16 @@
 #include "../timezone.hpp"
 #include "../boot.hpp"
 #include "../fs.hpp"
+#include "../hardware.hpp"
 #include "../hostinfo.hpp"
 #include "../ke.hpp"
 #include "../log.hpp"
 #include "../registry.hpp"
+#include "../smbios.hpp"
 #include "../syscall.hpp"
 #include "../vm.hpp"
 #include "../win32k/host.hpp"
+#include "token.hpp"
 
 namespace pn {
 
@@ -40,7 +43,7 @@ static SystemBasicInformation basic_info() {
     SystemBasicInformation b{};
     b.TimerResolution = 156250;
     b.PageSize = 4096;
-    u64 pages = static_cast<u64>(sysconf(_SC_PHYS_PAGES)) * (sysconf(_SC_PAGESIZE) / 4096);
+    u64 pages = host_memory().total / 4096;
     b.NumberOfPhysicalPages = static_cast<u32>(pages);
     b.LowestPhysicalPageNumber = 1;
     b.HighestPhysicalPageNumber = static_cast<u32>(pages);
@@ -84,7 +87,7 @@ static NTSTATUS process_list(u64 buf, u32 len, u32* ret, ProcessList kind) {
         ke::Guard g;
         for (ke::Cell* c : ke::processes()) {
             std::u16string path(c->nt_path.begin(), c->nt_path.end());
-            all.push_back({path.substr(path.rfind(u'\\') + 1), c->pid, c->parent, {}, 1});
+            all.push_back({path.substr(path.rfind(u'\\') + 1), c->pid, c->parent, {}, token_session(c->token)});
             host.push_back(c->host_pid);
         }
     }
@@ -177,32 +180,34 @@ static NTSTATUS process_list(u64 buf, u32 len, u32* ret, ProcessList kind) {
 
 static u64 cpu_mask(u32 n) { return n >= 64 ? ~0ull : (1ull << n) - 1; }
 
-// The processors' caches. Programs ask for the length of a line, and Java does not start without it. The processor itself says
-// that. Android keeps the sizes from apps: they are what most phones have.
+// The processors' caches. Programs ask for the length of a line, and Java does not start without it.
 struct Cache {
     u64 cpus;
     u8 level, ways;
+    u16 line;
     u32 size, type;  // PROCESSOR_CACHE_TYPE: 0 for all, 1 code, 2 data
 };
 
 static std::vector<Cache> caches(u32 n) {
     std::vector<Cache> all;
-    for (u32 i = 0; i < n; ++i) {
-        all.push_back({1ull << i, 1, 4, 64 << 10, 2});
-        all.push_back({1ull << i, 1, 4, 64 << 10, 1});
-        all.push_back({1ull << i, 2, 8, 512 << 10, 0});
-    }
-    all.push_back({cpu_mask(n), 3, 16, 4 << 20, 0});
+    const u64 mask = cpu_mask(n);
+    for (const HostCpuCache& c : host_cpu().caches)
+        if ((c.mask & mask) && c.size)
+            all.push_back({c.mask & mask, c.level, c.ways, c.line, c.size, c.type});
     return all;
 }
 
 // CACHE_DESCRIPTOR, with which CACHE_RELATIONSHIP begins too: {Level, Associativity, LineSize:16, Size, Type}
 static void put_cache(u64 at, const Cache& cache) {
-    u64 ctr;
-    __asm__("mrs %0, ctr_el0" : "=r"(ctr));
+    u16 line = cache.line;
+    if (!line) {
+        u64 ctr;
+        __asm__("mrs %0, ctr_el0" : "=r"(ctr));
+        line = static_cast<u16>(4u << (cache.type == 1 ? ctr & 15 : ctr >> 16 & 15));
+    }
     *gp<u8>(at) = cache.level;
     *gp<u8>(at + 1) = cache.ways;
-    *gp<u16>(at + 2) = static_cast<u16>(4u << (cache.type == 1 ? ctr & 15 : ctr >> 16 & 15));
+    *gp<u16>(at + 2) = line;
     *gp<u32>(at + 4) = cache.size;
     *gp<u32>(at + 8) = cache.type;
 }
@@ -298,11 +303,53 @@ static NTSTATUS system_info(u32 cls, u64 buf, u32 len, u32* ret) {
             u32 v[2] = {8, 0};
             return put_fixed(buf, len, ret, v);
         }
+        case 0x4C: {  // SystemFirmwareTableInformation: raw SMBIOS ('RSMB') for GetSystemFirmwareTable
+            constexpr u32 kRsmb = 0x52534D42, kAcpi = 0x41435049, kFirm = 0x4649524D;
+            if (len < 0x10) {
+                if (ret) *ret = 0x10;
+                return st::INFO_LENGTH_MISMATCH;
+            }
+            const u64 p = buf;
+            const u32 sig = *gp<u32>(p), action = *gp<u32>(p + 4);
+            if (sig == kRsmb) {
+                if (action == 0) {  // enumerate: one table, id 0
+                    const u32 need = 0x10 + 4;
+                    *gp<u32>(p + 0xC) = 4;  // the caller reads this even when the buffer is too small
+                    if (ret) *ret = need;
+                    if (len < need) return st::BUFFER_TOO_SMALL;
+                    *gp<u32>(p + 0x10) = 0;
+                    return st::SUCCESS;
+                }
+                if (action == 1) {  // get raw SMBIOS table
+                    const std::vector<u8> table = smbios_table();
+                    const u32 table_len = static_cast<u32>(table.size());
+                    const u32 need = 0x10 + table_len;
+                    *gp<u32>(p + 0xC) = table_len;  // kernelbase returns this on BUFFER_TOO_SMALL too
+                    if (ret) *ret = need;
+                    if (len < need) return st::BUFFER_TOO_SMALL;
+                    std::memcpy(gp<void>(p + 0x10), table.data(), table.size());
+                    return st::SUCCESS;
+                }
+            } else if (sig == kAcpi) {
+                if (action == 0) {  // no ACPI tables are made up
+                    *gp<u32>(p + 0xC) = 0;
+                    if (ret) *ret = 0x10;
+                    if (len < 0x10) return st::BUFFER_TOO_SMALL;
+                    return st::SUCCESS;
+                }
+                return st::OBJECT_NAME_NOT_FOUND;
+            } else if (sig == kFirm) {
+                return st::OBJECT_NAME_NOT_FOUND;
+            }
+            return st::NOT_SUPPORTED;
+        }
         case 0x69: {  // SystemProcessorBrandString
-            const char brand[] = "ARMv9 Processor (PocketNT)";
-            if (ret) *ret = sizeof(brand);
-            if (len < sizeof(brand)) return st::INFO_LENGTH_MISMATCH;
-            std::memcpy(gp<void>(buf), brand, sizeof(brand));
+            std::string brand = host_cpu().name;
+            if (brand.size() > 63) brand.resize(63);
+            const u32 bytes = static_cast<u32>(brand.size() + 1);
+            if (ret) *ret = bytes;
+            if (len < bytes) return st::INFO_LENGTH_MISMATCH;
+            std::memcpy(gp<void>(buf), brand.c_str(), bytes);
             return st::SUCCESS;
         }
         case 0x1c:    // SystemTimeAdjustmentInformation {adjustment, increment, disabled}: 15.625 ms, none
@@ -313,6 +360,13 @@ static NTSTATUS system_info(u32 cls, u64 buf, u32 len, u32* ret) {
             return st::SUCCESS;
         case 0x24: {  // SystemExceptionInformation
             u32 v[4] = {};
+            return put_fixed(buf, len, ret, v);
+        }
+        case 0x25: {  // SystemRegistryQuotaInformation: installers ask whether the registry can grow
+            struct {
+                u32 allowed, used;  // bytes
+                u64 pool;
+            } v{0xFFF00000, 128u << 20, 0};
             return put_fixed(buf, len, ret, v);
         }
         case 0x2C:  // SystemCurrentTimeZoneInformation
@@ -335,11 +389,12 @@ static NTSTATUS system_info(u32 cls, u64 buf, u32 len, u32* ret) {
         }
         case 0x37:    // SystemNumaProcessorMap
         case 0x3C: {  // SystemNumaAvailableMemory
-            constexpr u32 n = 0x408;
+            const u32 n = len < 8 ? 0x408 : std::min<u32>(len, 0x408);  // GetNumaHighestNodeNumber has room only for the number
             if (ret) *ret = n;
             if (len < n) return st::INFO_LENGTH_MISMATCH;
             std::memset(gp<void>(buf), 0, n);
             *gp<u32>(buf) = 0;  // HighestNodeNumber: one node
+            if (n < 16) return st::SUCCESS;
             if (cls == 0x37) {
                 *gp<u64>(buf + 8) = (1ull << g_config.cpus) - 1;  // GROUP_AFFINITY {Mask, Group 0}
             } else {
@@ -371,18 +426,26 @@ static NTSTATUS system_info(u32 cls, u64 buf, u32 len, u32* ret) {
             std::memset(gp<void>(buf), 0, 0x20);
             if (ret) *ret = 0x20;
             return st::SUCCESS;
-        case 0x49: {  // SystemLogicalProcessorInformation {mask, relation, ...}: a core per CPU, one package, one NUMA node, caches
+        case 0x49: {  // SystemLogicalProcessorInformation {mask, relation, ...}: the phone's cores, one package, one NUMA node, caches
             const u32 n = g_config.cpus;
+            const auto& cores = host_cpu().cores;
+            const u32 core_count = cores.empty() ? n : static_cast<u32>(cores.size());
             const auto cs = caches(n);
-            const u32 count = n + 2 + static_cast<u32>(cs.size()), need = count * 0x20;
+            const u32 count = core_count + 2 + static_cast<u32>(cs.size()), need = count * 0x20;
             if (ret) *ret = need;
             if (len < need) return st::INFO_LENGTH_MISMATCH;
             std::memset(gp<void>(buf), 0, need);
             for (u32 i = 0; i < count; ++i) {
                 const u64 at = buf + i * 0x20;
-                *gp<u64>(at) = i < n ? 1ull << i : i < n + 2 ? cpu_mask(n) : cs[i - n - 2].cpus;
-                *gp<u32>(at + 8) = i < n ? 0 : i == n ? 3 : i == n + 1 ? 1 : 2;
-                if (i >= n + 2) put_cache(at + 0x10, cs[i - n - 2]);
+                if (i < core_count) {
+                    const HostCpuCore& core = cores.empty() ? HostCpuCore{1ull << i, 0, i} : cores[i];
+                    *gp<u64>(at) = core.mask;
+                    *gp<u8>(at + 0x10) = __builtin_popcountll(core.mask) > 1 ? 1 : 0;  // LTP_PC_SMT
+                } else {
+                    *gp<u64>(at) = i < core_count + 2 ? cpu_mask(n) : cs[i - core_count - 2].cpus;
+                    *gp<u32>(at + 8) = i == core_count ? 3 : i == core_count + 1 ? 1 : 2;  // package, NUMA node, cache
+                    if (i >= core_count + 2) put_cache(at + 0x10, cs[i - core_count - 2]);
+                }
             }
             return st::SUCCESS;
         }
@@ -423,19 +486,19 @@ NTSYS(NtQuerySystemInformationEx) {
         return st::SUCCESS;
     }
     if (cls == 0xAF) {  // SystemCpuSetInformation: SYSTEM_CPU_SET_INFORMATION, one for each processor; their numbers begin at 256.
-                        // The last cache and the NUMA node are the same for all
         const u32 n = g_config.cpus, need = 32 * n;
         if (ret) *ret = need;
         if (len < need) return st::BUFFER_TOO_SMALL;
         std::memset(gp<void>(buf), 0, need);
-        const auto classes = cpu_classes(n);
         for (u32 i = 0; i < n; ++i) {
             const u64 at = buf + 32 * i;
             *gp<u32>(at) = 32;
             *gp<u32>(at + 8) = 0x100 + i;
-            *gp<u8>(at + 14) = static_cast<u8>(i);  // LogicalProcessorIndex, CoreIndex, LastLevelCacheIndex, NumaNodeIndex, EfficiencyClass
-            *gp<u8>(at + 15) = static_cast<u8>(i);
-            *gp<u8>(at + 18) = classes[i];
+            *gp<u8>(at + 14) = static_cast<u8>(i);  // LogicalProcessorIndex
+            *gp<u8>(at + 15) = static_cast<u8>(cpu_core_index(i));  // CoreIndex, shared by SMT siblings
+            *gp<u8>(at + 16) = static_cast<u8>(cpu_last_level_cache_index(i));
+            *gp<u8>(at + 17) = 0;  // NumaNodeIndex
+            *gp<u8>(at + 18) = cpu_efficiency_class(i);
         }
         return st::SUCCESS;
     }
@@ -447,12 +510,14 @@ NTSYS(NtQuerySystemInformationEx) {
         PN_TRACE("    logical processor relation %u, buffer %u", rel, len);
         u32 n = g_config.cpus;
         u64 all_cpus = cpu_mask(n);
+        const auto& core_list = host_cpu().cores;
+        const u32 core_count = core_list.empty() ? n : static_cast<u32>(core_list.size());
         constexpr u32 kCore = 0x30, kNode = 0x30, kGroup = 0x50, kCache = 0x38;
         bool all = rel == 0xFFFF;
         bool cores = all || rel == 0, package = all || rel == 3, node = all || rel == 1 || rel == 6,
              group = all || rel == 4;
         const auto cs = all || rel == 2 ? caches(n) : std::vector<Cache>();
-        u32 need = (cores ? kCore * n : 0) + (package ? kCore : 0) + (node ? kNode : 0) + (group ? kGroup : 0) +
+        u32 need = (cores ? kCore * core_count : 0) + (package ? kCore : 0) + (node ? kNode : 0) + (group ? kGroup : 0) +
                    kCache * static_cast<u32>(cs.size());
         if (ret) *ret = need;
         if (len < need) return st::INFO_LENGTH_MISMATCH;
@@ -467,10 +532,11 @@ NTSYS(NtQuerySystemInformationEx) {
             at += kCore;
         };
         if (cores) {
-            const auto classes = cpu_classes(n);
-            for (u32 i = 0; i < n; ++i) {
-                *gp<u8>(at + 9) = classes[i];  // PROCESSOR_RELATIONSHIP.EfficiencyClass
-                processor(0, 1ull << i);
+            for (u32 i = 0; i < core_count; ++i) {
+                const HostCpuCore& core = core_list.empty() ? HostCpuCore{1ull << i, 0, i} : core_list[i];
+                *gp<u8>(at + 8) = __builtin_popcountll(core.mask) > 1 ? 1 : 0;  // Flags: LTP_PC_SMT
+                *gp<u8>(at + 9) = core.efficiency;  // PROCESSOR_RELATIONSHIP.EfficiencyClass
+                processor(0, core.mask);
             }
         }
         if (package) processor(3, all_cpus);
@@ -624,21 +690,26 @@ void ensure_namespace() {
     static bool done = false;
     if (done) return;
     done = true;
-    for (const char16_t* d : {u"\\", u"\\BaseNamedObjects", u"\\Sessions", u"\\Sessions\\1",
+    for (const char16_t* d : {u"\\", u"\\BaseNamedObjects", u"\\Sessions", u"\\Sessions\\0", u"\\Sessions\\1",
                               u"\\Sessions\\1\\BaseNamedObjects", u"\\Sessions\\1\\Windows", u"\\Device",
                               u"\\GLOBAL??", u"\\??", u"\\RPC Control", u"\\Windows", u"\\KernelObjects", u"\\Callback",
                               u"\\Sessions\\BNOLINKS", u"\\KnownDlls", u"\\KnownDlls32",
                               u"\\Security", u"\\DriverStore", u"\\DriverStore\\Nodes"})
         directory(d);
     std::shared_ptr<Object> ex;
-    Namespace::get().insert(u"\\Sessions\\1\\BaseNamedObjects\\Global",
-                            std::make_shared<SymbolicLink>(u"\\BaseNamedObjects"), ex);
-    Namespace::get().insert(u"\\Sessions\\1\\BaseNamedObjects\\Local",
-                            std::make_shared<SymbolicLink>(u"\\Sessions\\1\\BaseNamedObjects"), ex);
-    Namespace::get().insert(u"\\Sessions\\1\\BaseNamedObjects\\Session",
-                            std::make_shared<SymbolicLink>(u"\\Sessions\\1\\BaseNamedObjects"), ex);
-    Namespace::get().insert(u"\\BaseNamedObjects\\Global", std::make_shared<SymbolicLink>(u"\\BaseNamedObjects"), ex);
-    Namespace::get().insert(u"\\BaseNamedObjects\\Local", std::make_shared<SymbolicLink>(u"\\BaseNamedObjects"), ex);
+    // Session zero's default directory is also the global directory.
+    const std::u16string global = u"\\BaseNamedObjects", user = u"\\Sessions\\1\\BaseNamedObjects";
+    auto link = [&](const std::u16string& from, const std::u16string& to) {
+        Namespace::get().insert(from, std::make_shared<SymbolicLink>(to), ex);
+    };
+    link(u"\\Sessions\\0\\BaseNamedObjects", global);
+    link(u"\\Sessions\\BNOLINKS\\0", global);
+    link(u"\\Sessions\\BNOLINKS\\1", user);
+    for (const auto& dir : {global, user}) {
+        link(dir + u"\\Global", global);
+        link(dir + u"\\Local", dir);
+        link(dir + u"\\Session", u"\\Sessions\\BNOLINKS");
+    }
     // Drive letters and volume names are links to volumes. The files on them are found without these.
     for (auto& v : volumes())
         for (const std::u16string& name : {v.drive(), v.name()})
@@ -862,8 +933,13 @@ void write_trace_metrics(u32* w, const TraceSession& s) {
 // sessions, but services and tools such as Resource Monitor start, query, update, flush, and stop
 // named sessions (including "NT Kernel Logger" and "EVENTLOG-*") and expect their handles and
 // metadata to persist for the lifetime of the session.
+//
+// wow64.dll marks with the highest bit what comes from a 32-bit program without a change. All but what is asked of the sessions
+// has the same form for both. A provider that cannot register keeps some 32-bit libraries, such as AppXDeploymentClient.dll, from loading.
 NTSYS(NtTraceControl) {
-    switch (c.arg32(0)) {
+    u32 code = c.arg32(0);
+    if ((code & 0x7FFFFFFF) > 5) code &= 0x7FFFFFFF;
+    switch (code) {
         case 0x0F: {  // register a provider: its handle, and that it is not enabled
             u64 out = c.arg(3);
             if (!out || c.arg32(4) < 0xA0) return st::BUFFER_TOO_SMALL;
@@ -873,7 +949,6 @@ NTSYS(NtTraceControl) {
         }
         // Trace sessions: WMI_LOGGER_INFORMATION, with the session handle at Wnode.HistoricalContext (+0x08).
         case 1: case 2: case 3: case 4: case 5: {  // start, stop, query, update, flush
-            const u32 code = c.arg32(0);
             const u64 in = c.arg(1), out = c.arg(3);
             const u32 in_len = c.arg32(2), out_len = c.arg32(4);
             if (!in || !out || in_len < 0xB0 || out_len < 0xB0) return st::BUFFER_TOO_SMALL;
@@ -951,7 +1026,9 @@ NTSYS(NtTraceControl) {
             return st::SUCCESS;
         }
         case 0x18:  // lsass: the security log's provider
-        case 0x1B:  // the event to signal when a trace wants something from this process
+        // The event to signal when a trace wants something from this process. .NET takes it as a fault if
+        // that fails.
+        case 0x1B:
         case 0x1E:  // provider traits
             return st::SUCCESS;
     }
@@ -1021,6 +1098,9 @@ static const char* hard_error_name(u32 code) {
     case 0xC000007Bu: return "STATUS_INVALID_IMAGE_FORMAT";
     case 0xC000012Fu: return "STATUS_INVALID_IMAGE_NOT_MZ";
     case 0xC0000005u: return "STATUS_ACCESS_VIOLATION";
+    case 0xC0000144u:
+    case 0xD0000144u: return "STATUS_UNHANDLED_EXCEPTION";
+    case 0x40000015u: return "STATUS_FATAL_APP_EXIT";
     default: return nullptr;
     }
 }
