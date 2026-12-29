@@ -20,7 +20,9 @@ import android.view.ViewGroup;
  */
 final class StartView extends View {
     /** When the picture is in its place and the light has gone over it, and how often the light comes again. */
-    private static final float UP = .55f, WHOLE = 1.5f, AGAIN = 3, FADE = .3f;
+    private static final float UP = .55f, LIT = 1.5f, AGAIN = 3;
+    /** Until when it stays at least: Explorer first draws the desktop white, and this is over that. */
+    private static final float STAYS = 2.7f, FADE = .3f;
 
     private final Drawable picture;
     private final Paint back = new Paint(), light = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -73,7 +75,7 @@ final class StartView extends View {
     protected void onDraw(Canvas canvas) {
         if (since == 0) since = SystemClock.uptimeMillis();
         float now = seconds();
-        if (leaving < 0 && ready && (now >= WHOLE || !moves)) leaving = now;
+        if (leaving < 0 && ready && (now >= STAYS || !moves)) leaving = now;
         if (leaving >= 0) {
             setAlpha(1 - part(now, leaving, leaving + FADE));
             if (now >= leaving + FADE) {
@@ -88,7 +90,7 @@ final class StartView extends View {
         canvas.translate(getWidth() / 2f, getHeight() / 2f);
         if (moves) {
             // Windows may take its time: then the light comes again now and then.
-            draw(canvas, part(now, 0, UP), part(now < WHOLE ? now : UP + (now - UP) % AGAIN, UP + .15f, WHOLE));
+            draw(canvas, part(now, 0, UP), part(UP + Math.max(0, now - UP) % AGAIN, UP + .15f, LIT));
         } else {
             picture.draw(canvas);
         }
