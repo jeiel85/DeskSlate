@@ -17,6 +17,7 @@ unaligned: 1
 unaligned, four threads at once: 0 wrong
 a fault behind unaligned accesses: 3 of 3 at its place, 0 wrong
 code changed by unaligned accesses: 20 of 20
+functions put behind others by four threads: 8000 of 8000, ended 0
 registers of a running thread: 20 of 20 in the program, ended 0
 400 threads leave less than 16 MB: 1
 called back: 1

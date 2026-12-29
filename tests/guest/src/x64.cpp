@@ -164,6 +164,23 @@ static void code_changed() {
     printf("code changed by unaligned accesses: %d of 20\n", right);
 }
 
+// Programs that make code put one function behind the other, on pages whose code has already run, with other threads about, which
+// make some too. As Office does.
+static LONG g_appended;
+static DWORD CALLBACK append(void *) {
+    auto *code = static_cast<uint8_t *>(VirtualAlloc(nullptr, 1 << 20, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    for (int k = 0; k < 2000; k++) {
+        const uint32_t value = k + 1;
+        uint8_t *at = code + 64 * k;
+        *at = 0xB8;  // mov eax, imm32; ret
+        *reinterpret_cast<volatile uint32_t *>(at + 1) = value;
+        at[5] = 0xC3;
+        if (reinterpret_cast<uint32_t (*)()>(at)() == value) InterlockedIncrement(&g_appended);
+    }
+    VirtualFree(code, 0, MEM_RELEASE);
+    return 0;
+}
+
 int main(int count, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     int id[4];
@@ -299,6 +316,10 @@ int main(int count, char **) {
     unaligned_together();
     fault_behind();
     code_changed();
+    HANDLE makers[4];
+    for (HANDLE &m : makers) m = CreateThread(nullptr, 0, append, nullptr, 0, nullptr);
+    const DWORD all = WaitForMultipleObjects(4, makers, TRUE, 60000);
+    printf("functions put behind others by four threads: %ld of 8000, ended %lu\n", g_appended, all);
 
     HANDLE t = CreateThread(nullptr, 0, turns, nullptr, 0, nullptr);
     while (!g_count) Sleep(1);
