@@ -196,8 +196,7 @@
     <string name="gpu_off">Pictures wrong? Draw without the GPU</string>
     <string name="gpu_on">Draw with the GPU again</string>
     <string name="gpu_next_start">From the next start of Windows on</string>
-    <string name="help_discord" translatable="false">Discord</string>
-    <string name="help_telegram" translatable="false">Telegram</string>
+    <string name="help_site" translatable="false">jeiel85.github.io/DeskSlate</string>
 
     <string name="old_title">DeskSlate needs Android 10 or later</string>
     <string name="old_about">This device has Android %1$s. Once it is updated to Android 10 or later, DeskSlate can run here.</string>

@@ -1,0 +1,27 @@
+# Publishes landing/ as https://jeiel85.github.io/DeskSlate/. The site of PocketNT is pages.yml's, and stays with PocketNT.
+name: Landing
+on:
+  push:
+    branches: [main]
+    paths: ["landing/**", ".github/workflows/landing.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  landing:
+    if: ${{ github.repository == 'jeiel85/DeskSlate' }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: landing
+      - id: deploy
+        uses: actions/deploy-pages@v4

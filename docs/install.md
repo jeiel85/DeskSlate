@@ -29,7 +29,7 @@ The first start of the desktop takes longer, since Windows creates its accounts 
 ## Afterwards
 
 - [How to use it](use.md): touch, keyboard, files, windows of their own
-- [Programs that work](programs.md), and how to install each. The website has [a list to search](https://pocketnt.com/software)
+- [Programs that work](programs.md), and how to install each. The website of PocketNT has [a list to search](https://pocketnt.com/software)
 - Take a program's ARM64 version where there is one, else the x64 one. 32-bit programs run too, since 0.2.5
 
 ## Update
