@@ -33,4 +33,10 @@ in a frame, left: 00 ff 00
 in a frame, right: ff ff 00
 in a frame, its corner: 00 00 ff
 nothing: ff ff ff
+a large one: ff 00 00
+another: 00 ff 00
+a small one with it: 00 00 ff
+a large one: ff 00 00
+another: 00 ff 00
+a small one with it: 00 00 ff
 [exit 0]

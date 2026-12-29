@@ -88,6 +88,7 @@ struct Surface : pn::Object {
     std::mutex mu;
     std::shared_ptr<Frame> frame;
     std::shared_ptr<Semaphore> slot;  // of the swap chain, see frame_shown
+    std::weak_ptr<dxgk::Object> texture;  // that dcomp.dll made for it, see NtTokenManagerCreateCompositionTokenHandle
     void set(std::shared_ptr<Frame> f) {
         std::lock_guard lk(mu);
         frame = std::move(f);
@@ -209,7 +210,7 @@ struct Channel : pn::Object {
 
 std::mutex g_mu;  // guards the list, never held with another lock taken inside
 std::vector<std::weak_ptr<Channel>> g_channels;
-std::weak_ptr<Surface> g_token_surface;
+std::vector<std::weak_ptr<Surface>> g_drawn;  // the surfaces of the last composition token of this process
 std::condition_variable g_wake;
 bool g_ticking = false, g_moving = false;
 
@@ -644,6 +645,14 @@ void redraw_soon() {
     }).detach();
 }
 
+std::vector<std::shared_ptr<Surface>> drawn_surfaces() {
+    std::vector<std::shared_ptr<Surface>> all;
+    std::lock_guard lk(g_mu);
+    for (auto& w : g_drawn)
+        if (auto s = w.lock()) all.push_back(std::move(s));
+    return all;
+}
+
 }  // namespace
 
 std::shared_ptr<Frame> shown_frame(u64 surface) {
@@ -654,13 +663,11 @@ bool show_frame(u64 surface, std::shared_ptr<Frame> f) {
     auto s = object_as<Surface>(surface);
     if (!s) return false;
     s->set(std::move(f));
-    std::shared_ptr<Surface> drawn;
-    {
-        std::lock_guard lk(g_mu);
-        drawn = g_token_surface.lock();
-    }
     // A texture of surfaces is read where the program draws on it, which it does not while this runs.
-    if (auto t = drawn ? drawn->get() : nullptr; t && t->live) redraw();
+    bool live = false;
+    for (auto& d : drawn_surfaces())
+        if (auto t = d->get()) live |= t->live != nullptr;
+    if (live) redraw();
     else redraw_soon();
     return true;
 }
@@ -673,13 +680,14 @@ void frame_shown(u64 surface) {
     s->slot->add(1, nullptr);
 }
 void show_texture(std::shared_ptr<Frame> f) {
-    std::shared_ptr<Surface> s;
-    {
-        std::lock_guard lk(g_mu);
-        s = g_token_surface.lock();
-    }
-    if (!s) return;
-    s->set(std::move(f));
+    const auto drawn = drawn_surfaces();
+    if (!f || drawn.empty()) return;
+    // One of a surface whose texture is not known: then it is the last one's.
+    const bool known = std::any_of(drawn.begin(), drawn.end(), [&](auto& s) {
+        auto had = s->get();
+        return had && had->source == f->source;
+    });
+    if (!known) drawn.back()->set(std::move(f));
     redraw();
 }
 
@@ -689,21 +697,32 @@ void show_texture(std::shared_ptr<Frame> f) {
 NTSYS(NtCreateCompositionSurfaceHandle) {
     if (!c.arg(2)) return st::INVALID_PARAMETER;
     auto s = std::make_shared<Surface>();
-    if (c.th) s->slot = std::exchange(c.th->chain_slot, {}).lock();
+    if (c.th) {
+        s->slot = std::exchange(c.th->chain_slot, {}).lock();
+        s->texture = std::exchange(c.th->shared_picture, {});
+    }
     put_word(c.arg(2), handles().insert(s, c.arg32(1)));
     return st::SUCCESS;
 }
 NTSYS(NtBindCompositionSurface) { return object_as<Surface>(c.arg(0)) ? st::SUCCESS : st::INVALID_HANDLE; }
 NTSYS(NtUnBindCompositionSurface) { return object_as<Surface>(c.arg(0)) ? st::SUCCESS : st::INVALID_HANDLE; }
 
-// NtTokenManagerCreateCompositionTokenHandle({surface, 0, width, height, ...}*, 1, count, ...): what is drawn
-// next goes to that surface. dcomp.dll never asks for the token itself.
+// NtTokenManagerCreateCompositionTokenHandle({surface, RECT}*, how many, of how many surfaces, ...): what was drawn on these parts
+// is to be seen. dcomp.dll never asks for the token itself. It puts what a program draws into a texture, and makes another one when
+// that is full; the present that follows is of one of them only. It has shared each just before it made the surface, on the same thread.
 NTSYS(NtTokenManagerCreateCompositionTokenHandle) {
-    if (!c.arg(0)) return st::INVALID_PARAMETER;
-    auto s = object_as<Surface>(get_word(c.arg(0)));
-    if (!s) return st::INVALID_HANDLE;
+    const u64 parts = c.arg(0), step = programs_own(parts) ? 20 : 24;
+    if (!parts || !c.arg32(1)) return st::INVALID_PARAMETER;
+    std::vector<std::shared_ptr<Surface>> drawn;
+    for (u64 i = 0; i < c.arg32(1); ++i) {
+        auto s = object_as<Surface>(get_word(parts + i * step));
+        if (!s) return st::INVALID_HANDLE;
+        if (std::find(drawn.begin(), drawn.end(), s) == drawn.end()) drawn.push_back(std::move(s));
+    }
+    for (auto& s : drawn)
+        if (auto t = s->texture.lock()) s->set(live_frame(t));
     std::lock_guard lk(g_mu);
-    g_token_surface = s;
+    g_drawn.assign(drawn.begin(), drawn.end());
     return st::SUCCESS;
 }
 

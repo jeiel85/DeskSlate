@@ -1,5 +1,6 @@
 // A window drawn with Windows.UI.Composition, as Office does it: a desktop window target, and in it sprites painted with colours and
-// with a surface that Direct3D draws on. What it prints was taken from Windows itself.
+// with a surface that Direct3D draws on. Windows itself prints the same as far as "drawn"; the colours after it are those that the
+// documentation of the interfaces asks for.
 #include <windows.h>
 #include <d3d11.h>
 #include <cstdio>
@@ -167,6 +168,44 @@ int main() {
     call(grid, 6 + 15, as(picture(1, .5f, .5f), kBrush));
     sprite(200, 200, 300, 200, grid);
 
+    // More than one texture holds: the second large one gets another, and what is drawn with it is still in the first. Once with
+    // Microsoft's software renderer and once with the GPU, where there is one.
+    auto plain = [&](ID3D11Device* device, void* from, UINT size, DWORD fill) -> void* {
+        void* made_of = nullptr;
+        call(from, 6 + 0, Vec2{float(size), float(size)}, 87, 1, &made_of);
+        void* on = as(made_of, kDrawing);
+        ID3D11Texture2D* t = nullptr;
+        POINT where{};
+        if (FAILED(call(on, 3, static_cast<const RECT*>(nullptr), &kTexture, &t, &where))) return nullptr;
+        ID3D11DeviceContext* now = nullptr;
+        device->GetImmediateContext(&now);
+        auto* bits = static_cast<DWORD*>(HeapAlloc(GetProcessHeap(), 0, size * size * 4));
+        for (UINT i = 0; i < size * size; ++i) bits[i] = fill;
+        const D3D11_BOX to{UINT(where.x), UINT(where.y), 0, UINT(where.x) + size, UINT(where.y) + size, 1};
+        now->UpdateSubresource(t, 0, &to, bits, size * 4, 0);
+        HeapFree(GetProcessHeap(), 0, bits);
+        now->Release();
+        t->Release();
+        call(on, 4);
+        void* b = nullptr;
+        call(compositor, 6 + 18, as(made_of, kSurface), &b);
+        call(b, 6 + 5, 1);
+        return b;
+    };
+    for (int gpu = 0; gpu < 2; ++gpu) {
+        ID3D11Device* device = nullptr;
+        if (gpu) D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, &device, nullptr, nullptr);
+        if (!device) device = d3d;
+        void* own = nullptr;
+        call(as(made, kCompositorInterop), 5, device, &own);
+        const float x = 300 + 100.f * gpu;
+        sprite(x, 400, 30, 30, plain(device, own, 700, 0xFFFF0000));
+        pump(300);
+        void *large = plain(device, own, 700, 0xFF00FF00), *small = plain(device, own, 100, 0xFF0000FF);
+        sprite(x + 30, 400, 30, 30, large);
+        sprite(x + 60, 400, 30, 30, small);
+    }
+
     pump(1000);
     see("a colour", 50, 50);
     see("one that lets the other through", 150, 50);
@@ -197,4 +236,9 @@ int main() {
     see("in a frame, right", 485, 385);
     see("in a frame, its corner", 495, 395);
     see("nothing", 250, 450);
+    for (int gpu = 0; gpu < 2; ++gpu) {
+        see("a large one", 315 + 100 * gpu, 415);
+        see("another", 345 + 100 * gpu, 415);
+        see("a small one with it", 375 + 100 * gpu, 415);
+    }
 }
