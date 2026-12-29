@@ -19,6 +19,7 @@
 #include "../syscall.hpp"
 #include "../ke.hpp"
 #include "../thread.hpp"
+#include "../vm.hpp"
 #include "../win32k/session.hpp"
 #include "alpc.hpp"
 
@@ -397,14 +398,30 @@ NTSYS(NtUserInitThreadCoreMessagingIocp2) {
     return h;
 }
 
-// NtUserDrainThreadCoreMessagingCompletions2(window): it has heard. The packets carry nothing.
+// NtUserDrainThreadCoreMessagingCompletions2(window): it has heard, and is given what came. The key of a packet is the address of an
+// entry of a list, whose head is in what the last one of the TEB's Win32ClientInfo points to: a function, and then the head. The
+// entries are put before it. Without them the program does not learn which of its handles was signaled: Office waits for ever for
+// its first picture to be on the screen (Compositor.RequestCommitAsync).
 NTSYS(NtUserDrainThreadCoreMessagingCompletions2) {
-    std::lock_guard lk(wait_mutex());
-    for (auto& weak : async().queues)
-        if (auto q = weak.lock(); q && q->window == c.arg(0)) {
-            q->queue.clear();
-            q->told = false;
-        }
+    std::deque<Packet> packets;
+    {
+        std::lock_guard lk(wait_mutex());
+        for (auto& weak : async().queues)
+            if (auto q = weak.lock(); q && q->window == c.arg(0)) {
+                packets.insert(packets.end(), q->queue.begin(), q->queue.end());
+                q->queue.clear();
+                q->told = false;
+            }
+    }
+    const u64 info = *gp<u64>(c.th->teb + 0x800 + 61 * 8);
+    auto& as = AddressSpace::get();
+    if (!info || !as.writable(info + 8, 8)) return 1;
+    for (const Packet& p : packets) {
+        if (!p.key || !as.writable(p.key, 8)) continue;
+        PN_TRACE("    completed: %llx", (unsigned long long)p.key);
+        *gp<u64>(p.key) = *gp<u64>(info + 8);
+        *gp<u64>(info + 8) = p.key;
+    }
     return 1;
 }
 

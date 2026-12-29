@@ -4,6 +4,10 @@ target: 00000000
 root: 00000000
 surface: 00000000
 drawn: 00000000
+commit: 00000000
+on the screen: 1
+commit: 00000000
+on the screen: 1
 a colour: ff 00 00
 one that lets the other through: 80 00 80
 half opaque: 80 80 80

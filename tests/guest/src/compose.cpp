@@ -20,6 +20,8 @@ static constexpr GUID kVisual3{0x30BE580D, 0xF4B6, 0x4AB7, {0x80, 0xDD, 0x37, 0x
 static constexpr GUID kContainer{0x02F6BC74, 0xED20, 0x4773, {0xAF, 0xE6, 0xD4, 0x9B, 0x4A, 0x93, 0xDB, 0x32}};
 static constexpr GUID kClip{0x1CCD2A52, 0xCFC7, 0x4ACE, {0x99, 0x83, 0x14, 0x6B, 0xB8, 0xEB, 0x6A, 0x3C}};
 static constexpr GUID kCompositor2{0x735081DC, 0x5E24, 0x45DA, {0xA3, 0x8F, 0xE3, 0x2C, 0xC3, 0x49, 0xA9, 0xA0}};
+static constexpr GUID kCompositor5{0x48EA31AD, 0x7FCD, 0x4076, {0xA7, 0x9C, 0x90, 0xCC, 0x4B, 0x85, 0x2C, 0x9B}};
+static constexpr GUID kAsyncInfo{0x00000036, 0, 0, {0xC0, 0, 0, 0, 0, 0, 0, 0x46}};
 static constexpr GUID kBrush{0xAB0D7608, 0x30C0, 0x40E9, {0xB5, 0x68, 0xB6, 0x0A, 0x6B, 0xD1, 0xFB, 0x46}};
 static constexpr GUID kSurface{0x1527540D, 0x42C7, 0x47A6, {0xA4, 0x08, 0x66, 0x8F, 0x79, 0xA9, 0x0D, 0xFB}};
 static constexpr GUID kDrawing{0xFD04E6E3, 0xFE0C, 0x4C3C, {0xAB, 0x19, 0xA0, 0x76, 0x01, 0xA5, 0x76, 0xEE}};
@@ -204,6 +206,19 @@ int main() {
         void *large = plain(device, own, 700, 0xFF00FF00), *small = plain(device, own, 100, 0xFF0000FF);
         sprite(x + 30, 400, 30, 30, large);
         sprite(x + 60, 400, 30, 30, small);
+    }
+
+    // To be told when what was committed is on the screen. Office waits for it, without a limit, before it shows its first window.
+    for (int i = 0; i < 2; ++i) {
+        void* done = nullptr;
+        printf("commit: %08lx\n", call(as(made, kCompositor5), 6 + 19, &done));
+        void* state = as(done, kAsyncInfo);
+        int status = 0;  // 1: completed
+        for (int ms = 0; ms < 3000 && !status; ms += 10) {
+            pump(10);
+            call(state, 6 + 1, &status);
+        }
+        printf("on the screen: %d\n", status);
     }
 
     pump(1000);
