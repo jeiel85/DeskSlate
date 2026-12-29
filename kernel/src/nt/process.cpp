@@ -365,6 +365,21 @@ NTSYS(NtSetInformationProcess) {
         set_priority_class(rp ? rp->host_pid : getpid(), gp<u8>(c.arg(2))[ex ? 2 : 1]);
         return st::SUCCESS;
     }
+    // ProcessThreadStackAllocation: room for a stack, as of a fiber. {preferred node, reserved[3], size, ZeroBits, where it is (out)};
+    // the older form begins with the size.
+    if (c.arg32(1) == 0x29) {
+        const u32 len = c.arg32(3);
+        if (!is_self_process(c.arg(0))) return st::NOT_SUPPORTED;
+        if (len != 0x28 && len != 0x18) return st::INFO_LENGTH_MISMATCH;
+        const u64 info = c.arg(2) + (len - 0x18);
+        u64 base = 0, size = *gp<u64>(info);
+        AddressSpace::Placement where;
+        where.zero_bits = *gp<u64>(info + 8);
+        const NTSTATUS s = AddressSpace::get().allocate(base, size, MEM_RESERVE, PAGE_READWRITE, where);
+        if (nt_success(s)) *gp<u64>(info + 16) = base;
+        PN_TRACE("    a stack at %llx, %llx bytes", (unsigned long long)base, (unsigned long long)size);
+        return s;
+    }
     // Routine classes accepted without log spam so .NET/Electron startups do not flood POCKETNT_LOG_LIMIT.
     switch (c.arg32(1)) {
         case 0x0C:  // ProcessDefaultHardErrorMode
