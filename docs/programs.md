@@ -97,7 +97,7 @@ version where there is one: it starts faster and needs less memory.
 | [LINE](https://line.me/) 26.7 | its installer | installs, and shows its sign-in with the QR code, since 0.2.7. We did not sign in, so what comes after is **not tried** |
 | [Visual C++ libraries](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | Microsoft's `vc_redist.x64.exe` | installs |
 | [WinRust](https://github.com/HuhDept/WinRust) 0.9.0 | its installer | a desktop of its own: taskbar, Start and file manager work. Its file search **does not get installed**: it needs the Task Scheduler |
-| [Microsoft 365](https://www.microsoft.com/microsoft-365) (Office) 16.0.20729 | the Office Deployment Tool | **does not work**. All its files get installed, but then it registers its license with Windows' licensing service, which does not run here. The setup ends with error 30015-11, and Word says that it could not start (23) |
+| [Microsoft 365](https://www.microsoft.com/microsoft-365) (Office) 16.0.20729 | the Office Deployment Tool, with `SharedComputerLicensing` set to 1 in its configuration | Word, Excel and PowerPoint start, draw their windows and show Microsoft's sign-in, in DeskSlate since December 2026. We did not sign in, so editing is **not tried**; it needs a subscription. The setup ends with error 30015-11 after all files are there, since Windows' licensing service does not run here |
 
 ## For x86 (32-bit)
 
