@@ -164,21 +164,43 @@ static void code_changed() {
     printf("code changed by unaligned accesses: %d of 20\n", right);
 }
 
-// Programs that make code put one function behind the other, on pages whose code has already run, with other threads about, which
-// make some too. As Office does.
-static LONG g_appended;
-static DWORD CALLBACK append(void *) {
-    auto *code = static_cast<uint8_t *>(VirtualAlloc(nullptr, 1 << 20, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
-    for (int k = 0; k < 2000; k++) {
-        const uint32_t value = k + 1;
-        uint8_t *at = code + 64 * k;
-        *at = 0xB8;  // mov eax, imm32; ret
-        *reinterpret_cast<volatile uint32_t *>(at + 1) = value;
-        at[5] = 0xC3;
-        if (reinterpret_cast<uint32_t (*)()>(at)() == value) InterlockedIncrement(&g_appended);
+// When several threads run code that the program makes, the translator asks to be told of writes to its pages. No such write is an
+// access violation. With several threads, Linux 5.10 says of such a page that it is not there.
+static uint8_t *g_watched;
+static LONG g_violations;
+static LONG CALLBACK violation(EXCEPTION_POINTERS *e) {
+    const EXCEPTION_RECORD &r = *e->ExceptionRecord;
+    if (r.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || r.ExceptionInformation[1] - reinterpret_cast<ULONG_PTR>(g_watched) >= 4096) return EXCEPTION_CONTINUE_SEARCH;
+    if (++g_violations >= 100) return EXCEPTION_CONTINUE_SEARCH;
+    using Set = LONG(NTAPI *)(HANDLE, int, ULONG_PTR, void *, void *, ULONG);
+    struct { void *at; SIZE_T size; } range{g_watched, 4096};
+    DWORD dirty = 1;  // VmPageDirtyStateInformation: no longer watched, to go on
+    reinterpret_cast<Set>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtSetInformationVirtualMemory"))(GetCurrentProcess(), 3, 1, &range, &dirty, sizeof dirty);
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+static void changed_while_watched() {
+    g_watched = static_cast<uint8_t *>(VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    const uint8_t text[] = {0xB8, 0, 0, 0, 0, 0xC3};  // mov eax, imm32; ret
+    memcpy(g_watched, text, sizeof text);
+    void *h = AddVectoredExceptionHandler(1, violation);
+    auto run = [](void *) -> DWORD {
+        DWORD sum = 0;
+        for (int i = 0; i < 20000; i++) sum += reinterpret_cast<int (*)()>(g_watched)();
+        return sum;
+    };
+    int right = 0;
+    for (int k = 1; k <= 60; k++) {
+        *reinterpret_cast<volatile int *>(g_watched + 1) = k;
+        DWORD theirs = 0;
+        HANDLE t = CreateThread(nullptr, 0, run, nullptr, 0, nullptr);
+        const DWORD mine = run(nullptr);
+        WaitForSingleObject(t, INFINITE);
+        GetExitCodeThread(t, &theirs);
+        CloseHandle(t);
+        right += mine == 20000u * k && theirs == mine;
     }
-    VirtualFree(code, 0, MEM_RELEASE);
-    return 0;
+    printf("code that two threads run, changed: %d of 60, %ld violations\n", right, g_violations);
+    RemoveVectoredExceptionHandler(h);
 }
 
 int main(int count, char **) {
@@ -316,10 +338,7 @@ int main(int count, char **) {
     unaligned_together();
     fault_behind();
     code_changed();
-    HANDLE makers[4];
-    for (HANDLE &m : makers) m = CreateThread(nullptr, 0, append, nullptr, 0, nullptr);
-    const DWORD all = WaitForMultipleObjects(4, makers, TRUE, 60000);
-    printf("functions put behind others by four threads: %ld of 8000, ended %lu\n", g_appended, all);
+    changed_while_watched();
 
     HANDLE t = CreateThread(nullptr, 0, turns, nullptr, 0, nullptr);
     while (!g_count) Sleep(1);
