@@ -5,7 +5,7 @@ a Pixel 10 Pro ([scripts/test_apps.sh](../scripts/test_apps.sh)): one with windo
 fault, one for the console has to do some work of its kind and print the right thing. That is a beginning, and no promise that
 everything in a program works. [Tell us](https://github.com/everettjf/PocketNT/issues/new/choose) of what you tried, whether it works or not.
 
-Last tested with PocketNT 0.2.6 and Windows 11 26H2. The website has [the same list to search](https://pocketnt.com/software), made from the tables below.
+Last tested with PocketNT 0.2.6 and Windows 11 26H2. The website of PocketNT has [the same list to search](https://pocketnt.com/software), made from the tables below.
 
 ## With one tap
 
@@ -25,6 +25,7 @@ takes the version it knows. Nothing installed this way updates itself: install i
 | [WinMerge](https://winmerge.org/) | 2.16.60.2 | the ARM64 zip. The installer is an x86 program |
 | [SumatraPDF](https://www.sumatrapdfreader.org/) | 3.6.1 | the ARM64 installer or zip |
 | [VLC](https://www.videolan.org/) | 3.0.24 | the ARM64 7z, with 7-Zip. The installer is an x86 program |
+| [Claude](https://claude.com/download) | 20.3155.2 | the ARM64 MSIX, unpacked (it is a zip), since Windows does not install such packages here. Start `app\claude.exe`. It has no updates of its own then. The window and its sign-in work; we did not sign in, so nothing behind it, such as Claude Code, is tried |
 | [Visual Studio Code](https://code.visualstudio.com/) | 1.151.1 | the ARM64 installer or zip. Its terminal, Git and an extension were tried |
 | [Zed](https://zed.dev/) | 1.33.0 | the ARM64 installer. It draws with the GPU |
 | [Anki](https://apps.ankiweb.net/) | 26.11 | the ARM64 MSI |
@@ -97,7 +98,7 @@ version where there is one: it starts faster and needs less memory.
 | [LINE](https://line.me/) 26.7 | its installer | installs, and shows its sign-in with the QR code, since 0.2.7. We did not sign in, so what comes after is **not tried** |
 | [Visual C++ libraries](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | Microsoft's `vc_redist.x64.exe` | installs |
 | [WinRust](https://github.com/HuhDept/WinRust) 0.9.0 | its installer | a desktop of its own: taskbar, Start and file manager work. Its file search **does not get installed**: it needs the Task Scheduler |
-| [Microsoft 365](https://www.microsoft.com/microsoft-365) (Office) 16.0.20729 | the Office Deployment Tool | **does not work**. All its files get installed, but then it registers its license with Windows' licensing service, which does not run here. The setup ends with error 30015-11, and Word says that it could not start (23) |
+| [Microsoft 365](https://www.microsoft.com/microsoft-365) (Office) 16.0.20729 and 16.0.20625 | the Office Deployment Tool, with `SharedComputerLicensing` set to 1 in its configuration | Word, Excel and PowerPoint start, draw their windows and show Microsoft's sign-in, in DeskSlate since December 2026. We did not sign in, so editing is **not tried**; it needs a subscription. The setup ends with error 30015-11 after all files are there, since Windows' licensing service does not run here |
 
 ## For x86 (32-bit)
 

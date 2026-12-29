@@ -21,6 +21,8 @@ namespace pn { extern bool g_ec; }
 
 namespace pn {
 
+namespace win32k::dxgk { struct Object; }
+
 struct Process : Object {
     Process() : Object(ObjType::Process) {}
     u64 pid = 0;
@@ -97,6 +99,7 @@ struct Thread : Object {
     bool remote_started = false;
     std::shared_ptr<Semaphore> frame_slot;  // DXGI's, that this thread took last: its next present gives it back
     std::weak_ptr<Semaphore> chain_slot;    // DXGI's for a swap chain that this thread is making (NtCreateCompositionSurfaceHandle)
+    std::weak_ptr<win32k::dxgk::Object> shared_picture;  // the allocation this thread shared last: the same service takes it
 };
 
 Process& process();

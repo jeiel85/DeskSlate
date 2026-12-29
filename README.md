@@ -6,6 +6,8 @@
 contributors, under the same license, the [GPLv3](LICENSE). It is an app of its own, `com.jeiel85.deskslate`, with its own signature and
 updates. The code keeps the names of PocketNT, so that what is new there can be merged. What follows describes PocketNT.
 
+**[jeiel85.github.io/DeskSlate](https://jeiel85.github.io/DeskSlate/)** says in Korean what works, what it needs and how to begin.
+
 ## PocketNT
 
 **Run Windows programs on Android: ARM64 natively, x64 and 32-bit x86 with Windows' own translator.**
@@ -34,7 +36,7 @@ a translator for them, Prism, and PocketNT runs it.
 
 ![PowerShell on the desktop](site/static/images/powershell.jpg)
 
-[Website](https://pocketnt.com) · [Software that runs](https://pocketnt.com/software) · [Discord](https://discord.gg/GJquA7AbEs) · [Telegram](https://t.me/pocketnt) · [Report a problem](https://github.com/everettjf/PocketNT/issues)
+[Website](https://jeiel85.github.io/DeskSlate/) · [Programs that work](docs/programs.md)
 
 These pictures are from the app on a Pixel 10 Pro, with an English Windows.
 
@@ -43,8 +45,7 @@ These pictures are from the app on a Pixel 10 Pro, with an English Windows.
 PocketNT is young: 0.1.0 was its first public version, and many programs will not start yet.
 
 It has been tested on one device, a Pixel 10 Pro, with Windows 11 Pro 26H2 (build 26300.10251),
-in English, Chinese, Japanese, German and Arabic. We have no other phones to try it on, so this is where
-[your report](https://github.com/everettjf/PocketNT/issues) helps most.
+in English, Chinese, Japanese, German and Arabic. DeskSlate has been tested on a Lenovo TB320FC, a tablet, in English.
 
 | Area | Works today |
 | --- | --- |
@@ -79,7 +80,7 @@ Windows. Do not use PocketNT to open what you do not trust.
 
 You need an arm64 phone or tablet with Android 10 or later, about 14 GB of free space, and a license for Windows 11. No computer, no root.
 
-1. Download the APK from the [releases](https://github.com/everettjf/PocketNT/releases) and open it on the phone. [If Google Play Protect warns](docs/use.md#when-google-play-protect-warns).
+1. [Build the APK](docs/development.md) and open it on the tablet: DeskSlate has no release yet. [If Google Play Protect warns](docs/use.md#when-google-play-protect-warns).
 2. Choose the language of Windows, one of 19, and accept Microsoft's terms.
 3. Tap *Download and install*. The app contains no Windows files; it downloads Windows from Microsoft's server, 6.4 GB, checks it and installs it.
 
@@ -116,10 +117,8 @@ phone's storage as a drive, a report to copy when something fails.
 
 ## Documentation
 
-Also on [pocketnt.com](https://pocketnt.com/docs/install), with a [blog](https://pocketnt.com/blog).
-
 - [Install](docs/install.md) and [use](docs/use.md)
-- [Programs that work](docs/programs.md): what was tried, where to get it, how to install it; also as [a list to search](https://pocketnt.com/software)
+- [Programs that work](docs/programs.md): what was tried, where to get it, how to install it
 - [The Windows image](docs/windows-image.md): where to get it, which files work
 - [Architecture](docs/architecture.md): how each part works
 - [Hardware reporting](docs/hardware.md): what Windows programs are told about the phone's CPU, GPU and memory

@@ -1112,18 +1112,21 @@ struct PresentCallbackArgs {  // DXGIDDICB_PRESENT
     UINT interval;
 };
 
+// Puts what was drawn where the kernel shows it from.
+HRESULT hand_over(Device& d, Resource& r, UINT sub) {
+    if (!r.surface)
+        if (HRESULT e = make_surface(d, r, nullptr); e < 0) return e;
+    Use u(d);
+    auto& k = u.add<PresentCmd>(Op::Present);
+    k.image = r.id, k.layer = sub / r.mips, k.to = r.surface->memory.place(), k.pitch = r.surface->pitch, k.width = r.width, k.height = r.height;
+    u.c.push();
+    return S_OK;
+}
 HRESULT WINAPI present(PresentArgs* a) {
     Device& d = dev(a->device);
     auto& r = *static_cast<Resource*>(a->from.p);
-    if (!r.surface)
-        if (HRESULT e = make_surface(d, r, nullptr); e < 0) return e;
-    {
-        Use u(d);
-        auto& k = u.add<PresentCmd>(Op::Present);
-        k.image = r.id, k.layer = a->from_sub / r.mips, k.to = r.surface->memory.place(), k.pitch = r.surface->pitch, k.width = r.width, k.height = r.height;
-        u.c.push();
-        if (!u.c.wait(u.c.serial())) return HRESULT(0x887A0005);
-    }
+    if (HRESULT e = hand_over(d, r, a->from_sub); e < 0) return e;
+    if (Use u(d); !u.c.wait(u.c.serial())) return HRESULT(0x887A0005);
     PresentCallbackArgs p;
     memset(&p, 0, sizeof p);
     p.from = r.surface->allocation;
@@ -1145,7 +1148,10 @@ struct Present1Args {  // DXGI_DDI_ARG_PRESENT1
     void* context;
     UINT flags, interval;
 };
+// DirectComposition gives all the textures of its surfaces that were drawn on. The kernel is told of one, and looks at them all.
 HRESULT WINAPI present1(Present1Args* a) {
+    for (UINT i = 0; i + 1 < a->count; ++i)
+        if (HRESULT e = hand_over(dev(a->device), *static_cast<Resource*>(a->from[i].resource.p), a->from[i].sub); e < 0) return e;
     const Surface1& last = a->from[a->count - 1];
     PresentArgs p{a->device, last.resource, last.sub, a->to, a->to_sub, a->context, a->flags, a->interval};
     return present(&p);

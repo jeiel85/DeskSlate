@@ -10,10 +10,9 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Where users find the project and each other. */
+/** Where users find the project. */
 final class Help {
-    private static final String DISCORD = "https://discord.gg/GJquA7AbEs";
-    private static final String TELEGRAM = "https://t.me/pocketnt";
+    static final String SITE = "https://jeiel85.github.io/DeskSlate/";  // from landing/
 
     private Help() { }
 
@@ -34,10 +33,8 @@ final class Help {
         does.add(() -> Kept.show(a));
         names.add(a.getString(R.string.help_updates, Updates.version(a)));
         does.add(() -> Updates.lookNow(a));
-        names.add(a.getString(R.string.help_discord));
-        does.add(() -> open(a, DISCORD));
-        names.add(a.getString(R.string.help_telegram));
-        does.add(() -> open(a, TELEGRAM));
+        names.add(a.getString(R.string.help_site));
+        does.add(() -> open(a, SITE));
         new AlertDialog.Builder(a).setTitle(R.string.help)
                 .setItems(names.toArray(new CharSequence[0]), (d, i) -> does.get(i).run())
                 .setNegativeButton(R.string.close, null).show();

@@ -181,6 +181,7 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | Test | What it checks |
 | --- | --- |
 | `graphics` | Windows with Direct3D (both present models), Direct2D and DirectWrite, and DirectComposition: pixels on the screen, with WARP and with the GPU |
+| `compose` | A window drawn with Windows.UI.Composition: colours, a surface of Direct3D stretched in each way, sizes relative to the parent, clips, a frame that keeps its width |
 | `gpu` | 41 scenes, drawn with WARP and with the GPU and compared. `gpu.exe SCENE -v` runs one, `gpu.exe -b` measures frame times |
 | `direct3d` | Direct3D 12 (30 frames) and Direct3D 9 in a window, by WARP |
 | `display` | The display through `QueryDisplayConfig` and DXGI and the pace of `WaitForVBlank` |

@@ -436,9 +436,11 @@ static void on_fault(int sig, siginfo_t* si, void* ucv) {
     ENTER_HOST();
     auto* uc = static_cast<ucontext_t*>(ucv);
     u64 pc = uc->uc_mcontext.pc;
-    const StackGrowth grown = sig == SIGSEGV && si->si_code == SEGV_ACCERR ? grow_stack(reinterpret_cast<u64>(si->si_addr)) : StackGrowth::None;
+    // What si_code says is no help: Android's Linux 5.10 can call a page that is there, but may not be written to, one that is not
+    // there (SEGV_MAPERR) when the program has several threads. Whose pages these are is known here.
+    const StackGrowth grown = sig == SIGSEGV ? grow_stack(reinterpret_cast<u64>(si->si_addr)) : StackGrowth::None;
     if (grown == StackGrowth::Done || (grown == StackGrowth::Overflow && host_pc(pc))) return;
-    if (const u64 at = reinterpret_cast<u64>(si->si_addr); sig == SIGSEGV && si->si_code == SEGV_ACCERR && AddressSpace::get().clean(at) && fault_esr(uc) >> 6 & 1) {
+    if (const u64 at = reinterpret_cast<u64>(si->si_addr); sig == SIGSEGV && AddressSpace::get().clean(at) && fault_esr(uc) >> 6 & 1) {
         if (host_pc(pc)) return about_to_write(at, 1);
         if (t_self && t_self->writes_code) return AddressSpace::get().mark(at, 1, false);
         leave_piece(uc);

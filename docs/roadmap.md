@@ -177,7 +177,7 @@ There is no 0.2.4: the app's languages are part of this version.
 - **The Task Scheduler**, which installers and WinRust's file search ask for. The service it needs, *Background Tasks Infrastructure*, runs since 0.2.5, but the
   next one, *System Events Broker*, refuses its request, and we do not know why yet.
 - **Translated code kept between runs** (`XtaCache`), so that x64 and 32-bit programs start faster. The service runs and answers, but has kept nothing yet.
-- **More of Windows.UI.Composition**: gradients, shapes, masks and animations, with which newer programs and desktops, such as Smooth, draw their windows.
+- **More of Windows.UI.Composition**: gradients, shapes, masks, scaling and animations, with which newer programs and desktops, such as Smooth, draw their windows. What Office uses is there: colours, surfaces, relative sizes, clips and frames.
 - Nitro PDF ([#248](https://github.com/everettjf/PocketNT/issues/248)).
 
 Without a version yet: Resource Monitor ([#126](https://github.com/everettjf/PocketNT/issues/126)) needs the kernel's trace events, which PocketNT does not have. USB devices, a camera ([#282](https://github.com/everettjf/PocketNT/issues/282)) and the phone's SD card are asked for as well. PocketNT on
@@ -237,8 +237,9 @@ Apart from what the next versions are about:
 - .NET programs start slowly in the first minutes after Windows was installed, until the libraries of .NET are compiled.
 - Remote Desktop Connection stops where it asks for the password, in a window made with XAML.
 - AAC sound does not play: Windows' decoder asks for a license check that PocketNT does not have.
-- Microsoft's Office does not start: Windows' licensing service, `sppsvc.exe`, ends as it starts. Parts of its code are encrypted, for
-  Windows' kernel to unlock. That protects licenses, so PocketNT does not get around it.
+- Windows' licensing service, `sppsvc.exe`, ends as it starts. Parts of its code are encrypted, for Windows' kernel to unlock. That
+  protects licenses, so PocketNT does not get around it. Office's setup ends with an error for it; its programs start all the same, up to
+  their sign-in.
 - Where a program draws its caret itself, PocketNT looks for it in the picture after a tap. A caret that does not blink, or
   fades, is not found; then the keyboard has to be opened from the bar.
 - Edge's pages do not run in app containers, which need the firewall's service, and its first-run pages

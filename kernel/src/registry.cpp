@@ -905,6 +905,13 @@ static void fix_groups(RegNode& n) {
         }
 }
 
+// Those that start with Windows.
+static const std::unordered_set<std::u16string>& automatic_services() {
+    static const std::unordered_set<std::u16string> names = {u"RPCSS", u"RPCEPTMAPPER", u"DCOMLAUNCH", u"POWER",
+                                                             u"DNSCACHE", u"NSI", u"LSM"};
+    return names;
+}
+
 static void fix_service(RegNode& n) {
     if (auto to = regrouped().find(upcase(n.name)); to != regrouped().end())
         for (auto& v : n.values) {
@@ -923,8 +930,7 @@ static void fix_service(RegNode& n) {
         set_dword(n, u"DelayedAutostart", 1);
         std::erase_if(n.values, [](auto& v) { return upcase(v.name) == u"GROUP"; });  // one in a group cannot be delayed
     }
-    static const std::unordered_set<std::u16string> automatic = {u"RPCSS", u"RPCEPTMAPPER", u"DCOMLAUNCH", u"POWER",
-                                                                 u"DNSCACHE", u"NSI", u"LSM"};
+    const auto& automatic = automatic_services();
     RegValue *start = nullptr, *account = nullptr;
     u32 type = 0;
     for (auto& v : n.values) {
@@ -1354,6 +1360,24 @@ void leave_temporary_profile(const std::string& root) {
     reg_set_value(*n, u"State", reg::REG_DWORD, reinterpret_cast<const u8*>(&state), sizeof state);
 }
 
+// Windows' updates set how their services start, and with that DoSvc back to what fix_service() took away: a while after
+// Windows has started. The local session manager starts then, too, but the service manager starts one after the other, and
+// gives each two minutes. DoSvc took them all, and as long every program waited that asks about sessions, Office among them.
+// What a person sets is "Automatic" without the delay, and what they have installed is in no hive: both stay.
+void leave_delayed_services(RegNode& services) {
+    for (const auto& n : services.kids) {
+        if (!n->hive || automatic_services().count(upcase(n->name)) || chosen_services().count(upcase(n->name))) continue;
+        auto is = [&](const char16_t* name, u32 what) {
+            const RegValue* v = reg_value(*n, name);
+            return v && v->data.size() == 4 && std::memcmp(v->data.data(), &what, 4) == 0;
+        };
+        if (!is(u"Start", 2) || !is(u"DelayedAutostart", 1)) continue;
+        const u32 start = 3;  // when a program wants it
+        PN_INFO("[registry] %s no longer starts with Windows", narrow(n->name).c_str());
+        reg_set_value(*n, u"Start", reg::REG_DWORD, reinterpret_cast<const u8*>(&start), sizeof start);
+    }
+}
+
 }  // namespace
 
 bool reg_is_users(const RegNode& n) {
@@ -1748,7 +1772,10 @@ void registry_init(const std::string& root, const std::u16string& user_sid) {
     if (first) sh.session_start = sh.end = static_cast<u64>(lseek(g_journal, 0, SEEK_END));
     replay();
     sh.lock.unlock();
-    if (first) leave_temporary_profile(root);
+    if (first) {
+        leave_temporary_profile(root);
+        leave_delayed_services(services);
+    }
 }
 
 u32 installed_build() {

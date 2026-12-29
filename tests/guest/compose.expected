@@ -1,0 +1,46 @@
+queue: 00000000
+compositor: 00000000
+target: 00000000
+root: 00000000
+surface: 00000000
+drawn: 00000000
+commit: 00000000
+on the screen: 1
+commit: 00000000
+on the screen: 1
+a colour: ff 00 00
+one that lets the other through: 80 00 80
+half opaque: 80 80 80
+before a part of a box: ff ff ff
+a part of a box: 00 80 00
+below it: ff ff ff
+taken away: ff ff ff
+put there after that: 00 ff 00
+clipped, left: ff ff ff
+clipped, inside: 00 00 80
+clipped, right: ff ff ff
+clipped, below: ff ff ff
+not for the mouse: 80 00 80
+fitted, beside: ff ff ff
+fitted, its edge: 00 00 ff
+fitted, left: 00 ff 00
+fitted, right: ff ff 00
+filled, its edge: 00 00 ff
+filled, left: 00 ff 00
+filled, right: ff ff 00
+as it is, above: ff ff ff
+as it is, its edge: 00 00 ff
+as it is, left: 00 ff 00
+as it is, beside: ff ff ff
+in a frame, its edge: 00 00 ff
+in a frame, left: 00 ff 00
+in a frame, right: ff ff 00
+in a frame, its corner: 00 00 ff
+nothing: ff ff ff
+a large one: ff 00 00
+another: 00 ff 00
+a small one with it: 00 00 ff
+a large one: ff 00 00
+another: 00 ff 00
+a small one with it: 00 00 ff
+[exit 0]

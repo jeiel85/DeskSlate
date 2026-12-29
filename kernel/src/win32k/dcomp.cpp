@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -39,13 +40,15 @@ namespace {
 enum : u32 {
     kAnimation = 2, kSurfaceRef = 41, kEffectGroup = 57, kRectangleClip = 126, kRotate = 135, kScale = 139,
     kSection = 156, kTranslate = 176, kVisual = 182,
-    kSprite = 2164, kSurfaceBrush = 2167,  // of Windows.UI.Composition, 26H2 only
+    kColorBrush = 2022, kNineGrid = 2111, kSprite = 2164, kSurfaceBrush = 2167,  // of Windows.UI.Composition, 26H2 only
 };
 // 26H2 has other numbers for some of the types, and the same for properties and commands.
 u32 known_type(u32 t) {
     if (g_config.build < 26300 || t == kAnimation || t == kSurfaceRef) return t;
     switch (t) {
+    case 22: return kColorBrush;
     case 56: return kEffectGroup;
+    case 111: return kNineGrid;
     case 125: return kRectangleClip;
     case 134: return kRotate;
     case 138: return kScale;
@@ -57,11 +60,18 @@ u32 known_type(u32 t) {
     default: return t + 1000;  // none that is used here
     }
 }
-namespace vis { enum : u32 { OffsetX = 1, OffsetY = 2, Transform = 4, Effect = 6, Clip = 7, Content = 11, Matrix = 12, ClipRect = 13, Size = 29, Visible = 38, Root = 52 }; }
-// What a sprite is painted with, and for a brush made of a surface: the part of the surface in use, and where that is in
-// the picture the brush stands for. Both are whole numbers.
+// Those from 26 to 31, but for Size, are of Windows.UI.Composition. What is relative is a part of the parent's size, and is added.
+namespace vis { enum : u32 { OffsetX = 1, OffsetY = 2, Transform = 4, Effect = 6, Clip = 7, Content = 11, Matrix = 12, ClipRect = 13,
+                             Opacity = 26, Offset = 28, Size = 29, RelativeOffset = 30, RelativeSize = 31, Visible = 38, Root = 52 }; }
+// What a sprite is painted with. A brush made of a surface has the part of the surface in use, and where that is in the picture
+// the brush stands for, both in whole numbers.
 namespace sprite { enum : u32 { Brush = 52 }; }
-namespace brush { enum : u32 { Surface = 0, From = 1, To = 2 }; }
+namespace brush { enum : u32 { Surface = 0, From = 1, To = 2, Across = 3, Down = 4, Stretch = 5 }; }
+namespace color { enum : u32 { Color = 0 }; }
+// A frame around another brush, which keeps its width when the sprite is larger.
+namespace grid { enum : u32 { Bottom = 0, BottomScale = 1, Hollow = 2, Left = 3, LeftScale = 4, Right = 5, RightScale = 6, Source = 7, Top = 8, TopScale = 9 }; }
+// A clip with distances from the edges of its visual instead of a rectangle.
+namespace clips { enum : u32 { Insets = 17, Inset = 21 }; }
 // A drawn surface (type 117): its textures, and where in a section the geometry is.
 namespace drawn { enum : u32 { Textures = 0, Section = 2, Offset = 3, Size = 4 }; }
 namespace anim { enum : u32 { Section = 0, Offset = 1, Size = 2 }; }
@@ -78,6 +88,7 @@ struct Surface : pn::Object {
     std::mutex mu;
     std::shared_ptr<Frame> frame;
     std::shared_ptr<Semaphore> slot;  // of the swap chain, see frame_shown
+    std::weak_ptr<dxgk::Object> texture;  // that dcomp.dll made for it, see NtTokenManagerCreateCompositionTokenHandle
     void set(std::shared_ptr<Frame> f) {
         std::lock_guard lk(mu);
         frame = std::move(f);
@@ -86,6 +97,11 @@ struct Surface : pn::Object {
         std::lock_guard lk(mu);
         return frame;
     }
+};
+// Where the input for a visual goes. It is only there to be had.
+struct InputSink : pn::Object {
+    static constexpr char kKind[] = "composition input sink";
+    InputSink() : pn::Object(pn::ObjType::Other) { kind = kKind; }
 };
 struct Target : pn::Object {
     static constexpr char kKind[] = "composition target";
@@ -117,6 +133,11 @@ struct Resource {
         return it == refs.end() ? nullptr : it->second;
     }
     float number(u32 k, float otherwise, u64 now, bool* moves) const;
+    template <typename T, size_t N>
+    std::array<T, N> several(u32 k, std::array<T, N> otherwise = {}) const {
+        if (auto it = buffers.find(k); it != buffers.end() && it->second.size() >= sizeof otherwise) std::memcpy(&otherwise, it->second.data(), sizeof otherwise);
+        return otherwise;
+    }
     // The bytes a resource keeps in a section: {section, offset, size} at three properties.
     const u8* bytes(u32 sec, u32 offset, u32 size, u32& n) const {
         auto s = ref(sec);
@@ -172,13 +193,24 @@ struct Channel : pn::Object {
         return it == resources.end() ? nullptr : it->second;
     }
     std::vector<u32> sheet;  // a window's picture while it is drawn
+    std::shared_ptr<Event> completed;  // tells the program that a commit is on the screen
     u32 run(u64 at, u64 end);
     bool draw();  // true: something in it moves
+    void tell() {
+        std::shared_ptr<Event> e;
+        {
+            std::lock_guard lk(mu);
+            e = completed;
+        }
+        if (!e) return;
+        std::lock_guard lk(wait_mutex());
+        e->set(true);
+    }
 };
 
 std::mutex g_mu;  // guards the list, never held with another lock taken inside
 std::vector<std::weak_ptr<Channel>> g_channels;
-std::weak_ptr<Surface> g_token_surface;
+std::vector<std::weak_ptr<Surface>> g_drawn;  // the surfaces of the last composition token of this process
 std::condition_variable g_wake;
 bool g_ticking = false, g_moving = false;
 
@@ -262,8 +294,11 @@ u32 Channel::run(u64 at, u64 end) {
                 else l.insert(p[3] ? it + 1 : it, k);
                 break;
             }
-            case 22: r->children.clear(); break;
-            case 23: std::erase(r->children, get(p[2])); break;
+            case 22: break;  // the input sink of a visual, a handle: input goes to the windows
+            case 23:         // a child less, or none left
+                if (p[2]) std::erase(r->children, get(p[2]));
+                else r->children.clear();
+                break;
             default: PN_TRACE("[dcomp] command %u of %u (type %u) is not used", op, id, r->type);
             }
         }
@@ -358,29 +393,86 @@ Matrix transform_of(const Resource& t, Canvas& cv) {
     return {};
 }
 
-// A sprite whose brush is a surface. The picture is as large as fits the sprite, in its middle.
-void sprite_content(Canvas& cv, const Resource& v, const Matrix& m, const Box& clip, float opacity) {
-    auto b = v.ref(sprite::Brush);
-    auto from = b ? b->ref(brush::Surface) : nullptr;
-    auto s = from && b->type == kSurfaceBrush ? as<Surface>(from->object) : nullptr;
-    auto f = s ? s->get() : nullptr;
-    auto z = v.buffers.find(vis::Size);
-    if (!f || z == v.buffers.end() || z->second.size() < 8) return;
-    float size[2];
-    std::memcpy(size, z->second.data(), 8);
-    auto rect = [&](u32 k, Box otherwise) {
-        auto it = b->buffers.find(k);
-        if (it == b->buffers.end() || it->second.size() < 16) return otherwise;
-        i32 q[4];
-        std::memcpy(q, it->second.data(), 16);
+void fill(Canvas& cv, const float (&rgba)[4], const Box& to, const Matrix& m, const Box& clip, float opacity) {
+    auto part = [](float v) { return static_cast<u32>(std::lround(std::clamp(v, 0.f, 1.f) * 255)); };
+    const float a = rgba[3] * std::min(opacity, 1.f);
+    const u32 p = part(a) << 24 | part(rgba[0] * a) << 16 | part(rgba[1] * a) << 8 | part(rgba[2] * a);
+    if (!(p >> 24)) return;
+    if (m.b != 0 || m.c != 0) {
+        Frame one;
+        one.width = one.height = 1;
+        one.pixels = {p};
+        return picture(cv, one, {0, 0, 1, 1}, to, m, clip, 1);
+    }
+    const Box at = within(within(moved(to, m), clip), {0, 0, float(cv.w), float(cv.h)});
+    const i32 x0 = i32(std::ceil(at.l - .5f)), x1 = i32(std::ceil(at.r - .5f)), y0 = i32(std::ceil(at.t - .5f)), y1 = i32(std::ceil(at.b - .5f));
+    for (i32 y = y0; y < y1; ++y)
+        for (u32 *d = cv.px + size_t(y) * cv.w + x0, *end = d + std::max(x1 - x0, 0); d < end; ++d) *d = over_one(p, *d);
+}
+
+// The surface of a brush, the part of it in use, and that part in the picture the brush stands for.
+struct Painted {
+    std::shared_ptr<Frame> frame;
+    Box from, to;
+};
+Painted painted(const Resource& b) {
+    auto r = b.type == kSurfaceBrush ? b.ref(brush::Surface) : nullptr;
+    auto s = r ? as<Surface>(r->object) : nullptr;
+    Painted p{s ? s->get() : nullptr, {}, {}};
+    if (!p.frame) return p;
+    auto box = [&](u32 k, i32 cx, i32 cy) {
+        auto q = b.several<i32, 4>(k, {0, 0, cx, cy});
         return Box{float(q[0]), float(q[1]), float(q[2]), float(q[3])};
     };
-    const Box part = rect(brush::From, {0, 0, float(f->width), float(f->height)});
-    const Box to = rect(brush::To, {0, 0, part.r - part.l, part.b - part.t});
-    if (to.r <= 0 || to.b <= 0) return;
-    const float k = std::min(size[0] / to.r, size[1] / to.b);
-    const float x = (size[0] - to.r * k) / 2, y = (size[1] - to.b * k) / 2;
-    picture(cv, *f, part, {x + to.l * k, y + to.t * k, x + to.r * k, y + to.b * k}, m, clip, opacity);
+    p.from = box(brush::From, p.frame->width, p.frame->height);
+    p.to = box(brush::To, i32(p.from.r - p.from.l), i32(p.from.b - p.from.t));
+    if (p.to.r <= 0 || p.to.b <= 0) p.frame = nullptr;
+    return p;
+}
+
+// Paints w by h pixels with a brush.
+void paint(Canvas& cv, const Resource& b, float w, float h, const Matrix& m, const Box& clip, float opacity) {
+    auto number = [&](u32 k, float d) { return b.number(k, d, cv.now, &cv.moves); };
+    if (b.type == kColorBrush) {
+        const auto c = b.several<float, 4>(color::Color);
+        return fill(cv, {c[0], c[1], c[2], c[3]}, {0, 0, w, h}, m, clip, opacity);
+    }
+    if (b.type == kSurfaceBrush) {
+        const Painted p = painted(b);
+        if (!p.frame) return;
+        // The picture as it is, as large as the sprite, as large as fits, or as small as covers it.
+        const auto it = b.ints.find(brush::Stretch);
+        float kx = w / p.to.r, ky = h / p.to.b;
+        switch (it == b.ints.end() ? 2 : it->second) {
+        case 0: kx = ky = 1; break;
+        case 1: break;
+        case 3: kx = ky = std::max(kx, ky); break;
+        default: kx = ky = std::min(kx, ky);
+        }
+        const float x = (w - p.to.r * kx) * number(brush::Across, .5f), y = (h - p.to.b * ky) * number(brush::Down, .5f);
+        return picture(cv, *p.frame, p.from, {x + p.to.l * kx, y + p.to.t * ky, x + p.to.r * kx, y + p.to.b * ky}, m,
+                       within(clip, moved({0, 0, w, h}, m)), opacity);
+    }
+    auto source = b.type == kNineGrid ? b.ref(grid::Source) : nullptr;
+    if (!source) return;
+    const Painted p = painted(*source);
+    const float l = number(grid::Left, 0), t = number(grid::Top, 0), r = number(grid::Right, 0), d = number(grid::Bottom, 0);
+    const float cx = p.from.r - p.from.l, cy = p.from.b - p.from.t;
+    const float fx[] = {0, l, cx - r, cx}, fy[] = {0, t, cy - d, cy};
+    const float tx[] = {0, l * number(grid::LeftScale, 1), w - r * number(grid::RightScale, 1), w};
+    const float ty[] = {0, t * number(grid::TopScale, 1), h - d * number(grid::BottomScale, 1), h};
+    const auto hollow = b.ints.find(grid::Hollow);
+    for (int i = 0; i < 3; ++i)
+        for (int k = 0; k < 3; ++k) {
+            if (i == 1 && k == 1 && hollow != b.ints.end() && hollow->second) continue;
+            const Box to{tx[k], ty[i], tx[k + 1], ty[i + 1]};
+            if (to.l >= to.r || to.t >= to.b) continue;
+            if (p.frame) picture(cv, *p.frame, {p.from.l + fx[k], p.from.t + fy[i], p.from.l + fx[k + 1], p.from.t + fy[i + 1]}, to, m, clip, opacity);
+            else if (source->type == kColorBrush) {
+                const auto c = source->several<float, 4>(color::Color);
+                fill(cv, {c[0], c[1], c[2], c[3]}, to, m, clip, opacity);
+            }
+        }
 }
 
 void content(Canvas& cv, const Resource& r, const Matrix& m, const Box& clip, float opacity) {
@@ -406,7 +498,8 @@ void content(Canvas& cv, const Resource& r, const Matrix& m, const Box& clip, fl
     picture(cv, *f, {uv.l * f->width, uv.t * f->height, uv.r * f->width, uv.b * f->height}, to, m, clip, opacity);
 }
 
-void visual(Canvas& cv, const Resource& v, const Matrix& parent, Box clip, float opacity, int depth) {
+// cx and cy are the size of the parent.
+void visual(Canvas& cv, const Resource& v, const Matrix& parent, Box clip, float opacity, float cx, float cy, int depth) {
     if (depth > 64) return;
     if (auto it = v.ints.find(vis::Visible); it != v.ints.end() && !it->second) return;
     Matrix m;
@@ -417,23 +510,31 @@ void visual(Canvas& cv, const Resource& v, const Matrix& parent, Box clip, float
     } else if (auto t = v.ref(vis::Transform)) {
         m = transform_of(*t, cv);
     }
-    m.x += v.number(vis::OffsetX, 0, cv.now, &cv.moves);
-    m.y += v.number(vis::OffsetY, 0, cv.now, &cv.moves);
+    const auto offset = v.several<float, 3>(vis::Offset), part = v.several<float, 3>(vis::RelativeOffset);
+    m.x += v.number(vis::OffsetX, 0, cv.now, &cv.moves) + offset[0] + part[0] * cx;
+    m.y += v.number(vis::OffsetY, 0, cv.now, &cv.moves) + offset[1] + part[1] * cy;
     m = m.then(parent);
+    const auto size = v.several<float, 2>(vis::Size), of = v.several<float, 2>(vis::RelativeSize);
+    cx = size[0] + of[0] * cx;
+    cy = size[1] + of[1] * cy;
     if (auto it = v.buffers.find(vis::ClipRect); it != v.buffers.end() && it->second.size() >= 16) {
         Box b;
         std::memcpy(&b, it->second.data(), 16);
         clip = within(clip, moved(b, m));
-    } else if (auto r = v.ref(vis::Clip); r && r->type == kRectangleClip) {
+    } else if (auto r = v.ref(vis::Clip); r && r->type == kRectangleClip && r->ints.count(clips::Inset) && r->ints[clips::Inset]) {
+        const auto q = r->several<float, 4>(clips::Insets);
+        clip = within(clip, moved({q[0], q[1], cx - q[2], cy - q[3]}, m));
+    } else if (r && r->type == kRectangleClip) {
         auto n = [&](u32 k, float d) { return r->number(k, d, cv.now, &cv.moves); };
         clip = within(clip, moved({n(5, -1e6f), n(6, -1e6f), n(7, 1e6f), n(8, 1e6f)}, m));
     }
+    opacity *= v.number(vis::Opacity, 1, cv.now, &cv.moves);
     if (auto e = v.ref(vis::Effect); e && e->type == kEffectGroup) opacity *= e->number(1, 1, cv.now, &cv.moves);
     if (clip.l >= clip.r || clip.t >= clip.b) return;
-    if (v.type == kSprite) sprite_content(cv, v, m, clip, opacity);
+    if (auto b = v.type == kSprite ? v.ref(sprite::Brush) : nullptr; b && cx > 0 && cy > 0) paint(cv, *b, cx, cy, m, clip, opacity);
     if (auto r = v.ref(vis::Content)) content(cv, *r, m, clip, opacity);
     for (auto& k : v.children)
-        if (k) visual(cv, *k, m, clip, opacity, depth + 1);
+        if (k) visual(cv, *k, m, clip, opacity, cx, cy, depth + 1);
 }
 
 bool Channel::draw() {
@@ -472,7 +573,7 @@ bool Channel::draw() {
         // Drawn aside first: only what is different from before goes to the screen.
         sheet.assign(size_t(cx) * size_t(cy), 0);
         Canvas cv{sheet.data(), cx, cy, now_ns()};
-        visual(cv, *root, {}, {0, 0, float(cx), float(cy)}, 1, 0);
+        visual(cv, *root, {}, {0, 0, float(cx), float(cy)}, 1, float(cx), float(cy), 0);
         moves |= cv.moves;
         Rect r{cx, cy, 0, 0};
         for (i32 y = 0; y < cy; ++y) {
@@ -544,6 +645,14 @@ void redraw_soon() {
     }).detach();
 }
 
+std::vector<std::shared_ptr<Surface>> drawn_surfaces() {
+    std::vector<std::shared_ptr<Surface>> all;
+    std::lock_guard lk(g_mu);
+    for (auto& w : g_drawn)
+        if (auto s = w.lock()) all.push_back(std::move(s));
+    return all;
+}
+
 }  // namespace
 
 std::shared_ptr<Frame> shown_frame(u64 surface) {
@@ -554,13 +663,11 @@ bool show_frame(u64 surface, std::shared_ptr<Frame> f) {
     auto s = object_as<Surface>(surface);
     if (!s) return false;
     s->set(std::move(f));
-    std::shared_ptr<Surface> drawn;
-    {
-        std::lock_guard lk(g_mu);
-        drawn = g_token_surface.lock();
-    }
     // A texture of surfaces is read where the program draws on it, which it does not while this runs.
-    if (auto t = drawn ? drawn->get() : nullptr; t && t->live) redraw();
+    bool live = false;
+    for (auto& d : drawn_surfaces())
+        if (auto t = d->get()) live |= t->live != nullptr;
+    if (live) redraw();
     else redraw_soon();
     return true;
 }
@@ -573,13 +680,14 @@ void frame_shown(u64 surface) {
     s->slot->add(1, nullptr);
 }
 void show_texture(std::shared_ptr<Frame> f) {
-    std::shared_ptr<Surface> s;
-    {
-        std::lock_guard lk(g_mu);
-        s = g_token_surface.lock();
-    }
-    if (!s) return;
-    s->set(std::move(f));
+    const auto drawn = drawn_surfaces();
+    if (!f || drawn.empty()) return;
+    // One of a surface whose texture is not known: then it is the last one's.
+    const bool known = std::any_of(drawn.begin(), drawn.end(), [&](auto& s) {
+        auto had = s->get();
+        return had && had->source == f->source;
+    });
+    if (!known) drawn.back()->set(std::move(f));
     redraw();
 }
 
@@ -589,21 +697,32 @@ void show_texture(std::shared_ptr<Frame> f) {
 NTSYS(NtCreateCompositionSurfaceHandle) {
     if (!c.arg(2)) return st::INVALID_PARAMETER;
     auto s = std::make_shared<Surface>();
-    if (c.th) s->slot = std::exchange(c.th->chain_slot, {}).lock();
+    if (c.th) {
+        s->slot = std::exchange(c.th->chain_slot, {}).lock();
+        s->texture = std::exchange(c.th->shared_picture, {});
+    }
     put_word(c.arg(2), handles().insert(s, c.arg32(1)));
     return st::SUCCESS;
 }
 NTSYS(NtBindCompositionSurface) { return object_as<Surface>(c.arg(0)) ? st::SUCCESS : st::INVALID_HANDLE; }
 NTSYS(NtUnBindCompositionSurface) { return object_as<Surface>(c.arg(0)) ? st::SUCCESS : st::INVALID_HANDLE; }
 
-// NtTokenManagerCreateCompositionTokenHandle({surface, 0, width, height, ...}*, 1, count, ...): what is drawn
-// next goes to that surface. dcomp.dll never asks for the token itself.
+// NtTokenManagerCreateCompositionTokenHandle({surface, RECT}*, how many, of how many surfaces, ...): what was drawn on these parts
+// is to be seen. dcomp.dll never asks for the token itself. It puts what a program draws into a texture, and makes another one when
+// that is full; the present that follows is of one of them only. It has shared each just before it made the surface, on the same thread.
 NTSYS(NtTokenManagerCreateCompositionTokenHandle) {
-    if (!c.arg(0)) return st::INVALID_PARAMETER;
-    auto s = object_as<Surface>(get_word(c.arg(0)));
-    if (!s) return st::INVALID_HANDLE;
+    const u64 parts = c.arg(0), step = programs_own(parts) ? 20 : 24;
+    if (!parts || !c.arg32(1)) return st::INVALID_PARAMETER;
+    std::vector<std::shared_ptr<Surface>> drawn;
+    for (u64 i = 0; i < c.arg32(1); ++i) {
+        auto s = object_as<Surface>(get_word(parts + i * step));
+        if (!s) return st::INVALID_HANDLE;
+        if (std::find(drawn.begin(), drawn.end(), s) == drawn.end()) drawn.push_back(std::move(s));
+    }
+    for (auto& s : drawn)
+        if (auto t = s->texture.lock()) s->set(live_frame(t));
     std::lock_guard lk(g_mu);
-    g_token_surface = s;
+    g_drawn.assign(drawn.begin(), drawn.end());
     return st::SUCCESS;
 }
 
@@ -684,6 +803,27 @@ NTSYS(NtDCompositionCommitChannel) {
         if (c.arg(2)) *gp<u32>(c.arg(2)) = 0;
     }
     redraw();
+    ch->tell();
+    return st::SUCCESS;
+}
+
+// NtDCompositionSetChannelCommitCompletionEvent(channel, event or 0). Office draws the next picture only when this has come.
+NTSYS(NtDCompositionSetChannelCommitCompletionEvent) {
+    auto ch = object_as<Channel>(c.arg(0));
+    if (!ch) return st::INVALID_HANDLE;
+    std::shared_ptr<Event> event;
+    if (c.arg(1)) {
+        NTSTATUS s;
+        event = ref_as<Event>(c.arg(1), pn::ObjType::Event, s);
+        if (!event) return s;
+    }
+    bool before;
+    {
+        std::lock_guard lk(ch->mu);
+        ch->completed = std::move(event);
+        before = ch->commits;
+    }
+    if (before) ch->tell();  // what was committed before is on the screen already
     return st::SUCCESS;
 }
 
@@ -708,6 +848,14 @@ NTSYS(NtDCompositionGetFrameStatistics) {
         *gp<u64>(p + 0x18) = second;
         *gp<u64>(p + 0x20) = (now / frame + 1) * frame;
     }
+    return st::SUCCESS;
+}
+
+// NtCreateCompositionInputSink({u32 size; u64 kind@8; u64 hwnd@0x10...}, handle* out, 8, 0). Office's windows are not
+// drawn without one: it gives up the target it has just made.
+NTSYS(NtCreateCompositionInputSink) {
+    if (!c.arg(0) || !c.arg(1)) return st::INVALID_PARAMETER;
+    put_word(c.arg(1), handles().insert(std::make_shared<InputSink>(), 0x1F0003));
     return st::SUCCESS;
 }
 

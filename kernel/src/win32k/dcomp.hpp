@@ -7,6 +7,8 @@
 
 namespace pn::win32k {
 
+namespace dxgk { struct Object; }
+
 // A picture a composition surface shows.
 struct Frame {
     i32 width = 0, height = 0;
@@ -22,8 +24,9 @@ struct Frame {
 bool show_frame(u64 surface, std::shared_ptr<Frame> f);
 void frame_shown(u64 surface);  // the swap chain of this surface may draw the next one
 std::shared_ptr<Frame> shown_frame(u64 surface);  // the last one, or null
-// The texture that the surfaces of a DirectComposition device live in was drawn on: the surface
-// is the one the last composition token of this process was made for.
+// A texture that surfaces of a DirectComposition device live in was drawn on.
 void show_texture(std::shared_ptr<Frame> f);
+// Such a texture as a picture: what is drawn on it is seen without another call.
+std::shared_ptr<Frame> live_frame(const std::shared_ptr<dxgk::Object>& allocation);
 
 }  // namespace pn::win32k

@@ -640,6 +640,10 @@ NTSYS(NtGdiDdDDIShareObjects) {
         if (it == g_objects.end()) return st::INVALID_PARAMETER;
         o->objects.push_back(it->second);
     }
+    if (c.th && !o->objects.empty()) {
+        const auto& first = o->objects[0];
+        c.th->shared_picture = first->type == Object::Resource && !first->whole.empty() ? first->whole[0] : first;
+    }
     put_word(c.arg(4), handles().insert(o, c.arg32(3)));
     return st::SUCCESS;
 }
@@ -746,25 +750,33 @@ static void to_8_bits(const decltype(Object::what)& a, u64 memory, std::vector<u
     }
 }
 
+std::shared_ptr<Frame> live_frame(const std::shared_ptr<Object>& allocation) {
+    if (!allocation || allocation->type != Object::Allocation || !allocation->memory) return nullptr;
+    auto f = new_frame(0);
+    f->width = static_cast<i32>(allocation->what.width);
+    f->height = static_cast<i32>(allocation->what.height);
+    f->source = allocation;
+    f->live = gp<u8>(allocation->memory);
+    f->pitch = allocation->what.pitch;
+    return f;
+}
+
 // A present to DirectComposition. The token at 0x168 {model, ...} says how: 2 is a frame of a swap
 // chain {fence value@0x178, surface handle@0x180}, 7 the end of drawing on the surfaces' texture.
 static NTSTATUS present_composed(Thread* th, u64 p, u32 flags, const std::shared_ptr<Object>& src, bool rgba, const std::vector<u32>& made) {
     u32 model = *gp<u32>(p + 0x168);
-    auto& a = src->what;
-    auto f = new_frame(model == 2 ? size_t(a.width) * a.height : 0);
-    f->width = static_cast<i32>(a.width);
-    f->height = static_cast<i32>(a.height);
     if (model == 7) {
-        f->source = src;
-        f->live = gp<u8>(src->memory);
-        f->pitch = a.pitch;
-        show_texture(f);
+        show_texture(live_frame(src));
         return st::SUCCESS;
     }
     if (model != 2) {
         PN_INFO("[dxgk] present flags %x with token model %u is not supported", flags, model);
         return st::NOT_SUPPORTED;
     }
+    auto& a = src->what;
+    auto f = new_frame(size_t(a.width) * a.height);
+    f->width = static_cast<i32>(a.width);
+    f->height = static_cast<i32>(a.height);
     // The program may have drawn only some rectangles {count@0x494, up to 16 of them}; the rest stays as it was.
     std::vector<Rect> parts{{0, 0, f->width, f->height}};
     if (u32 n = *gp<u32>(p + 0x494); n && n <= 16) {
