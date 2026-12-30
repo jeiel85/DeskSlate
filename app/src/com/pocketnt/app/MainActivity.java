@@ -201,6 +201,7 @@ public final class MainActivity extends PanelActivity {
         super.onActivityResult(request, result, data);
         if (request == Setup.PICK && result == RESULT_OK && data != null && data.getData() != null && setup != null)
             setup.picked(data.getData());
+        if (request == Defender.PICK && result == RESULT_OK && data != null && data.getData() != null) Defender.picked(this, data.getData());
     }
 
     // ---- The desktop ----

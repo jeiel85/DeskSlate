@@ -1,6 +1,7 @@
 package com.pocketnt.app;
 
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
@@ -17,8 +18,10 @@ import java.io.IOException;
  * image that was made from, and is added once somebody wants it. The scan is Windows' affair (shell/scan.cpp).
  */
 final class Defender {
+    static final int PICK = 3;  // the request code of the file chooser
     private static final long SIZE = 600_000_000L;  // twice what it takes: Defender copies its list of threats before it reads it
     private static final String PROGRAM = "Program Files/Windows Defender/MpCmdRun.exe";
+    private static final String AGENT = "Windows/UUS/uusp.json";  // Defender's service does not start without what is there
 
     private static volatile boolean working, cancelled;
     private static volatile Process process;
@@ -28,7 +31,7 @@ final class Defender {
 
     static void show(MainActivity a) {
         Kernel k = a.session.kernel;
-        if (new File(k.root(), PROGRAM).isFile()) {
+        if (new File(k.root(), PROGRAM).isFile() && new File(k.root(), AGENT).isFile()) {
             String[] where = {"C:\\Users\\user", "C:\\"};
             CharSequence[] names = {MainActivity.twoLines(a.getString(R.string.scan_mine), where[0]),
                     MainActivity.twoLines(a.getString(R.string.scan_all), a.getString(R.string.scan_all_about))};
@@ -44,10 +47,26 @@ final class Defender {
         }
         WindowsImage image = Programs32.installed(a);
         Uri here = image == null ? null : image.here(a);
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(R.string.bar_scan);
-        if (here == null) b.setMessage(R.string.scan_no_image).setPositiveButton(R.string.next, null).show();
-        else b.setMessage(a.getString(R.string.scan_add, Programs32.gb(SIZE))).setPositiveButton(R.string.add32_add, (d, w) -> begin(a, here))
-                .setNegativeButton(R.string.later, null).show();
+        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(R.string.bar_scan).setNegativeButton(R.string.later, null);
+        if (here != null) b.setMessage(a.getString(R.string.scan_add, Programs32.gb(SIZE))).setPositiveButton(R.string.add32_add, (d, w) -> begin(a, here));
+        else b.setMessage(a.getString(R.string.scan_pick, Programs32.gb(SIZE))).setPositiveButton(R.string.get_own_button, (d, w) -> pick(a));
+        b.show();
+    }
+
+    /** Android shows an app only the files in Download that it has put there itself: not a copy from a computer. */
+    private static void pick(MainActivity a) {
+        try {
+            a.startActivityForResult(Setup.chooser(), PICK);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(a, R.string.error_no_chooser, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** The file the user chose. Whether it is of the Windows that is installed, `pntsetup` looks. */
+    static void picked(MainActivity a, Uri file) {
+        long size = WindowsImage.sizeOf(a, file);
+        if (WindowsImage.ofSize(size) != null) begin(a, file);
+        else Toast.makeText(a, size < 0 ? a.getString(R.string.error_open) : a.getString(R.string.error_other_file, WindowsImage.VERSION), Toast.LENGTH_LONG).show();
     }
 
     private static void cancel() {

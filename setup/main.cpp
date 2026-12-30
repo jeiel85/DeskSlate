@@ -174,10 +174,14 @@ void choose_x86(Entry& root, const Node& image, const std::string& lang) {
 }
 
 // Defender, for scans that the user asks for. Its driver, which would watch files, is of no use here.
+// When its service first runs it asks the Windows Update Agent, which ends it if files are missing: a root made before 0.2.6
+// has none of them. With uusp.json that agent is there for all programs (kernel/src/fs.cpp), so 32-bit ones get theirs, too.
 void choose_defender(Entry& root, const Node& image, const std::string& lang) {
     if (!at(image, "Program Files/Windows Defender/MpCmdRun.exe")) fail("This edition has no Defender.");
     parts(root, image, lang, {"Program Files/Windows Defender", "ProgramData/Microsoft/Windows Defender",
-                              "Windows/UUS/arm64/UpdatePolicyCore.dll"});
+                              "Windows/UUS/arm64/UpdatePolicyCore.dll", "Windows/UUS/arm64/UusBrain.dll", "Windows/UUS/arm64/wuapicore.dll",
+                              "Windows/UUS/arm64/wupscore.dll", "Windows/UUS/arm64/wutrust.dll", "Windows/UUS/arm64/en-US/wuapicore.dll.mui",
+                              "Windows/UUS/arm64/{lang}/wuapicore.dll.mui", "Windows/UUS/x86", "Windows/UUS/uusp.json"});
 }
 
 Entry choose(const Node& image, const std::string& lang, bool edge) {

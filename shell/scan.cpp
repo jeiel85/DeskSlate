@@ -20,7 +20,8 @@ namespace scan {
 
 namespace {
 
-constexpr wchar_t kNoAnswer[] = L"0x800106ba";  // RPC_S_SERVER_UNAVAILABLE
+// RPC_S_SERVER_UNAVAILABLE and EPT_S_NOT_REGISTERED: the service has only just started.
+constexpr const wchar_t *kNoAnswer[] = {L"0x800106ba", L"0x800106d9"};
 constexpr ULONGLONG kPatience = 90'000;
 
 struct Job {
@@ -161,13 +162,18 @@ void list_threats(Job &job) {
     if (at < said.size()) job.threats += L"...";
 }
 
+bool too_early(const std::wstring &said) {
+    for (const wchar_t *code : kNoAnswer) if (said.find(code) != std::wstring::npos) return true;
+    return false;
+}
+
 void work(Job &job) {
     const ULONGLONG since = GetTickCount64();
     if (!start_service()) {
         job.code = GetLastError();
     } else {
         do job.code = ask(args(job.what), job.said, &job.stop);
-        while (job.said.find(kNoAnswer) != std::wstring::npos && !job.stop && GetTickCount64() - since < kPatience && (Sleep(1000), true));
+        while (too_early(job.said) && !job.stop && GetTickCount64() - since < kPatience && (Sleep(1000), true));
         if (job.code && !failed(job)) list_threats(job);
     }
     if (job.stop) {  // the service goes on without the one who asked
