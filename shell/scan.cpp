@@ -135,6 +135,18 @@ std::vector<std::wstring> meant(const std::wstring &shown) {
     return all;
 }
 
+// A line without the spaces that put the lines below each other. A path keeps its own.
+std::wstring tidy(const std::wstring &said) {
+    std::wstring line;
+    const size_t path = said.find(L":\\");  // after the drive's letter
+    for (size_t i = 0; i < said.size(); i++) {
+        if (said[i] == L'\r') continue;
+        const bool in_path = path != std::wstring::npos && i + 1 >= path;
+        if (in_path || said[i] != L' ' || (!line.empty() && line.back() != L' ')) line += said[i];
+    }
+    return line;
+}
+
 // What Defender says about each threat stands below a line of "=", in Windows' language.
 void list_threats(Job &job) {
     const std::wstring &said = job.said;
@@ -143,11 +155,7 @@ void list_threats(Job &job) {
     at = at == std::wstring::npos ? said.size() : said.find(L'\n', at);
     while (at < said.size() && lines < 24 && !job.stop) {
         const size_t end = std::min(said.find(L'\n', at + 1), said.size());
-        std::wstring line;
-        for (wchar_t c : said.substr(at + 1, end - at - 1)) {
-            if (c == L'\r') continue;
-            if (c != L' ' || (!line.empty() && line.back() != L' ')) line += c;
-        }
+        std::wstring line = tidy(said.substr(at + 1, end - at - 1));
         at = end;
         if (line.empty() || line.starts_with(L"--")) continue;
         const size_t colon = line.find(L":\\");
