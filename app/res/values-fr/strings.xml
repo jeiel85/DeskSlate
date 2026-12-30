@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Ce téléphone n\'a pas d\'appli pour choisir des fichiers.</string>
     <string name="error_no_browser">Aucun navigateur n\'est installé. La page est %1$s</string>
     <string name="error_setup">L\'installation s\'est arrêtée : %1$s</string>
+    <string name="setup_killed">Android a arrêté l\'installation à l\'étape « %1$s », sans doute pour libérer de la mémoire. Fermez les autres applications, branchez le téléphone, gardez DeskSlate au premier plan et relancez l\'installation. Ce qui a été téléchargé est conservé.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Afficher ou masquer le menu</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Bouton du clavier à l\'écran</string>
     <string name="keyboard_back">Retour d\'Android ouvre le clavier</string>
     <string name="keyboard_back_on">Retour ouvre maintenant le clavier. Accueil d\'Android permet de quitter DeskSlate.</string>
+    <string name="screen_keys">Touches à l’écran</string>
+    <string name="screen_keys_place">Placer</string>
+    <string name="screen_keys_hide">Masquer</string>
+    <string name="screen_keys_done">Faites glisser chaque touche où vous voulez. Un appui change sa taille. Appuyez ici quand vous avez terminé.</string>
     <string name="bar_display">Affichage</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Préréglages</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Échelle : %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Lisser l\'image lors du zoom</string>
     <string name="display_smooth_zoom_about">En taille réelle (1:1), l\'image est toujours nette. Désactivez cette option pour voir des pixels nets, sans lissage, même en zoomant.</string>
-    <string name="display_turn">Faire pivoter le Bureau avec le téléphone</string>
+    <string name="display_stretch">Étirer l\'image sur tout l\'écran</string>
+    <string name="display_stretch_about">Pour les jeux en petite résolution comme 640 x 480, qui laissent sinon du noir sur les côtés. Les formes s\'élargissent.</string>
+    <string name="display_lies">Orientation du Bureau</string>
+    <string name="display_landscape">Paysage</string>
+    <string name="display_upright">Portrait</string>
+    <string name="display_turn">Selon la position du téléphone</string>
     <string name="display_clear">Laisser libres la caméra et la barre de gestes</string>
     <string name="display_gpu">Direct3D 11 est dessiné par le GPU du téléphone : %1$s</string>
     <string name="display_no_gpu">Direct3D est dessiné par le processeur, sans le GPU du téléphone</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">Fenêtre séparée</string>
     <string name="bar_shortcut">Ajouter à l\'écran d\'accueil</string>
     <string name="bar_start_home">Démarrer sur l\'écran d\'accueil</string>
+    <string name="bar_start_listed">Démarrer parmi les applis d’Android</string>
     <string name="bar_storage">Stockage du téléphone</string>
     <string name="bar_again">Réinstaller Windows</string>
     <string name="bar_log">Journal</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Cet écran d\'accueil n\'accepte pas les raccourcis.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Taille du pointeur : %1$d %%</string>
     <string name="mouse_dock">Boutons de la souris</string>
     <string name="mouse_dock_off">Toucher : bouton gauche. Deux doigts : bouton droit. Appui long : glisser.</string>
     <string name="mouse_left">Gauche</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Vérifiez-le, puis envoyez-le</string>
     <string name="report_github">Enregistrer et ouvrir GitHub</string>
     <string name="report_share">Partager</string>
-    <string name="report_saved">Le journal est enregistré</string>
+    <string name="report_what">Quel est le problème, en quelques mots ?</string>
+    <string name="report_example">Telegram se ferme après la connexion</string>
+    <string name="report_program">Cela concerne un seul programme</string>
     <string name="report_attach">C\'est un fichier texte sur votre téléphone :\n\n%1$s\n\nVeuillez le joindre au dernier champ du formulaire sur GitHub : touchez le champ, puis « Paste, drop, or click to add files ». Les noms de vos fichiers et les adresses Web en ont été retirés ; vous pouvez l\'ouvrir avant de l\'envoyer.</string>
     <string name="report_open">Ouvrir GitHub</string>
     <string name="report_copied">Le rapport est copié. Collez-le dans le dernier champ du formulaire.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Outils de tous les jours</string>
     <string name="program_find">Trouver des fichiers par leur nom</string>
     <string name="kept_developer">Désactiver les limites pour les processus enfant</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Vous aimez DeskSlate ?</string>
+    <string name="star_why">Il est gratuit et open source. Une étoile sur GitHub nous encourage à continuer.</string>
+    <string name="star_give">Donner une étoile au projet</string>
+    <string name="star_given">J’en ai déjà donné une</string>
+    <string name="star_asked">Avez-vous donné une étoile ?</string>
+    <string name="star_not_yet">Pas encore</string>
+    <string name="star_thanks">Merci ! Cela compte beaucoup pour nous.</string>
+    <string name="about">À propos de DeskSlate</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_updates">Rechercher une nouvelle version</string>
+    <string name="about_site">Site web</string>
+    <string name="about_source">Code source sur GitHub</string>
+    <string name="about_license">Licence : GNU GPL 3.0</string>
+    <string name="bar_external">Écran externe</string>
+    <string name="bar_external_phone">Écran du téléphone</string>
+    <string name="display_external_auto">Afficher automatiquement sur l’écran externe</string>
+    <string name="display_external_auto_about">Lorsqu’un écran externe est branché, Windows s’y affiche automatiquement et le téléphone devient un pavé tactile.</string>
+    <string name="display_external_fill">Remplir l’écran externe (étirer)</string>
+    <string name="display_external_fill_about">Étire le bureau pour remplir l’écran externe sans bandes noires. Utile quand un écran 16:10 reçoit un signal 16:9.</string>
+    <string name="external_none">Aucun écran externe connecté.</string>
+    <string name="external_pick">Choisir l’écran externe</string>
+    <string name="external_failed">Impossible d’afficher Windows sur l’écran externe.</string>
+    <string name="external_notif_text">Écran externe : %1$s</string>
+    <string name="external_return_phone">Revenir au téléphone</string>
+    <string name="external_return_short">Téléphone</string>
+    <string name="external_touchpad_title">Mode pavé tactile</string>
+    <string name="external_touchpad_hint">1 doigt : déplacer · Toucher : clic · 2 doigts : défiler / clic droit · Maintenir : glisser</string>
 </resources>

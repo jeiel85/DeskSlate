@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Na tym telefonie nie ma aplikacji do wybierania plików.</string>
     <string name="error_no_browser">Brak przeglądarki. Adres strony: %1$s</string>
     <string name="error_setup">Instalacja została przerwana: %1$s</string>
+    <string name="setup_killed">Android zakończył instalację na etapie „%1$s”, najpewniej aby zwolnić pamięć. Zamknij inne aplikacje, podłącz telefon do ładowarki, zostaw DeskSlate na pierwszym planie i uruchom instalację ponownie. To, co pobrano, zostaje.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Pokaż lub ukryj menu</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Przycisk klawiatury na ekranie</string>
     <string name="keyboard_back">Wstecz w Androidzie otwiera klawiaturę</string>
     <string name="keyboard_back_on">Wstecz otwiera teraz klawiaturę. Aby opuścić DeskSlate, użyj ekranu głównego Androida.</string>
+    <string name="screen_keys">Klawisze na ekranie</string>
+    <string name="screen_keys_place">Rozmieść</string>
+    <string name="screen_keys_hide">Ukryj</string>
+    <string name="screen_keys_done">Przeciągnij każdy klawisz tam, gdzie chcesz. Dotknięcie zmienia jego rozmiar. Dotknij tutaj, gdy skończysz.</string>
     <string name="bar_display">Ekran</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Gotowe ustawienia</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Skala: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Wygładzanie przy powiększeniu</string>
     <string name="display_smooth_zoom_about">Widok 1:1 jest zawsze ostry. Wyłącz, aby także po powiększeniu piksele były ostre, bez wygładzania.</string>
-    <string name="display_turn">Obracaj pulpit razem z telefonem</string>
+    <string name="display_stretch">Rozciągnij obraz na cały ekran</string>
+    <string name="display_stretch_about">Dla gier w małej rozdzielczości, np. 640 x 480, które inaczej zostawiają czerń po bokach. Kształty będą szersze.</string>
+    <string name="display_lies">Orientacja pulpitu</string>
+    <string name="display_landscape">Pozioma</string>
+    <string name="display_upright">Pionowa</string>
+    <string name="display_turn">Zgodnie z ułożeniem telefonu</string>
     <string name="display_clear">Omijaj aparat i pasek gestów</string>
     <string name="display_gpu">Direct3D 11 obsługuje GPU telefonu: %1$s</string>
     <string name="display_no_gpu">Direct3D obsługuje procesor, bez GPU telefonu</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">W osobnym oknie</string>
     <string name="bar_shortcut">Dodaj do ekranu głównego</string>
     <string name="bar_start_home">Start na ekranie głównym</string>
+    <string name="bar_start_listed">Start wśród aplikacji Androida</string>
     <string name="bar_storage">Pamięć telefonu</string>
     <string name="bar_again">Zainstaluj ponownie Windows</string>
     <string name="bar_log">Dziennik</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Ten ekran główny nie obsługuje skrótów.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Rozmiar wskaźnika: %1$d%%</string>
     <string name="mouse_dock">Przyciski myszy</string>
     <string name="mouse_dock_off">Dotknięcie: lewy przycisk. Dwa palce: prawy przycisk. Przytrzymanie: przeciąganie.</string>
     <string name="mouse_left">Lewy</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Sprawdź i wyślij</string>
     <string name="report_github">Zapisz i otwórz GitHub</string>
     <string name="report_share">Udostępnij</string>
-    <string name="report_saved">Dziennik został zapisany</string>
+    <string name="report_what">Co nie działa, w kilku słowach?</string>
+    <string name="report_example">Telegram zamyka się po zalogowaniu</string>
+    <string name="report_program">Dotyczy jednego programu</string>
     <string name="report_attach">To plik tekstowy na Twoim telefonie:\n\n%1$s\n\nDołącz go do ostatniego pola formularza na GitHub: dotknij pola, a potem „Paste, drop, or click to add files”. Nazwy Twoich plików i adresy internetowe zostały usunięte; przed wysłaniem możesz otworzyć plik.</string>
     <string name="report_open">Otwórz GitHub</string>
     <string name="report_copied">Raport został skopiowany. Wklej go w ostatnim polu formularza.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Narzędzia na co dzień</string>
     <string name="program_find">Wyszukiwanie plików po nazwie</string>
     <string name="kept_developer">Wyłącz ograniczenia procesów podrzędnych aplikacji</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Podoba Ci się DeskSlate?</string>
+    <string name="star_why">Jest darmowy i ma otwarty kod. Gwiazdka na GitHubie zachęca nas do dalszej pracy.</string>
+    <string name="star_give">Daj projektowi gwiazdkę</string>
+    <string name="star_given">Gwiazdka już dana</string>
+    <string name="star_asked">Czy projekt dostał gwiazdkę?</string>
+    <string name="star_not_yet">Jeszcze nie</string>
+    <string name="star_thanks">Dziękujemy! To dla nas dużo znaczy.</string>
+    <string name="about">O DeskSlate</string>
+    <string name="about_version">Wersja %1$s</string>
+    <string name="about_updates">Sprawdź, czy jest nowa wersja</string>
+    <string name="about_site">Strona internetowa</string>
+    <string name="about_source">Kod źródłowy na GitHubie</string>
+    <string name="about_license">Licencja: GNU GPL 3.0</string>
+    <string name="bar_external">Ekran zewnętrzny</string>
+    <string name="bar_external_phone">Ekran telefonu</string>
+    <string name="display_external_auto">Automatycznie wyświetlaj na ekranie zewnętrznym</string>
+    <string name="display_external_auto_about">Po podłączeniu monitora zewnętrznego system Windows pojawia się na nim automatycznie, a telefon staje się touchpadem.</string>
+    <string name="display_external_fill">Wypełnij ekran zewnętrzny (rozciągnij)</string>
+    <string name="display_external_fill_about">Rozciąga pulpit na cały ekran zewnętrzny bez czarnych pasów. Przydatne, gdy monitor 16:10 otrzymuje sygnał 16:9.</string>
+    <string name="external_none">Brak podłączonego ekranu zewnętrznego.</string>
+    <string name="external_pick">Wybierz ekran zewnętrzny</string>
+    <string name="external_failed">Nie udało się wyświetlić systemu Windows na ekranie zewnętrznym.</string>
+    <string name="external_notif_text">Ekran zewnętrzny: %1$s</string>
+    <string name="external_return_phone">Wróć do telefonu</string>
+    <string name="external_return_short">Telefon</string>
+    <string name="external_touchpad_title">Tryb touchpada</string>
+    <string name="external_touchpad_hint">1 palec: ruch · Stuknięcie: kliknięcie · 2 palce: przewijanie / prawy przycisk · Przytrzymanie: przeciąganie</string>
 </resources>

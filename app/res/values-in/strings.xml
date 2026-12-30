@@ -79,6 +79,7 @@
     <string name="error_no_chooser">Ponsel ini tidak memiliki aplikasi untuk memilih file.</string>
     <string name="error_no_browser">Tidak ada browser. Alamat halamannya %1$s</string>
     <string name="error_setup">Penginstalan terhenti: %1$s</string>
+    <string name="setup_killed">Android menghentikan penyiapan pada langkah “%1$s”, kemungkinan besar untuk mengosongkan memori. Tutup aplikasi lain, sambungkan ponsel ke pengisi daya, biarkan DeskSlate tetap di depan, lalu mulai lagi. Yang sudah diunduh tetap tersimpan.</string>
     <string name="bar_handle">Tampilkan atau sembunyikan menu</string>
     <string name="bar_hint">Ketuk di sini untuk membuka menu: keyboard, program, dan lainnya</string>
     <string name="bar_awake">Biarkan layar tetap aktif</string>
@@ -93,6 +94,10 @@
     <string name="keyboard_button">Tombol keyboard di layar</string>
     <string name="keyboard_back">Tombol Kembali Android membuka keyboard</string>
     <string name="keyboard_back_on">Sekarang Kembali membuka keyboard. Untuk keluar dari DeskSlate, gunakan tombol Beranda Android.</string>
+    <string name="screen_keys">Tombol di layar</string>
+    <string name="screen_keys_place">Atur letak</string>
+    <string name="screen_keys_hide">Sembunyikan</string>
+    <string name="screen_keys_done">Seret setiap tombol ke tempat yang diinginkan. Ketuk untuk mengubah ukurannya. Ketuk di sini jika sudah selesai.</string>
     <string name="bar_display">Tampilan</string>
     <string name="display_auto">Otomatis</string>
     <string name="display_presets">Preset</string>
@@ -100,7 +105,12 @@
     <string name="display_scale_custom_value">Skala: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Haluskan gambar saat di-zoom</string>
     <string name="display_smooth_zoom_about">Tampilan 1:1 selalu tajam. Nonaktifkan agar piksel tetap tajam tanpa dihaluskan, bahkan saat diperbesar.</string>
-    <string name="display_turn">Putar desktop mengikuti ponsel</string>
+    <string name="display_stretch">Regangkan gambar ke seluruh layar</string>
+    <string name="display_stretch_about">Untuk game beresolusi kecil seperti 640 x 480, yang jika tidak menyisakan hitam di sisi. Bentuk menjadi lebih lebar.</string>
+    <string name="display_lies">Orientasi desktop</string>
+    <string name="display_landscape">Lanskap</string>
+    <string name="display_upright">Potret</string>
+    <string name="display_turn">Mengikuti posisi ponsel</string>
     <string name="display_clear">Jangan tutupi kamera dan bilah gestur</string>
     <string name="display_gpu">Direct3D 11 digambar oleh GPU ponsel: %1$s</string>
     <string name="display_no_gpu">Direct3D digambar oleh prosesor, tanpa GPU ponsel</string>
@@ -119,12 +129,14 @@
     <string name="bar_own_window">Di jendela sendiri</string>
     <string name="bar_shortcut">Tambahkan ke layar utama</string>
     <string name="bar_start_home">Mulai di layar utama</string>
+    <string name="bar_start_listed">Mulai di antara aplikasi Android</string>
     <string name="bar_storage">Penyimpanan ponsel</string>
     <string name="bar_again">Instal ulang Windows</string>
     <string name="bar_log">Log</string>
     <string name="bar_desktop">Ke desktop</string>
     <string name="no_window">Buka program terlebih dahulu.</string>
     <string name="no_shortcuts">Layar utama ini tidak mendukung pintasan.</string>
+    <string name="pointer_size">Ukuran penunjuk: %1$d%%</string>
     <string name="mouse_dock">Tombol mouse</string>
     <string name="mouse_dock_off">Ketuk: tombol kiri. Dua jari: tombol kanan. Tekan lama: tarik.</string>
     <string name="mouse_left">Kiri</string>
@@ -173,7 +185,9 @@
     <string name="report_title">Periksa dulu, lalu kirim</string>
     <string name="report_github">Simpan dan buka GitHub</string>
     <string name="report_share">Bagikan</string>
-    <string name="report_saved">Log telah disimpan</string>
+    <string name="report_what">Apa masalahnya, secara singkat?</string>
+    <string name="report_example">Telegram tertutup setelah masuk</string>
+    <string name="report_program">Ini tentang satu program</string>
     <string name="report_attach">Ini file teks di ponsel Anda:\n\n%1$s\n\nLampirkan file ini ke kolom terakhir formulir di GitHub: ketuk kolomnya, lalu “Paste, drop, or click to add files”. Nama file Anda dan alamat web sudah dihapus dari log; Anda dapat membukanya sebelum mengirim.</string>
     <string name="report_open">Buka GitHub</string>
     <string name="report_copied">Laporan telah disalin. Tempelkan ke kolom terakhir formulir.</string>
@@ -266,4 +280,33 @@
     <string name="programs_everyday">Alat sehari-hari</string>
     <string name="program_find">Mencari file menurut namanya</string>
     <string name="kept_developer">Nonaktifkan batasan proses turunan</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Suka DeskSlate?</string>
+    <string name="star_why">Gratis dan bersumber terbuka. Satu bintang di GitHub menyemangati kami untuk terus maju.</string>
+    <string name="star_give">Beri proyek ini bintang</string>
+    <string name="star_given">Saya sudah memberikannya</string>
+    <string name="star_asked">Sudah memberi bintang?</string>
+    <string name="star_not_yet">Belum</string>
+    <string name="star_thanks">Terima kasih! Ini sangat berarti bagi kami.</string>
+    <string name="about">Tentang DeskSlate</string>
+    <string name="about_version">Versi %1$s</string>
+    <string name="about_updates">Periksa versi baru</string>
+    <string name="about_site">Situs web</string>
+    <string name="about_source">Kode sumber di GitHub</string>
+    <string name="about_license">Lisensi: GNU GPL 3.0</string>
+    <string name="bar_external">Layar eksternal</string>
+    <string name="bar_external_phone">Layar ponsel</string>
+    <string name="display_external_auto">Tampilkan otomatis di layar eksternal</string>
+    <string name="display_external_auto_about">Saat monitor eksternal terhubung, Windows otomatis ditampilkan di sana dan ponsel menjadi touchpad.</string>
+    <string name="display_external_fill">Penuhi layar eksternal (regangkan)</string>
+    <string name="display_external_fill_about">Meregangkan desktop agar memenuhi layar eksternal tanpa bilah hitam. Berguna saat monitor 16:10 menerima sinyal 16:9.</string>
+    <string name="external_none">Tidak ada layar eksternal yang terhubung.</string>
+    <string name="external_pick">Pilih layar eksternal</string>
+    <string name="external_failed">Windows tidak dapat ditampilkan di layar eksternal.</string>
+    <string name="external_notif_text">Layar eksternal: %1$s</string>
+    <string name="external_return_phone">Kembali ke ponsel</string>
+    <string name="external_return_short">Ponsel</string>
+    <string name="external_touchpad_title">Mode touchpad</string>
+    <string name="external_touchpad_hint">1 jari: gerakkan · Ketuk: klik · 2 jari: gulir / klik kanan · Tahan: seret</string>
 </resources>

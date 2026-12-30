@@ -13,11 +13,16 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.inputmethod.EditorInfo;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -37,6 +42,7 @@ import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * What somebody else needs to know to find a mistake on this phone: the phone, its GPU, how Windows started and ended, and
@@ -74,11 +80,7 @@ final class Report {
         new AlertDialog.Builder(a).setTitle(R.string.report_title).setView(s)
                 .setPositiveButton(R.string.report_github, (d, w) -> save(a, report, (file, name) -> {
                     a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("PocketNT", "```\n" + report + "\n```"));
-                    if (file == null) Toast.makeText(a, R.string.report_copied, Toast.LENGTH_LONG).show();
-                    if (file == null) Help.open(a, form(a));
-                    else new AlertDialog.Builder(a).setTitle(R.string.report_saved).setMessage(a.getString(R.string.report_attach, FOLDER + "/" + name))
-                            .setPositiveButton(R.string.report_open, (e, x) -> Help.open(a, form(a)))
-                            .setNegativeButton(R.string.close, null).show();
+                    title(a, file == null ? a.getString(R.string.report_copied) : a.getString(R.string.report_attach, FOLDER + "/" + name));
                 }))
                 .setNeutralButton(R.string.report_share, (d, w) -> save(a, report, (file, name) -> {
                     Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "PocketNT");
@@ -88,6 +90,35 @@ final class Report {
                     a.startActivity(Intent.createChooser(i, null));
                 }))
                 .setNegativeButton(R.string.close, null).show();
+    }
+
+    /** Asks for the title of the report, since most came without one, and opens the form that fits. */
+    private static void title(Activity a, String message) {
+        int pad = Math.round(24 * a.getResources().getDisplayMetrics().density);
+        EditText what = new EditText(a);
+        what.setHint(R.string.report_example);
+        what.setContentDescription(a.getString(R.string.report_what));
+        what.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        what.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        what.setFilters(new InputFilter[]{new InputFilter.LengthFilter(100)});
+        CheckBox program = new CheckBox(a);
+        program.setText(R.string.report_program);
+        TextView about = new TextView(a);
+        about.setText(message);
+        about.setPadding(0, pad / 2, 0, 0);
+        LinearLayout all = new LinearLayout(a);
+        all.setOrientation(LinearLayout.VERTICAL);
+        all.setPadding(pad, pad / 4, pad, 0);
+        all.addView(what);
+        all.addView(program);
+        all.addView(about);
+        ScrollView s = new ScrollView(a);
+        s.addView(all);
+        AlertDialog d = new AlertDialog.Builder(a).setTitle(R.string.report_what).setView(s)
+                .setPositiveButton(R.string.report_open, (e, x) -> Help.browse(a, form(a, what.getText().toString().trim(), program.isChecked())))
+                .setNegativeButton(R.string.close, null).create();
+        d.setCanceledOnTouchOutside(false);
+        d.show();
     }
 
     // ---- The file ----
@@ -162,12 +193,16 @@ final class Report {
         }
     }
 
-    /** The project's form for a phone, with the lines about the phone filled in. */
-    private static String form(Context ctx) {
-        return Uri.parse(NEW_ISSUE).buildUpon().appendQueryParameter("template", "device.yml")
-                .appendQueryParameter("phone", phone() + ", Android " + Build.VERSION.RELEASE)
-                .appendQueryParameter("chip", chip() + ", " + Gpu.name())
-                .appendQueryParameter("version", Updates.version(ctx)).build().toString();
+    /** The project's form for a program or for the phone, with the title and the lines about the phone filled in. */
+    private static String form(Context ctx, String title, boolean program) {
+        SharedPreferences prefs = ctx.getSharedPreferences("app", Context.MODE_PRIVATE);
+        String phone = phone() + ", Android " + Build.VERSION.RELEASE, language = prefs.getString("windows language", "");
+        String version = Updates.version(ctx) + (language.isEmpty() ? "" : ", Windows " + prefs.getString("windows version", "24H2") + " " + language);
+        Uri.Builder b = Uri.parse(NEW_ISSUE).buildUpon().appendQueryParameter("template", program ? "program.yml" : "device.yml");
+        if (!title.isEmpty()) b.appendQueryParameter("title", title);
+        if (program) b.appendQueryParameter("version", version + ", " + phone);
+        else b.appendQueryParameter("phone", phone).appendQueryParameter("chip", chip() + ", " + Gpu.name()).appendQueryParameter("version", version);
+        return b.build().toString();
     }
 
     private static String phone() {
@@ -198,6 +233,8 @@ final class Report {
         line(b, "Windows", !kernel.installed() ? "not installed" : prefs.getString("windows version", "24H2") + ", "
                 + prefs.getString("windows language", "?")
                 + (kernel.hasDriveD() ? ", with drive D:" : ""));
+        String setup = prefs.getString("setup story", "");
+        if (!setup.isEmpty() && !setup.equals("done")) line(b, "Setup", setup);
         line(b, "Session", kernel.story());
         b.append("\nGraphics\n").append(Gpu.text()).append('\n');
         String ends = ends(a);
@@ -380,14 +417,29 @@ final class Report {
         return out.toString().trim();
     }
 
-    /** Without the names of the user's files, web addresses and mail addresses. */
+    private static final String REST = "[^\"'<>|\\r\\n]*";
+    private static final Pattern WEB = Pattern.compile("(?i)(https?|ftp)://[^\\s\"'<>]*"),
+            MAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"),
+            OWN = Pattern.compile("(?i)(Users[\\\\/]+user[\\\\/]+(?:Desktop|Documents|Downloads|Pictures|Music|Videos))[\\\\/]" + REST),
+            DRIVE = Pattern.compile("(?i)\\b([DFG]):[\\\\/]" + REST),
+            STORAGE = Pattern.compile("(/storage/emulated/\\d+|/storage/[0-9A-F]{4}-[0-9A-F]{4}|/sdcard)/" + REST);
+
+    /** Without the names of the user's files, web addresses and mail addresses. A log has a hundred thousand lines, and most have none. */
     static String clean(String s) {
-        String rest = "[^\"'<>|\\r\\n]*";
-        return s.replaceAll("(?i)(https?|ftp)://[^\\s\"'<>]*", "$1://...")
-                .replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.-]+", "...@...")
-                .replaceAll("(?i)(Users[\\\\/]+user[\\\\/]+(?:Desktop|Documents|Downloads|Pictures|Music|Videos))[\\\\/]" + rest, "$1/...")
-                .replaceAll("(?i)\\b([DFG]):[\\\\/]" + rest, "$1:/...")
-                .replaceAll("(/storage/emulated/\\d+|/storage/[0-9A-F]{4}-[0-9A-F]{4}|/sdcard)/" + rest, "$1/...");
+        if (s.contains("://")) s = WEB.matcher(s).replaceAll("$1://...");
+        if (s.indexOf('@') >= 0) s = MAIL.matcher(s).replaceAll("...@...");
+        if (s.indexOf(':') >= 0 || s.indexOf('\\') >= 0 || s.indexOf('/') >= 0) {
+            if (has(s, "user")) s = OWN.matcher(s).replaceAll("$1/...");
+            if (has(s, "d:") || has(s, "f:") || has(s, "g:")) s = DRIVE.matcher(s).replaceAll("$1:/...");
+            if (s.contains("/storage/") || s.contains("/sdcard")) s = STORAGE.matcher(s).replaceAll("$1/...");
+        }
+        return s;
+    }
+
+    /** Whether it is in there, in capitals or not. */
+    private static boolean has(String s, String what) {
+        for (int i = 0, n = s.length() - what.length(); i <= n; i++) if (s.regionMatches(true, i, what, 0, what.length())) return true;
+        return false;
     }
 
     // ---- The app's own mistakes ----

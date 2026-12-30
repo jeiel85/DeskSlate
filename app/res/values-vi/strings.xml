@@ -79,6 +79,7 @@
     <string name="error_no_chooser">Điện thoại này không có ứng dụng để chọn tệp.</string>
     <string name="error_no_browser">Không có trình duyệt. Địa chỉ trang là %1$s</string>
     <string name="error_setup">Quá trình cài đặt đã dừng: %1$s</string>
+    <string name="setup_killed">Android đã dừng việc cài đặt ở bước “%1$s”, nhiều khả năng để giải phóng bộ nhớ. Hãy đóng các ứng dụng khác, cắm sạc, giữ DeskSlate ở phía trước rồi bắt đầu cài đặt lại. Phần đã tải xuống vẫn được giữ.</string>
     <string name="bar_handle">Hiện hoặc ẩn trình đơn</string>
     <string name="bar_hint">Nhấn vào đây để mở trình đơn: bàn phím, chương trình và các mục khác</string>
     <string name="bar_awake">Giữ màn hình luôn bật</string>
@@ -93,6 +94,10 @@
     <string name="keyboard_button">Nút bàn phím trên màn hình</string>
     <string name="keyboard_back">Nút Quay lại của Android mở bàn phím</string>
     <string name="keyboard_back_on">Giờ Quay lại sẽ mở bàn phím. Để rời DeskSlate, dùng nút Màn hình chính của Android.</string>
+    <string name="screen_keys">Phím trên màn hình</string>
+    <string name="screen_keys_place">Sắp đặt</string>
+    <string name="screen_keys_hide">Ẩn</string>
+    <string name="screen_keys_done">Kéo từng phím đến nơi bạn muốn. Chạm để đổi kích thước. Chạm vào đây khi xong.</string>
     <string name="bar_display">Màn hình</string>
     <string name="display_auto">Tự động</string>
     <string name="display_presets">Thiết lập sẵn</string>
@@ -100,7 +105,12 @@
     <string name="display_scale_custom_value">Tỷ lệ: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Làm mịn khi phóng to</string>
     <string name="display_smooth_zoom_about">Chế độ xem 1:1 luôn sắc nét. Tắt để thấy rõ từng điểm ảnh, không bị nhòe, cả khi phóng to.</string>
-    <string name="display_turn">Xoay màn hình nền theo điện thoại</string>
+    <string name="display_stretch">Kéo giãn hình ra toàn màn hình</string>
+    <string name="display_stretch_about">Cho các trò chơi độ phân giải thấp như 640 x 480, nếu không sẽ có viền đen hai bên. Hình dạng sẽ rộng hơn.</string>
+    <string name="display_lies">Hướng màn hình nền</string>
+    <string name="display_landscape">Ngang</string>
+    <string name="display_upright">Dọc</string>
+    <string name="display_turn">Theo hướng cầm điện thoại</string>
     <string name="display_clear">Tránh vùng camera và thanh cử chỉ</string>
     <string name="display_gpu">Direct3D 11 được vẽ bằng GPU của điện thoại: %1$s</string>
     <string name="display_no_gpu">Direct3D được vẽ bằng bộ xử lý, không dùng GPU của điện thoại</string>
@@ -119,12 +129,14 @@
     <string name="bar_own_window">Cửa sổ riêng</string>
     <string name="bar_shortcut">Thêm vào màn hình chính</string>
     <string name="bar_start_home">Bắt đầu trên màn hình chính</string>
+    <string name="bar_start_listed">Bắt đầu trong danh sách ứng dụng Android</string>
     <string name="bar_storage">Bộ nhớ điện thoại</string>
     <string name="bar_again">Cài đặt lại Windows</string>
     <string name="bar_log">Nhật ký</string>
     <string name="bar_desktop">Về màn hình nền</string>
     <string name="no_window">Hãy mở một chương trình trước.</string>
     <string name="no_shortcuts">Màn hình chính này không hỗ trợ lối tắt.</string>
+    <string name="pointer_size">Cỡ con trỏ: %1$d%%</string>
     <string name="mouse_dock">Nút chuột</string>
     <string name="mouse_dock_off">Nhấn: nút trái. Hai ngón: nút phải. Nhấn giữ: kéo.</string>
     <string name="mouse_left">Trái</string>
@@ -173,7 +185,9 @@
     <string name="report_title">Kiểm tra rồi gửi</string>
     <string name="report_github">Lưu và mở GitHub</string>
     <string name="report_share">Chia sẻ</string>
-    <string name="report_saved">Đã lưu nhật ký</string>
+    <string name="report_what">Có gì không ổn, nói ngắn gọn?</string>
+    <string name="report_example">Telegram tự đóng sau khi đăng nhập</string>
+    <string name="report_program">Liên quan đến một chương trình</string>
     <string name="report_attach">Đây là tệp văn bản trên điện thoại của bạn:\n\n%1$s\n\nVui lòng đính kèm tệp vào ô cuối cùng của biểu mẫu trên GitHub: nhấn vào ô đó, rồi nhấn “Paste, drop, or click to add files”. Tên tệp và địa chỉ web của bạn đã được loại bỏ; bạn có thể mở tệp ra xem trước khi gửi.</string>
     <string name="report_open">Mở GitHub</string>
     <string name="report_copied">Đã sao chép báo cáo. Hãy dán vào ô cuối cùng của biểu mẫu.</string>
@@ -266,4 +280,35 @@
     <string name="programs_everyday">Công cụ hằng ngày</string>
     <string name="program_find">Tìm tệp theo tên</string>
     <string name="kept_developer">Tắt các mục hạn chế đối với tiến trình con</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Bạn có thích DeskSlate không?</string>
+    <string name="star_why">Ứng dụng miễn phí và mã nguồn mở. Một ngôi sao trên GitHub là lời động viên để chúng tôi tiếp tục.</string>
+    <string name="star_give">Tặng dự án một ngôi sao</string>
+    <string name="star_given">Tôi đã tặng rồi</string>
+    <string name="star_asked">Bạn đã tặng sao chưa?</string>
+    <string name="star_not_yet">Chưa</string>
+    <string name="star_thanks">Cảm ơn bạn! Điều này rất có ý nghĩa với chúng tôi.</string>
+    <string name="about">Giới thiệu về DeskSlate</string>
+    <string name="about_version">Phiên bản %1$s</string>
+    <string name="about_updates">Kiểm tra phiên bản mới</string>
+    <string name="about_site">Trang web</string>
+    <string name="about_source">Mã nguồn trên GitHub</string>
+    <string name="about_license">Giấy phép: GNU GPL 3.0</string>
+
+    <!-- Màn hình rời -->
+    <string name="bar_external">Màn hình rời</string>
+    <string name="bar_external_phone">Màn điện thoại</string>
+    <string name="display_external_auto">Tự động xuất ra màn hình rời</string>
+    <string name="display_external_auto_about">Tự động chuyển Windows sang màn hình rời khi cắm vào và biến điện thoại thành bàn di chuột.</string>
+    <string name="display_external_fill">Lấp đầy màn hình rời (kéo giãn)</string>
+    <string name="display_external_fill_about">Kéo giãn hình ảnh phủ kín màn hình rời, bỏ viền đen hai bên. Hữu ích khi màn 16:10 chỉ nhận tín hiệu 16:9 từ Android.</string>
+    <string name="external_none">Chưa kết nối màn hình rời.</string>
+    <string name="external_pick">Chọn màn hình rời</string>
+    <string name="external_failed">Không thể hiển thị Windows lên màn hình rời.</string>
+    <string name="external_notif_text">Đang xuất màn rời: %1$s</string>
+    <string name="external_return_phone">Về màn điện thoại</string>
+    <string name="external_return_short">Về ĐT</string>
+    <string name="external_touchpad_title">Chế độ bàn di chuột</string>
+    <string name="external_touchpad_hint">1 ngón: di chuột · Chạm: nhấp · 2 ngón: cuộn / chuột phải · Giữ: kéo</string>
 </resources>

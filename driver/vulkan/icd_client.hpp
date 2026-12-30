@@ -74,7 +74,21 @@ public:
     bool create_framebuffer(const CreateFramebufferReq& req, u64& out_handle);
     bool destroy_framebuffer(u64 device, u64 handle);
     bool create_pipeline_layout(u64 device, u64& out_handle);
+    bool create_pipeline_layout(const CreatePipelineLayoutReq& req, u64& out_handle);
     bool destroy_pipeline_layout(u64 device, u64 handle);
+    bool create_sampler(const CreateSamplerReq& req, u64& out_handle);
+    bool destroy_sampler(u64 device, u64 handle);
+    bool create_descriptor_set_layout(const CreateDescriptorSetLayoutReq& req, u64& out_handle);
+    bool destroy_descriptor_set_layout(u64 device, u64 handle);
+    bool create_descriptor_pool(const CreateDescriptorPoolReq& req, u64& out_handle);
+    bool destroy_descriptor_pool(u64 device, u64 handle);
+    bool reset_descriptor_pool(u64 device, u64 pool, u32 flags);
+    bool allocate_descriptor_set(u64 device, u64 pool, u64 set_layout, u64& out_handle);
+    bool free_descriptor_set(u64 device, u64 pool, u64 set);
+    bool update_descriptor_set(const UpdateDescriptorSetReq& req);
+    bool cmd_bind_descriptor_sets(const CmdBindDescriptorSetsReq& req);
+    bool cmd_copy_buffer_to_image(const CmdCopyBufferToImageReq& req);
+    bool cmd_image_memory_barrier(const CmdImageMemoryBarrierReq& req);
     bool create_graphics_pipeline(const CreateGraphicsPipelineReq& req, u64& out_handle);
     bool destroy_pipeline(u64 device, u64 handle);
     bool allocate_command_buffer(u64 device, u64 pool, u32 level, u64& out_handle);
@@ -95,6 +109,15 @@ public:
     bool cmd_copy_buffer(const CmdCopyBufferReq& req);
     bool cmd_set_viewport(const CmdSetViewportReq& req);
     bool cmd_set_scissor(const CmdSetScissorReq& req);
+
+    // Win32 surface and swapchain lifecycle (offscreen-backed until window blit hook is wired).
+    bool create_win32_surface(u64 instance, u64 hwnd, u64& out_surface);
+    bool destroy_surface(u64 instance, u64 surface);
+    bool create_swapchain(const CreateSwapchainReq& req, u64& out_swapchain);
+    bool destroy_swapchain(u64 device, u64 swapchain);
+    bool get_swapchain_images(u64 device, u64 swapchain, std::vector<u64>& out_images);
+    bool acquire_next_image(const AcquireNextImageReq& req, u32& out_index);
+    bool queue_present(const QueuePresentReq& req);
 
     // Maps a page-aligned host-allocated memory FD (e.g. dma_buf / memfd) into guest memory.
     bool map_memory(u32 flags, u64 size, u32& out_id, u64& out_guest_addr);

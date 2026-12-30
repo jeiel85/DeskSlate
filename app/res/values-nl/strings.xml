@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Deze telefoon heeft geen app om bestanden mee te kiezen.</string>
     <string name="error_no_browser">Er is geen browser. De pagina is %1$s</string>
     <string name="error_setup">De installatie is gestopt: %1$s</string>
+    <string name="setup_killed">Android heeft de installatie bij de stap ‘%1$s’ beëindigd, waarschijnlijk om geheugen vrij te maken. Sluit andere apps, sluit de telefoon aan op de lader, houd DeskSlate op de voorgrond en start de installatie opnieuw. Wat gedownload is, blijft bewaard.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Menu tonen of verbergen</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Toetsenbordknop op het scherm</string>
     <string name="keyboard_back">Terug van Android opent het toetsenbord</string>
     <string name="keyboard_back_on">Terug opent nu het toetsenbord. Met Home van Android verlaat u DeskSlate.</string>
+    <string name="screen_keys">Toetsen op het scherm</string>
+    <string name="screen_keys_place">Plaatsen</string>
+    <string name="screen_keys_hide">Verbergen</string>
+    <string name="screen_keys_done">Sleep elke toets naar de gewenste plek. Tikken verandert de grootte. Tik hier als u klaar bent.</string>
     <string name="bar_display">Beeldscherm</string>
     <string name="display_auto">Automatisch</string>
     <string name="display_presets">Voorinstellingen</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Schaal: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Vloeiend beeld bij zoomen</string>
     <string name="display_smooth_zoom_about">Op ware grootte (1:1) is het beeld altijd scherp. Zet dit uit om ook ingezoomd scherpe pixels te zien, zonder vervaging.</string>
-    <string name="display_turn">Bureaublad meedraaien met de telefoon</string>
+    <string name="display_stretch">Beeld uitrekken over het hele scherm</string>
+    <string name="display_stretch_about">Voor spellen met een lage resolutie zoals 640 x 480, die anders zwart aan de zijkanten laten. Vormen worden breder.</string>
+    <string name="display_lies">Stand van het bureaublad</string>
+    <string name="display_landscape">Liggend</string>
+    <string name="display_upright">Staand</string>
+    <string name="display_turn">Zoals de telefoon wordt gehouden</string>
     <string name="display_clear">Camera en navigatiebalk vrijhouden</string>
     <string name="display_gpu">Direct3D 11 wordt getekend door de GPU van de telefoon: %1$s</string>
     <string name="display_no_gpu">Direct3D wordt getekend door de processor, zonder de GPU van de telefoon</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">Eigen venster</string>
     <string name="bar_shortcut">Toevoegen aan startscherm</string>
     <string name="bar_start_home">Start op het startscherm</string>
+    <string name="bar_start_listed">Start tussen de apps van Android</string>
     <string name="bar_storage">Telefoonopslag</string>
     <string name="bar_again">Windows opnieuw installeren</string>
     <string name="bar_log">Logboek</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Dit startscherm ondersteunt geen snelkoppelingen.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Grootte van aanwijzer: %1$d%%</string>
     <string name="mouse_dock">Muisknoppen</string>
     <string name="mouse_dock_off">Tikken: linkerknop. Twee vingers: rechterknop. Lang drukken: slepen.</string>
     <string name="mouse_left">Links</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Eerst controleren, dan versturen</string>
     <string name="report_github">Opslaan en GitHub openen</string>
     <string name="report_share">Delen</string>
-    <string name="report_saved">Het logboek is opgeslagen</string>
+    <string name="report_what">Wat gaat er mis, in een paar woorden?</string>
+    <string name="report_example">Telegram sluit na het aanmelden</string>
+    <string name="report_program">Het gaat om één programma</string>
     <string name="report_attach">Het is een tekstbestand op je telefoon:\n\n%1$s\n\nVoeg het toe aan het laatste veld van het formulier op GitHub: tik op het veld en dan op ‘Paste, drop, or click to add files’. Namen van je bestanden en webadressen zijn eruit gehaald. Je kunt het bestand openen voordat je het verstuurt.</string>
     <string name="report_open">GitHub openen</string>
     <string name="report_copied">Het rapport is gekopieerd. Plak het in het laatste veld van het formulier.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Voor elke dag</string>
     <string name="program_find">Bestanden op naam zoeken</string>
     <string name="kept_developer">Beperkingen voor onderliggende processen uitzetten</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Vind je DeskSlate leuk?</string>
+    <string name="star_why">Het is gratis en open source. Een ster op GitHub moedigt ons aan om door te gaan.</string>
+    <string name="star_give">Geef het project een ster</string>
+    <string name="star_given">Ik heb er al een gegeven</string>
+    <string name="star_asked">Heb je een ster gegeven?</string>
+    <string name="star_not_yet">Nog niet</string>
+    <string name="star_thanks">Bedankt! Dat betekent veel voor ons.</string>
+    <string name="about">Over DeskSlate</string>
+    <string name="about_version">Versie %1$s</string>
+    <string name="about_updates">Zoeken naar een nieuwe versie</string>
+    <string name="about_site">Website</string>
+    <string name="about_source">Broncode op GitHub</string>
+    <string name="about_license">Licentie: GNU GPL 3.0</string>
+    <string name="bar_external">Extern scherm</string>
+    <string name="bar_external_phone">Telefoonscherm</string>
+    <string name="display_external_auto">Automatisch op extern scherm tonen</string>
+    <string name="display_external_auto_about">Zodra een externe monitor is aangesloten, verschijnt Windows daar automatisch en wordt de telefoon een touchpad.</string>
+    <string name="display_external_fill">Extern scherm vullen (uitrekken)</string>
+    <string name="display_external_fill_about">Rekt het bureaublad uit over het hele externe scherm, zonder zwarte balken. Handig als een 16:10-monitor een 16:9-signaal krijgt.</string>
+    <string name="external_none">Geen extern scherm aangesloten.</string>
+    <string name="external_pick">Extern scherm kiezen</string>
+    <string name="external_failed">Windows kon niet op het externe scherm worden getoond.</string>
+    <string name="external_notif_text">Extern scherm: %1$s</string>
+    <string name="external_return_phone">Terug naar telefoon</string>
+    <string name="external_return_short">Telefoon</string>
+    <string name="external_touchpad_title">Touchpadmodus</string>
+    <string name="external_touchpad_hint">1 vinger: bewegen · Tikken: klikken · 2 vingers: scrollen / rechtsklikken · Vasthouden: slepen</string>
 </resources>

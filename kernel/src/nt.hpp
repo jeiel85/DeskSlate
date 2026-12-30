@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <array>
 #include <string>
 
 namespace pn {
@@ -91,6 +92,7 @@ constexpr NTSTATUS MEMORY_NOT_ALLOCATED = 0xC00000A0;
 constexpr NTSTATUS PIPE_DISCONNECTED = 0xC00000B0;
 constexpr NTSTATUS FILE_IS_A_DIRECTORY = 0xC00000BA;
 constexpr NTSTATUS NOT_SUPPORTED = 0xC00000BB;
+constexpr NTSTATUS NOT_SAME_DEVICE = 0xC00000D4;
 constexpr NTSTATUS INVALID_PARAMETER_1 = 0xC00000EF;
 constexpr NTSTATUS STACK_OVERFLOW = 0xC00000FD;
 constexpr NTSTATUS DIRECTORY_NOT_EMPTY = 0xC0000101;
@@ -225,6 +227,16 @@ inline T* gp(u64 addr) { return reinterpret_cast<T*>(addr); }
 std::u16string read_ustr(u64 unicode_string_ptr);
 std::string narrow(const std::u16string& s);
 std::u16string widen(const std::string& s);
-std::u16string upcase(std::u16string s);
+std::u16string upcase(std::u16string s);  // a to z only, as Windows compares atoms and window classes
+// Names of files, pipes and in the registry are compared by Windows' own table of capital letters, l_intl.nls.
+bool read_case_table(const std::string& file);
+char16_t fold_beyond_ascii(char16_t c);
+inline char16_t fold(char16_t c) {
+    if (c < 0x80) return c >= u'a' && c <= u'z' ? static_cast<char16_t>(c - 32) : c;
+    return fold_beyond_ascii(c);
+}
+std::u16string fold(std::u16string s);
+using Guid = std::array<u32, 4>;  // as in memory
+bool parse_guid(const std::string& text, Guid& g);  // {xxxxxxxx-xxxx-...}
 
 }  // namespace pn

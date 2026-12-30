@@ -98,6 +98,7 @@
     <string name="error_no_chooser">This phone has no app to choose files with.</string>
     <string name="error_no_browser">There is no browser. The page is %1$s</string>
     <string name="error_setup">Setup stopped: %1$s</string>
+    <string name="setup_killed">Android ended Setup at the step “%1$s”, most likely to free memory. Close other apps, plug the phone in, keep DeskSlate in front and start Setup again. What was downloaded is kept.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Show or hide the menu</string>
@@ -114,6 +115,10 @@
     <string name="keyboard_button">Keyboard button on the screen</string>
     <string name="keyboard_back">Android\'s Back opens the keyboard</string>
     <string name="keyboard_back_on">Back opens the keyboard now. Android\'s Home leaves DeskSlate.</string>
+    <string name="screen_keys">Keys on the screen</string>
+    <string name="screen_keys_place">Put in place</string>
+    <string name="screen_keys_hide">Hide</string>
+    <string name="screen_keys_done">Drag each key to where you want it. A tap changes its size. Tap here when done.</string>
     <string name="bar_display">Display</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Presets</string>
@@ -121,8 +126,14 @@
     <string name="display_scale_custom_value">Scale: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Smooth scaling when zoomed</string>
     <string name="display_smooth_zoom_about">1:1 view is always crisp. Turn off for sharp nearest-neighbor pixels even when zoomed in.</string>
-    <string name="display_turn">Turn the desktop with the phone</string>
-    <string name="display_clear">Keep clear of the camera and the gesture bar</string>
+    <string name="display_stretch">Stretch the picture over the whole screen</string>
+    <string name="display_stretch_about">For games in a small resolution such as 640 x 480, which otherwise leave black at the sides. Shapes get wider.</string>
+    <string name="display_lies">How the desktop lies</string>
+    <string name="display_landscape">Landscape</string>
+    <string name="display_upright">Portrait</string>
+    <string name="display_turn">As the phone is held</string>
+    <string name="bar_home_key">Windows key</string>
+    <string name="display_clear">Keep clear of the camera, rounded corners and gesture bar</string>
     <string name="display_gpu">Direct3D 11 is drawn by the phone\'s GPU: %1$s</string>
     <string name="display_no_gpu">Direct3D is drawn by the processor, without the phone\'s GPU</string>
     <string name="display_shape">Shape of the desktop</string>
@@ -140,7 +151,15 @@
     <string name="bar_own_window">Window of its own</string>
     <string name="bar_shortcut">Add to Home screen</string>
     <string name="bar_start_home">Start on the Home screen</string>
+    <string name="bar_start_listed">Start among Android\'s apps</string>
     <string name="bar_storage">Phone storage</string>
+    <string name="bar_usb_optical">USB optical drive</string>
+    <string name="usb_none">No USB optical drive found.</string>
+    <string name="usb_denied">USB permission was denied.</string>
+    <string name="usb_connected">USB drive connected as E: (%1$s).</string>
+    <string name="usb_no_disc">Drive found (%1$s), waiting for a readable disc…</string>
+    <string name="usb_again">Windows has to start again to see the drive. Save your work first.</string>
+    <string name="usb_failed">Could not open the USB optical drive.</string>
     <string name="bar_again">Install Windows again</string>
     <string name="bar_log">Log</string>
     <string name="bar_desktop">To the desktop</string>
@@ -148,6 +167,7 @@
     <string name="no_shortcuts">This home screen takes no shortcuts.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Pointer size: %1$d%%</string>
     <string name="mouse_dock">Mouse buttons</string>
     <string name="mouse_dock_off">Tap: left button. Two fingers: right button. Press long: drag.</string>
     <string name="mouse_left">Left</string>
@@ -196,7 +216,6 @@
     <string name="gpu_off">Pictures wrong? Draw without the GPU</string>
     <string name="gpu_on">Draw with the GPU again</string>
     <string name="gpu_next_start">From the next start of Windows on</string>
-    <string name="help_site" translatable="false">jeiel85.github.io/DeskSlate</string>
 
     <string name="old_title">DeskSlate needs Android 10 or later</string>
     <string name="old_about">This device has Android %1$s. Once it is updated to Android 10 or later, DeskSlate can run here.</string>
@@ -206,7 +225,9 @@
     <string name="report_title">Check it, then send it</string>
     <string name="report_github">Save and open GitHub</string>
     <string name="report_share">Share</string>
-    <string name="report_saved">The log is saved</string>
+    <string name="report_what">What goes wrong, in a few words?</string>
+    <string name="report_example">Telegram closes after the sign-in</string>
+    <string name="report_program">It is about one program</string>
     <string name="report_attach">It is a text file on your phone:\n\n%1$s\n\nPlease attach it to the last field of the form on GitHub: tap the field, then \"Paste, drop, or click to add files\". Names of your files and web addresses are taken out; you can open it before you send it.</string>
     <string name="report_open">Open GitHub</string>
     <string name="report_copied">The report is copied. Paste it into the last field of the form.</string>
@@ -286,6 +307,22 @@
     <string name="display_res_label">Render resolution: %1$d × %2$d</string>
     <string name="display_res_native">Native</string>
     <string name="display_res_custom">Custom</string>
+
+    <!-- External display -->
+    <string name="bar_external">External screen</string>
+    <string name="bar_external_phone">Phone screen</string>
+    <string name="display_external_auto">Auto-output to external display</string>
+    <string name="display_external_auto_about">Automatically send Windows to an external monitor when connected and switch the phone into a touchpad.</string>
+    <string name="display_external_fill">Fill external screen (stretch)</string>
+    <string name="display_external_fill_about">Stretch the desktop to fill the external display without black bars. Useful when a 16:10 monitor receives a 16:9 signal.</string>
+    <string name="external_none">No external display connected.</string>
+    <string name="external_pick">Choose external display</string>
+    <string name="external_failed">Could not display Windows on the external screen.</string>
+    <string name="external_notif_text">External display: %1$s</string>
+    <string name="external_return_phone">Return to phone</string>
+    <string name="external_return_short">Phone</string>
+    <string name="external_touchpad_title">Touchpad mode</string>
+    <string name="external_touchpad_hint">1 finger: move · Tap: click · 2 fingers: scroll / right click · Hold: drag</string>
     <string name="kept_title">When Android ends Windows</string>
     <string name="kept_what">What to do</string>
     <string name="kept_phone">Unlock the developer options</string>
@@ -311,4 +348,20 @@
     <string name="clean_done">%1$s freed</string>
     <string name="display_zoom">Zoom with two fingers</string>
     <string name="kept_developer">Disable child process restrictions</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Do you like DeskSlate?</string>
+    <string name="star_why">It is free and open source. A star on GitHub encourages us to go on.</string>
+    <string name="star_give">Give the project a star</string>
+    <string name="star_given">I have given one</string>
+    <string name="star_asked">Did you give it a star?</string>
+    <string name="star_not_yet">Not yet</string>
+    <string name="star_thanks">Thank you! It means a lot to us.</string>
+    <string name="about">About DeskSlate</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_updates">Check for a new version</string>
+    <string name="about_site">Website</string>
+    <string name="about_source">Source code on GitHub</string>
+    <string name="about_license">License: GNU GPL 3.0</string>
+    <string name="about_build" translatable="false">%1$s (%2$d)</string>
 </resources>

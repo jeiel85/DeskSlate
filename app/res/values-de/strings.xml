@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Auf diesem Smartphone gibt es keine App zum Auswählen von Dateien.</string>
     <string name="error_no_browser">Es ist kein Browser vorhanden. Die Seite ist %1$s</string>
     <string name="error_setup">Die Einrichtung wurde abgebrochen: %1$s</string>
+    <string name="setup_killed">Android hat die Einrichtung beim Schritt „%1$s“ beendet, wahrscheinlich um Arbeitsspeicher freizugeben. Schließen Sie andere Apps, stecken Sie das Telefon ans Ladegerät, lassen Sie DeskSlate im Vordergrund und starten Sie die Einrichtung erneut. Was heruntergeladen wurde, bleibt erhalten.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Menü ein- oder ausblenden</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Tastaturtaste auf dem Bildschirm</string>
     <string name="keyboard_back">Androids Zurück öffnet die Tastatur</string>
     <string name="keyboard_back_on">Zurück öffnet jetzt die Tastatur. Mit Androids Startbildschirm-Taste verlassen Sie DeskSlate.</string>
+    <string name="screen_keys">Tasten auf dem Bildschirm</string>
+    <string name="screen_keys_place">Anordnen</string>
+    <string name="screen_keys_hide">Ausblenden</string>
+    <string name="screen_keys_done">Ziehen Sie jede Taste an die gewünschte Stelle. Tippen ändert ihre Größe. Tippen Sie hier, wenn Sie fertig sind.</string>
     <string name="bar_display">Anzeige</string>
     <string name="display_auto">Automatisch</string>
     <string name="display_presets">Voreinstellungen</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Skalierung: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Beim Zoomen glätten</string>
     <string name="display_smooth_zoom_about">In der 1:1-Ansicht ist das Bild immer scharf. Schalten Sie dies aus, um auch vergrößert scharfe, ungeglättete Pixel zu sehen.</string>
-    <string name="display_turn">Desktop mit dem Smartphone drehen</string>
+    <string name="display_stretch">Bild auf den ganzen Bildschirm strecken</string>
+    <string name="display_stretch_about">Für Spiele mit kleiner Auflösung wie 640 x 480, die sonst an den Seiten Schwarz lassen. Formen werden breiter.</string>
+    <string name="display_lies">Ausrichtung des Desktops</string>
+    <string name="display_landscape">Querformat</string>
+    <string name="display_upright">Hochformat</string>
+    <string name="display_turn">Wie das Smartphone gehalten wird</string>
     <string name="display_clear">Kamera und Gestenleiste frei lassen</string>
     <string name="display_gpu">Direct3D 11 wird von der GPU des Smartphones gezeichnet: %1$s</string>
     <string name="display_no_gpu">Direct3D wird vom Prozessor gezeichnet, ohne die GPU des Smartphones</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">Eigenes Fenster</string>
     <string name="bar_shortcut">Zum Startbildschirm hinzufügen</string>
     <string name="bar_start_home">Start auf dem Startbildschirm</string>
+    <string name="bar_start_listed">Start unter Androids Apps</string>
     <string name="bar_storage">Smartphone-Speicher</string>
     <string name="bar_again">Windows neu installieren</string>
     <string name="bar_log">Protokoll</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Dieser Startbildschirm unterstützt keine Verknüpfungen.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Zeigergröße: %1$d %%</string>
     <string name="mouse_dock">Maustasten</string>
     <string name="mouse_dock_off">Tippen: linke Taste. Zwei Finger: rechte Taste. Lange drücken: ziehen.</string>
     <string name="mouse_left">Links</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Erst prüfen, dann senden</string>
     <string name="report_github">Speichern und GitHub öffnen</string>
     <string name="report_share">Teilen</string>
-    <string name="report_saved">Das Protokoll ist gespeichert</string>
+    <string name="report_what">Was geht schief, in wenigen Worten?</string>
+    <string name="report_example">Telegram schließt sich nach der Anmeldung</string>
+    <string name="report_program">Es geht um ein einzelnes Programm</string>
     <string name="report_attach">Es ist eine Textdatei auf Ihrem Smartphone:\n\n%1$s\n\nBitte hängen Sie sie im letzten Feld des Formulars auf GitHub an: Tippen Sie auf das Feld und dann auf „Paste, drop, or click to add files“. Die Namen Ihrer Dateien und Webadressen wurden entfernt. Sie können die Datei vor dem Senden öffnen.</string>
     <string name="report_open">GitHub öffnen</string>
     <string name="report_copied">Der Bericht wurde kopiert. Fügen Sie ihn in das letzte Feld des Formulars ein.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Für jeden Tag</string>
     <string name="program_find">Dateien nach Namen finden</string>
     <string name="kept_developer">Beschränkungen für Unterprozesse deaktivieren</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Gefällt Ihnen DeskSlate?</string>
+    <string name="star_why">Es ist kostenlos und quelloffen. Ein Stern auf GitHub ermutigt uns weiterzumachen.</string>
+    <string name="star_give">Dem Projekt einen Stern geben</string>
+    <string name="star_given">Ich habe schon einen gegeben</string>
+    <string name="star_asked">Haben Sie einen Stern gegeben?</string>
+    <string name="star_not_yet">Noch nicht</string>
+    <string name="star_thanks">Danke! Das bedeutet uns viel.</string>
+    <string name="about">Über DeskSlate</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_updates">Nach neuer Version suchen</string>
+    <string name="about_site">Website</string>
+    <string name="about_source">Quellcode auf GitHub</string>
+    <string name="about_license">Lizenz: GNU GPL 3.0</string>
+    <string name="bar_external">Externer Bildschirm</string>
+    <string name="bar_external_phone">Smartphone-Bildschirm</string>
+    <string name="display_external_auto">Automatisch auf externem Bildschirm ausgeben</string>
+    <string name="display_external_auto_about">Sobald ein externer Monitor angeschlossen ist, erscheint Windows automatisch dort und das Smartphone wird zum Touchpad.</string>
+    <string name="display_external_fill">Externen Bildschirm ausfüllen (strecken)</string>
+    <string name="display_external_fill_about">Streckt den Desktop ohne schwarze Balken über den ganzen externen Bildschirm. Nützlich, wenn ein 16:10-Monitor ein 16:9-Signal erhält.</string>
+    <string name="external_none">Kein externer Bildschirm angeschlossen.</string>
+    <string name="external_pick">Externen Bildschirm auswählen</string>
+    <string name="external_failed">Windows konnte auf dem externen Bildschirm nicht angezeigt werden.</string>
+    <string name="external_notif_text">Externer Bildschirm: %1$s</string>
+    <string name="external_return_phone">Zurück zum Smartphone</string>
+    <string name="external_return_short">Smartphone</string>
+    <string name="external_touchpad_title">Touchpad-Modus</string>
+    <string name="external_touchpad_hint">1 Finger: bewegen · Tippen: klicken · 2 Finger: scrollen / Rechtsklick · Halten: ziehen</string>
 </resources>

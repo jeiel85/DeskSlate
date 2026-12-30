@@ -20,7 +20,7 @@ constexpr u32 FILE_RESERVE_OPFILTER = 0x100000;
 constexpr u32 FILE_OPEN_FOR_BACKUP_INTENT = 0x4000;
 constexpr u32 FILE_OPEN_REPARSE_POINT = 0x200000;
 
-enum class Device : u8 { Disk, Null, Pipe, Console, Random, Ksec, Afd, Nsi, Mount, CmNotify, Pcw, ConDrv, Sound, Android, Mmcss, Redirector };
+enum class Device : u8 { Disk, Null, Pipe, Console, Random, Ksec, Afd, Nsi, Mount, CmApi, CmNotify, DevQuery, Pcw, ConDrv, Sound, Android, Mmcss, Redirector, Filters, Pad, Packets };
 
 struct Call;
 struct PipeInstance;
@@ -113,5 +113,6 @@ NTSTATUS pipe_open(const std::u16string& name, u32 access, u32 options, std::sha
 bool pipe_file_info(File* f, u32 cls, u64 buf, u32 len, u32& written, NTSTATUS& s);
 std::string pipe_encode(const File& f, int& channel);  // for a child that inherits it; what to send in place of the descriptor, or -1
 void pipe_decode(File& f, const std::string& s);
+std::u16string pipe_name(const File& f);  // from the backslash on, which is all that an anonymous one has
 
 }  // namespace pn

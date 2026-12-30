@@ -61,7 +61,7 @@ The Direct3D driver and the audio library are Windows DLLs, built with zig. `mak
 into the root if they are built; to replace them:
 
 ```bash
-./scripts/build_driver.sh && adb push build/guest/pntd3d.dll build/guest/pntaudio.dll build/guest/pntsxs.dll /data/local/tmp/pnt/rootfs/Windows/System32/
+./scripts/build_driver.sh && adb push build/guest/pntd3d.dll build/guest/pntaudio.dll build/guest/pntsxs.dll build/guest/pntui.dll /data/local/tmp/pnt/rootfs/Windows/System32/
 ```
 
 So is the shell, `pntshell.exe`, which shows the desktop, Start and the taskbar:
@@ -97,6 +97,7 @@ w -120             wheel one notch towards the user
 p some text        put this on the clipboard
 h 120              wheel to the right
 z 1600 900         the screen gets this size
+B 2387             the battery: 83 %, plus 256 as there is one, 512 on the mains, 1024 charging, 2048 discharging
 d 0                write the list of windows to the log
 r<TAB>explorer.exe<TAB>C:\   start a program, with tabs between its arguments
 ```
@@ -146,7 +147,8 @@ Environment variables for debugging:
 | `POCKETNT_NTTRACE=errors` or `all` | with `-v`, record NT errors or entry and exit events for [offline analysis](user-boot.md) |
 | `POCKETNT_STACK=NtService` | who calls this service (needs `-vv`) |
 | `POCKETNT_SLOW=300` | every system call that takes this many milliseconds, and who called it |
-| `POCKETNT_COUNT=10` | every that many seconds, which services each process called most, and how long they took |
+| `POCKETNT_COUNT=10` | every that many seconds, which services each process called most, how long they took, and how many faults were dealt with |
+| `POCKETNT_VERBOSE=2` | the level that `-v` stands for, also in the app, which gives no other |
 | `POCKETNT_HRTRACE=a.dll,b.dll` | every failing result these modules' status checks see |
 | `POCKETNT_BREAK=a.dll+rva,...` | the registers whenever this code is reached |
 | `POCKETNT_BREAKMEM=1` | with `POCKETNT_BREAK`, also the memory around what `x2` points to |
@@ -163,7 +165,8 @@ Environment variables for debugging:
 | `POCKETNT_SERVICES=Themes=4,WerSvc=3` | when services start: 2 with Windows, 3 when a program wants them, 4 never |
 | `POCKETNT_GPU_MEMORY=imported` | this way of sharing memory with the GPU and no other: `exported`, `plain`, `dmabuf` or `imported` |
 | `POCKETNT_GPU_CACHE=FILE` | where the pipelines that the GPU's driver has made are kept; without it `rootfs.pipelines`, beside the root |
-| `POCKETNT_GPU_LACKS=null,d24` | the GPU is one without these: `null` descriptors, instance `divisor`, `demote`, 24 bits of depth (`d24`), the block formats 1 to 3 (`bc`), 4 and 5 (`rgtc`), 6 and 7 (`bptc`), typed buffers that begin at any 16 bytes (`align`: only at 64), images it can compress (`compression`), vertex buffers that keep their strides (`strides`: older drivers of Mali mix them up). `zero`: new images are magenta, which shows who counts on zeros |
+| `POCKETNT_GPU_SPIRV=DIR` | the SPIR-V of every shader is written there, for `spirv-dis` and `spirv-val` of the NDK |
+| `POCKETNT_GPU_LACKS=null,d24` | the GPU is one without these: `null` descriptors, instance `divisor`, `demote`, 24 bits of depth (`d24`), texels of alpha alone (`a8`), the block formats 1 to 3 (`bc`), 4 and 5 (`rgtc`), 6 and 7 (`bptc`), typed buffers that begin at any 16 bytes (`align`: only at 64), images it can compress (`compression`), vertex buffers that keep their strides (`strides`: older drivers of Mali mix them up), typed buffers of more than 65536 texels in one view (`texels`: PowerVR has no more), draws of as many vertices as were streamed out (`streamed`: Mali), clip distances (`clip`: Mali). `zero`: new images are magenta, which shows who counts on zeros |
 
 `--system` runs a program as the system account, as services run.
 
@@ -180,42 +183,75 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 
 | Test | What it checks |
 | --- | --- |
-| `graphics` | Windows with Direct3D (both present models), Direct2D and DirectWrite, and DirectComposition: pixels on the screen, with WARP and with the GPU |
+| `graphics` | Windows with Direct3D (both present models, whole frames and parts), Direct2D and DirectWrite, DirectComposition and Windows.UI.Composition: pixels on the screen, with WARP and with the GPU |
 | `compose` | A window drawn with Windows.UI.Composition: colours, a surface of Direct3D stretched in each way, sizes relative to the parent, clips, a frame that keeps its width |
-| `gpu` | 41 scenes, drawn with WARP and with the GPU and compared. `gpu.exe SCENE -v` runs one, `gpu.exe -b` measures frame times |
+| `gpu` | 48 scenes, drawn with WARP and with the GPU and compared. `gpu.exe SCENE -v` runs one, `gpu.exe -b` measures frame times |
 | `direct3d` | Direct3D 12 (30 frames) and Direct3D 9 in a window, by WARP |
 | `display` | The display through `QueryDisplayConfig` and DXGI and the pace of `WaitForVBlank` |
+| `pace`, `pace_gpu` | Programs that present with a sync interval, in a window and to DirectComposition, draw as many frames as the display shows, and slower ones no fewer than they can: with WARP, and with the GPU |
 | `signed` | Windows' own files are signed: their catalogs, and the database that finds the right one |
 | `layouts` | What the keys of 15 keyboard layouts type, with Shift, AltGr, Caps Lock and accents |
 | `modes` | Screens of another size: the list, and going there and back through GDI, DirectDraw, Direct3D 9 (32 and 16 bits) and DXGI |
 | `clock` | The performance counter and the precise times, against each other and across threads. `clock.exe x` also measures what asking costs |
 | `sound` | Playing by WASAPI, waveOut, DirectSound and Media Foundation, and what comes out |
 | `forms` | A WinForms and a WPF window, compiled on the device: controls act, pixels are right |
-| `msi` | A package made on the device, with a part for 32-bit programs, is installed and removed |
+| `msi` | A package made on the device, with a part for 32-bit programs, is installed and removed, also as a program opens it |
 | `changes` | Directory change notifications, file attributes and times |
+| `devices`, `devquery` | The list of devices as Device Manager reads it, Uninstall and the scan; the same list and the classes by query, as `pnputil` asks |
 | `sharing` | Share modes, and files that are mapped, run or deleted while open |
 | `profile` | `LoadUserProfile` keeps the person's own profile |
 | `answers` | what programs are told about sockets, jobs, processes, memory and window classes, and the counters Task Manager reads; services that share processes |
 | `hardware` | processor identity, topology, caches, frequencies, SMBIOS, system identity and DXGI through the standard Windows interfaces |
-| `clients` | Services go on when many of their clients end, some of them in the middle of a call |
+| `serviceorder` | A program's service that starts by itself starts after Windows' own, and needs the session manager, so that neither waits for the other |
+| `clients` | Services go on when many of their clients end, some of them in the middle of a call, and so do programs that copy handles to one that ends |
+| `unanswered` | One side of a remote procedure call ends in the middle of it, and the other one's call fails |
 | `textures` | Textures that two devices of a program share: with handles, numbers, keyed mutexes and fences, with WARP and with the GPU |
+| `rows` | Textures that the processor maps: rows at multiples of 64 bytes, and every byte in its place |
 | `video` | A Direct3D device for video, and what 11.1 added: part of a view cleared, constants from an offset |
 | `textscale` | Text under a world transform that enlarges, as Qt draws it |
+| `owners` | Whose the folders of Windows are, and what users may do there |
+| `folders` | The folders every Windows has are there: the common files, the public ones, the user's |
+| `packet` | Characters that no key stands for |
+| `typing` | What Android's keyboard types reaches a program with a low-level keyboard hook, as Remote Desktop is, as keys with scan codes |
+| `scrolling` | What a window's scroll bars tell programs, and the list of its properties |
+| `repaint` | `WM_PAINT` without anything to paint, for programs that ask for the next frame |
+| `scrollpaint` | A window that scrolls is not seen before the program has painted what came free; what moves is right |
 | `placement` | `GetWindowPlacement` with a work area smaller than the screen; the least size of a window |
+| `taskbar` | A taskbar of another program takes the place of ours and gives it back: the work area and maximized windows |
+| `iconplaces` | The desktop's icons are where they were after it starts again, also those that the shell itself has moved, and none lies on another one |
+| `dragged` | Programs that draw their own title bar have Windows move or size the window, and name no place for it |
+| `captured` | A window hears that it lost the mouse, also when Windows took it: to move the window, for a menu, a scroll bar, a button of the frame |
 | `pictures` | A picture in the clipboard, given in one format and asked for in another |
 | `awake` | What programs ask of the display, and that it ends with the thread, the handle and the process |
+| `powersettings` | Who watches the source of power, the battery or the display hears the value at once, and when it changes |
+| `bits` | A download job takes a file: the User Manager knows the user, and the service may call the user's programs |
 | `opening` | Files and links lead to a program that is there; the picture of the desktop is kept, and windows hear of a new one |
+| `cases` | Files, and keys and values of the registry, are found by names in another case, with letters beyond a to z, and are not made twice; a file is renamed to its own name in another case; programs get capital and small letters, and compare names, as on Windows |
+| `addresses` | Code runs at every address below 4 GB that a program can have it at, in 32-bit programs too |
 | `resources` | Files opened only for their resources, also those for another processor, in 32-bit programs too |
 | `threads` | Suspending, inspecting, redirecting and ending threads |
+| `newapc` | APCs for a thread that has just been made run before its own routine |
+| `threadends` | Threads leave no memory behind, whichever way they end, so that a 32-bit program does not run out of room for new ones |
 | `firsthand` | A program that hears of every exception first, as Java does, hears of none from Windows' own libraries |
 | `layered` | A window with a picture from `UpdateLayeredWindow` shows that picture, whatever is painted into it |
-| `messages` | Messages between threads and processes, timeouts, programs that hang |
-| `winhooks` | Window hooks, and the hook of the message loop |
+| `memorydc` | A memory DC says that it is one, and GDI+ draws on all of its bitmap, the right way up and in its colours, also past the size of the screen |
+| `messages` | Messages between threads and processes, timeouts, programs that hang; work for a `DispatcherQueue` |
+| `winhooks` | Window hooks, also for a thread of another process, and the hook of the message loop |
+| `automation` | UI Automation reads the windows of another program |
 | `focus` | The focus and the keys go to a child window of another thread, as WebView2's page is |
 | `hotkeys` | Hot keys and the shell hook |
+| `hung` | Programs that no longer answer do not stop the taskbar, nor who asks for their windows without waiting |
+| `tray` | An icon and a message in the notification area, what the taskbar tells of its place, and the icons behind the arrow |
+| `idle` | How long the user has been away: every kind of input counts |
 | `clip` | A program keeps the mouse in a part of the screen, until it lets go or another one comes to the front |
+| `guards` | Several threads come to one guard page at once: one gets the exception, the others go on |
+| `resting` | The mouse rests, and the window under it changes: it hears of the mouse, as when that moves |
+| `times` | The processor time of processes, threads and jobs, also of those that have ended |
 | `maximize` | `SC_MAXIMIZE` sent to a hidden window, with and without the maximized style |
-| `look` | What windows and controls look like; pictures stretched and scrolled |
+| `style` | The visual style is there when the user is logged on before it is loaded |
+| `protect` | Data protected as the first thing in a session, when `lsass.exe` is only starting |
+| `dpi` | What programs are told on a screen with 192 DPI, also those that free user32 and load it again |
+| `look` | What windows and controls look like; pictures stretched and scrolled; regions of polygons |
 
 ```bash
 ./scripts/test_gpu.sh
@@ -261,6 +297,8 @@ get from Microsoft and install for the run; nothing of it is kept ([build.yml](.
 `OLD_LINUX=1 ./scripts/test_device.sh` runs the tests without what Linux got after 4.14, as on many phones with Android 10 to 12
 (`kernel/src/oldlinux.hpp`).
 
+`UNTRAPPED=1 ./scripts/test_device.sh` runs them as on a Linux that does not show the seccomp filter every system call, as the Android side of
+HarmonyOS seems not to: Windows' DLLs get another instruction in place of `svc` then (`replace_calls` in `kernel/src/image.cpp`).
 `OLD_CPU=1 ./scripts/test_device.sh` runs them as on a processor of ARMv8.0, which most budget phones up to the Snapdragon 680
 have: the atomic instructions of ARMv8.1 in Windows and in programs are replaced, and the few that are not are made illegal, so that the
 kernel does their work (`kernel/src/oldcpu.hpp`). It uses several hundred MB for libraries of its own in `rootfs.images-old-cpu`.
@@ -272,7 +310,8 @@ translator. What they print is the same.
 ./scripts/check_images.py
 ```
 
-asks whether Microsoft still has the Windows images the app downloads. `scripts/check_programs.py` asks the
+asks whether Microsoft still has the Windows images the app downloads. With `--x86` it also checks the numbers the app knows their
+32-bit parts by; run it so after every change to what `setup/main.cpp` takes for that part. `scripts/check_programs.py` asks the
 makers of the programs in *Get programs* the same, and compares the checksums. GitHub runs both once a week.
 
 ## How fast it is

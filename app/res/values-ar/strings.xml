@@ -90,6 +90,7 @@
     <string name="error_no_chooser">لا يوجد على هذا الهاتف تطبيق لاختيار الملفات.</string>
     <string name="error_no_browser">لا يوجد متصفح. عنوان الصفحة: %1$s</string>
     <string name="error_setup">توقف الإعداد: %1$s</string>
+    <string name="setup_killed">أنهى أندرويد الإعداد عند الخطوة «%1$s»، على الأرجح لتحرير الذاكرة. أغلق التطبيقات الأخرى، ووصّل الهاتف بالشاحن، وأبقِ DeskSlate في المقدمة، ثم ابدأ الإعداد من جديد. ما تم تنزيله محفوظ.</string>
 
     <!-- The bar -->
     <string name="bar_handle">إظهار القائمة أو إخفاؤها</string>
@@ -106,7 +107,12 @@
     <string name="display_scale_custom_value">الحجم: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">تنعيم الصورة عند التكبير</string>
     <string name="display_smooth_zoom_about">العرض بالحجم الأصلي (1:1) واضح دائماً. أوقف هذا الخيار لتبقى حواف النقاط حادة حتى عند التكبير.</string>
-    <string name="display_turn">تدوير سطح المكتب مع الهاتف</string>
+    <string name="display_stretch">تمديد الصورة على الشاشة كلها</string>
+    <string name="display_stretch_about">للألعاب بدقة صغيرة مثل 640 x 480، التي تترك سوادا على الجانبين. تبدو الأشكال أعرض.</string>
+    <string name="display_lies">اتجاه سطح المكتب</string>
+    <string name="display_landscape">أفقي</string>
+    <string name="display_upright">عمودي</string>
+    <string name="display_turn">حسب وضعية الهاتف</string>
     <string name="display_clear">ترك مكان الكاميرا وشريط الإيماءات فارغًا</string>
     <string name="display_gpu">يرسم معالج رسومات الهاتف Direct3D 11:‏ %1$s</string>
     <string name="display_no_gpu">يرسم المعالج المركزي Direct3D من دون معالج رسومات الهاتف</string>
@@ -122,9 +128,14 @@
     <string name="keyboard_button">زر لوحة المفاتيح على الشاشة</string>
     <string name="keyboard_back">زر الرجوع في Android يفتح لوحة المفاتيح</string>
     <string name="keyboard_back_on">زر الرجوع يفتح لوحة المفاتيح الآن. للخروج استخدم زر الشاشة الرئيسية.</string>
+    <string name="screen_keys">مفاتيح على الشاشة</string>
+    <string name="screen_keys_place">تحديد المواضع</string>
+    <string name="screen_keys_hide">إخفاء</string>
+    <string name="screen_keys_done">اسحب كل مفتاح إلى المكان الذي تريده. النقر يغيّر حجمه. انقر هنا عند الانتهاء.</string>
     <string name="bar_own_window">نافذة مستقلة</string>
     <string name="bar_shortcut">إضافة إلى الشاشة الرئيسية</string>
     <string name="bar_start_home">قائمة ابدأ على الشاشة الرئيسية</string>
+    <string name="bar_start_listed">قائمة ابدأ بين تطبيقات Android</string>
     <string name="bar_storage">ملفات الهاتف</string>
     <string name="bar_again">تثبيت ويندوز من جديد</string>
     <string name="bar_log">السجل</string>
@@ -180,7 +191,9 @@
     <string name="help_updates">البحث عن إصدار جديد (هذا %1$s)</string>
     <string name="report_title">راجعه ثم أرسله</string>
     <string name="report_github">حفظ وفتح GitHub</string>
-    <string name="report_saved">حُفظ السجل</string>
+    <string name="report_what">ما المشكلة، في بضع كلمات؟</string>
+    <string name="report_example">يُغلق Telegram بعد تسجيل الدخول</string>
+    <string name="report_program">المشكلة في برنامج واحد</string>
     <string name="report_attach">هو ملف نصي على جوالك:\n\n%1$s\n\nأرفقه في الحقل الأخير من النموذج على GitHub: المس الحقل، ثم \"Paste, drop, or click to add files\". أُزيلت منه أسماء ملفاتك وعناوين الويب، ويمكنك فتحه قبل إرساله.</string>
     <string name="report_open">فتح GitHub</string>
     <string name="report_share">مشاركة</string>
@@ -246,6 +259,7 @@
     <string name="capture_off">عادت الفأرة مشتركة مع Android.</string>
     <string name="mouse_left">يسار</string>
     <string name="mouse_right">يمين</string>
+    <string name="pointer_size">حجم المؤشر: %1$d%%</string>
     <string name="mouse_dock">أزرار الفأرة</string>
     <string name="mouse_dock_off">لمسة: الزر الأيسر. إصبعان: الأيمن. ضغط مطوّل: سحب.</string>
     <string name="x86_unpack">استخراج البرنامج</string>
@@ -292,4 +306,33 @@
     <string name="clean_done">تم إخلاء %1$s</string>
     <string name="display_zoom">التكبير بإصبعين</string>
     <string name="kept_developer">إيقاف القيود المفروضة على العمليات الثانوية</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">هل يعجبك DeskSlate؟</string>
+    <string name="star_why">إنه مجاني ومفتوح المصدر. نجمة على GitHub تشجعنا على الاستمرار.</string>
+    <string name="star_give">امنح المشروع نجمة</string>
+    <string name="star_given">لقد منحته نجمة</string>
+    <string name="star_asked">هل منحته نجمة؟</string>
+    <string name="star_not_yet">ليس بعد</string>
+    <string name="star_thanks">شكراً لك! هذا يعني لنا الكثير.</string>
+    <string name="about">حول DeskSlate</string>
+    <string name="about_version">الإصدار %1$s</string>
+    <string name="about_updates">البحث عن إصدار جديد</string>
+    <string name="about_site">الموقع الإلكتروني</string>
+    <string name="about_source">الشيفرة المصدرية على GitHub</string>
+    <string name="about_license">الترخيص: GNU GPL 3.0</string>
+    <string name="bar_external">الشاشة الخارجية</string>
+    <string name="bar_external_phone">شاشة الهاتف</string>
+    <string name="display_external_auto">العرض تلقائيًا على الشاشة الخارجية</string>
+    <string name="display_external_auto_about">عند توصيل شاشة خارجية يُعرض Windows عليها تلقائيًا، ويصبح الهاتف لوحة لمس.</string>
+    <string name="display_external_fill">ملء الشاشة الخارجية (تمديد)</string>
+    <string name="display_external_fill_about">يمدّد سطح المكتب ليملأ الشاشة الخارجية بلا أشرطة سوداء. مفيد عندما تتلقى شاشة 16:10 إشارة 16:9.</string>
+    <string name="external_none">لا توجد شاشة خارجية متصلة.</string>
+    <string name="external_pick">اختر الشاشة الخارجية</string>
+    <string name="external_failed">تعذّر عرض Windows على الشاشة الخارجية.</string>
+    <string name="external_notif_text">الشاشة الخارجية: %1$s</string>
+    <string name="external_return_phone">العودة إلى الهاتف</string>
+    <string name="external_return_short">الهاتف</string>
+    <string name="external_touchpad_title">وضع لوحة اللمس</string>
+    <string name="external_touchpad_hint">إصبع واحد: تحريك · نقرة: نقر · إصبعان: تمرير / نقر بالزر الأيمن · ضغط مطوّل: سحب</string>
 </resources>

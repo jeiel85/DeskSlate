@@ -15,19 +15,19 @@ kinds=(
     "own:"
     "xclipse:POCKETNT_GPU_MEMORY=plain POCKETNT_GPU_LACKS=rgtc,bptc,d24"
     "adreno:POCKETNT_GPU_LACKS=align"
-    "mali:POCKETNT_GPU_MEMORY=imported POCKETNT_GPU_LACKS=divisor,bc,rgtc,bptc,compression"
-    "mali-null:POCKETNT_GPU_MEMORY=imported POCKETNT_GPU_LACKS=null,divisor,bc,rgtc,bptc,compression"
+    "mali:POCKETNT_GPU_MEMORY=imported POCKETNT_GPU_LACKS=clip,divisor,streamed,bc,rgtc,bptc,compression"
+    "mali-null:POCKETNT_GPU_MEMORY=imported POCKETNT_GPU_LACKS=null,divisor,streamed,bc,rgtc,bptc,compression"
     "dmabuf:POCKETNT_GPU_MEMORY=dmabuf POCKETNT_GPU_LACKS=demote"
     "vulkan11:POCKETNT_GPU_OLD=1"
-    "vulkan11-mali:POCKETNT_GPU_OLD=1 POCKETNT_GPU_MEMORY=imported POCKETNT_GPU_LACKS=null,divisor,bc,rgtc,bptc"
-    "vulkan11-bare:POCKETNT_GPU_OLD=1 POCKETNT_GPU_LACKS=null,divisor,d24,demote"
+    "vulkan11-mali:POCKETNT_GPU_OLD=1 POCKETNT_GPU_MEMORY=imported POCKETNT_GPU_LACKS=null,divisor,streamed,bc,rgtc,bptc"
+    "vulkan11-bare:POCKETNT_GPU_OLD=1 POCKETNT_GPU_LACKS=null,divisor,d24,demote,texels"
 )
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 one() {  # directory, name:environment
     local name=${2%%:*} env=${2#*:}
     adb shell "cd $1 && $env timeout 120 ./pocketnt --root rootfs C:\\\\t\\\\gpu.exe 2>&1" </dev/null | tr -d '\r' >"$tmp/$name.out" || true
-    if grep -q "^41 of 41 scenes are the same" "$tmp/$name.out"; then
+    if grep -q "^48 of 48 scenes are the same" "$tmp/$name.out"; then
         echo "ok   $name"
     else
         echo "FAIL $name"

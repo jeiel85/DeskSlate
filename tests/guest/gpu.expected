@@ -37,8 +37,15 @@ volume: same
 layers: same
 targets: same
 buffers: same
+large buffer: same
 arithmetic: same
 deferred: same
-41 of 41 scenes are the same
+again: same
+passed on: same
+cleared: same
+logic: same
+no target: same
+alpha only: same
+48 of 48 scenes are the same
 exit code 0
 [exit 0]

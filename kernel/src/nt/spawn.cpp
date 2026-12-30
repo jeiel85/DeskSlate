@@ -2,6 +2,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <fcntl.h>
@@ -40,7 +41,7 @@ constexpr u32 THREAD_CREATE_FLAGS_CREATE_SUSPENDED = 0x1;
 constexpr u32 kObjInherit = 0x2;  // OBJ_INHERIT
 
 // PS_ATTRIBUTE numbers (the low 16 bits of the attribute value).
-constexpr u32 PsAttributeToken = 2, PsAttributeClientId = 3, PsAttributeTebAddress = 4, PsAttributeImageName = 5, PsAttributeImageInfo = 6, PsAttributePriorityClass = 8, PsAttributeStdHandleInfo = 10, PsAttributeHandleList = 11, PsAttributeProtectionLevel = 17, PsAttributeJobList = 19, PsAttributeMachineType = 28;
+constexpr u32 PsAttributeToken = 2, PsAttributeClientId = 3, PsAttributeTebAddress = 4, PsAttributeImageName = 5, PsAttributeImageInfo = 6, PsAttributePriorityClass = 8, PsAttributeErrorMode = 9, PsAttributeStdHandleInfo = 10, PsAttributeHandleList = 11, PsAttributeProtectionLevel = 17, PsAttributeJobList = 19, PsAttributeMachineType = 28;
 
 // PS_CREATE_INFO
 constexpr u32 PsCreateFailOnFileOpen = 1, PsCreateFailOnSectionCreate = 2, PsCreateFailExeFormat = 3, PsCreateSuccess = 6;
@@ -96,7 +97,6 @@ std::shared_ptr<Thread> remote_thread(const std::shared_ptr<Process>& p, u64 tid
     auto t = std::make_shared<Thread>();
     t->tid = tid;
     t->remote = p;
-    t->remote_started = true;
     return t;
 }
 
@@ -169,6 +169,10 @@ static NTSTATUS start_child(const BootSpec& spec, std::vector<int> fds, const st
     proc->params = ready.params;
     proc->main_tid = ready.tid;
     proc->image_path = image_nt;
+    if (struct stat sb; fstat(sec.fd, &sb) == 0) {
+        proc->image_dev = static_cast<u64>(sb.st_dev);
+        proc->image_ino = static_cast<u64>(sb.st_ino);
+    }
     proc->command_line = spec.cmdline;
     proc->ctl = ctl;
     proc->image = image_information(sec.img);
@@ -262,6 +266,7 @@ NTSYS(NtCreateUserProcess) {
     bool listed = false;
     u16 machine = 0;  // the view that is wanted of a program with two
     u32 std_info = 0, std_subsystem = 0;
+    u32 error_mode = process().error_mode;
     u8 protection = 0;
     std::vector<std::shared_ptr<Object>> jobs;
     u8 priority = priority_class(getpid());
@@ -296,6 +301,9 @@ NTSYS(NtCreateUserProcess) {
                 case PsAttributePriorityClass:
                     if (size) priority = *gp<u8>(val);
                     break;
+                case PsAttributeErrorMode:
+                    if (size >= 4) error_mode = *gp<u32>(val);
+                    break;
                 case PsAttributeStdHandleInfo:
                     if (size >= 8) std_info = *gp<u32>(val), std_subsystem = *gp<u32>(val + 4);
                     break;
@@ -319,6 +327,9 @@ NTSYS(NtCreateUserProcess) {
     }
     while (!image_nt.empty() && image_nt.back() == 0) image_nt.pop_back();
     if (image_nt.empty()) return st::INVALID_PARAMETER;
+    // A 32-bit program that starts our shell, as for a package, means the copy in SysWOW64. That is for ARM64, too, and would take the DLLs
+    // beside it, which are for x86.
+    if (upcase(image_nt) == u"\\??\\C:\\WINDOWS\\SYSWOW64\\PNTSHELL.EXE") image_nt = u"\\??\\C:\\Windows\\System32\\pntshell.exe";
 
     // The image must be one we can run.
     NTSTATUS s;
@@ -334,7 +345,7 @@ NTSYS(NtCreateUserProcess) {
         if (machine) wrong_machine(image_nt, machine);
         return s;
     }
-    if (!sec->img.runs() && !(sec->img.machine == IMAGE_FILE_MACHINE_I386 && x86_allowed()) && !(x64_allowed() && (sec->img.machine == IMAGE_FILE_MACHINE_AMD64 || sec->img.machine == IMAGE_FILE_MACHINE_ARM64))) {
+    if (sec->img.x86() ? !x86_allowed() : !sec->img.runs() && !(x64_allowed() && (sec->img.machine == IMAGE_FILE_MACHINE_AMD64 || sec->img.machine == IMAGE_FILE_MACHINE_ARM64))) {
         set_create_state(ci, PsCreateFailExeFormat);
         PN_INFO("[process] cannot start (for another processor, machine %x) %s", sec->img.machine, narrow(image_nt).c_str());
         wrong_machine(image_nt, sec->img.machine);
@@ -358,6 +369,7 @@ NTSYS(NtCreateUserProcess) {
     spec.runtime_data = ustr_bytes(pp, kRuntimeData, normalized);
     spec.window.assign(gp<char>(pp + kStartingX), kShowWindow + 4 - kStartingX);
     spec.process_flags = pflags;
+    spec.error_mode = error_mode;
     spec.machine = machine;
     if (u64 env = *gp<u64>(pp + kEnvironment)) {
         if (!normalized) env += pp;
@@ -468,12 +480,17 @@ NTSYS(NtCreateUserProcess) {
     return st::SUCCESS;
 }
 
-void resume_remote(Thread& th) {
+bool resume_remote(Process& p) {
     std::lock_guard lk(wait_mutex());
-    if (th.remote_started || !th.remote || th.remote->ctl < 0) return;
-    th.remote_started = true;
+    if (p.remote_started || p.ctl < 0) return false;
+    p.remote_started = true;
     char go = 1;
-    ::send(th.remote->ctl, &go, 1, MSG_NOSIGNAL);
+    ::send(p.ctl, &go, 1, MSG_NOSIGNAL);
+    return true;
+}
+
+void resume_remote(Thread& th) {
+    if (th.remote) resume_remote(*th.remote);
 }
 
 }  // namespace pn

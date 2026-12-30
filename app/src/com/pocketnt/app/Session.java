@@ -4,6 +4,10 @@ import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
+import android.hardware.input.InputManager;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
 import android.os.BatteryManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -57,11 +61,14 @@ final class Session implements Link.Listener {
     }
 
     final Kernel kernel;
+    final SessionSleep sleep;
     private final Context app;
+    private final ExternalOutput external;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Link link, started;           // the running session, and the last one that was started
     private int shownWidth, shownHeight;  // of the desktop, 0 while nobody sees it
     private MainActivity desktop;
+    private volatile boolean pointerHeld;  // by a game, as last told
     private volatile Rect cursorClip;     // what the desktop was last told of it
     private final List<ProgramActivity> programs = new ArrayList<>();
     private PanelActivity front;          // where the user is, or was last
@@ -73,22 +80,40 @@ final class Session implements Link.Listener {
     private int dpi = 96;
     private String theme;                 // "dark" or "light"
     private String told;                  // what the shell knows of the edge and the theme
+    private final Gamepads gamepads;
     private int edge;                     // see PanelActivity.edge()
 
     private Session(Context app) {
         this.app = app;
         kernel = new Kernel(app);
+        sleep = new SessionSleep(app, this);
+        external = new ExternalOutput(app, this);
         clipboard = app.getSystemService(ClipboardManager.class);
         clipboard.addPrimaryClipChangedListener(this::sendClipboard);
+        gamepads = new Gamepads(app.getSystemService(InputManager.class), main, line -> {
+            if (link != null) link.gamepad(line);
+        });
+    }
+
+    ExternalOutput external() {
+        return external;
     }
 
     boolean running() {
         return link != null && kernel.running();
     }
 
-    /** The DPI of Windows, which stays the same while it runs. */
+    /** The DPI shared by the desktop and program windows. */
     int dpi() {
         return running() ? dpi : 0;
+    }
+
+    // The next size message carries this DPI even when the pixel dimensions are unchanged.
+    void displayDpi(int next) {
+        if (next == dpi) return;
+        dpi = next;
+        if (desktop != null && desktop.panel != null) desktop.panel.displayDpi(dpi);
+        for (ProgramActivity a : programs) if (a.panel != null) a.panel.displayDpi(dpi);
     }
 
     /** Starts Windows if it does not run, with a display of this size and DPI, and its shell. */
@@ -107,11 +132,13 @@ final class Session implements Link.Listener {
             if (link != null && link == started && !link.ended()) onLost();
         }, 500));
         menuButton = 0;
+        pointerHeld = false;
         started = link = new Link(kernel.socket(), 0, shownWidth, shownHeight, this);
         ++clipVersion;
         picture = null;
         shared = null;
         sendClipboard();
+        watchNetwork();
         if (!watchingBattery) {
             app.registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             watchingBattery = true;
@@ -119,9 +146,13 @@ final class Session implements Link.Listener {
             Intent state = app.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (state != null) battery.onReceive(app, state);
         }
+        gamepads.tellAll();
         SessionService.start(app);
+        external.startMonitoring();
         told = look();
         link.start(shell() + (hasShell() ? told : ""));
+        external.checkAutoConnect();
+        sleep.visibilityChanged();
     }
 
     /** What the shell is told, to start or later. */
@@ -145,10 +176,21 @@ final class Session implements Link.Listener {
     }
 
     void stop() {
+        if (sleep.asleep() && link != null) link.signalGroup(false);
         if (link != null) link.close();
         link = null;
         kernel.stop();
         ended();
+    }
+
+    /** The game controllers, while Windows runs; otherwise what they do is for the app. */
+    Gamepads gamepads() {
+        return link != null ? gamepads : null;
+    }
+
+    @Override
+    public void onRumble(int pad, int strong, int weak) {
+        main.post(() -> gamepads.rumble(pad, strong, weak));
     }
 
     private boolean watchingBattery;
@@ -170,7 +212,51 @@ final class Session implements Link.Listener {
         }
     };
 
+    // Programs that are open have to hear of another network: their connections and the addresses that they have looked up belong
+    // to the old one. A VPN for this app counts, as its network is the app's own then.
+    private void networkIsNew() {
+        Link at = link;
+        if (at == null) return;
+        Network now = app.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        at.networkChanged(now == null ? 0 : now.getNetworkHandle());
+    }
+
+    private final Runnable tellNetwork = this::networkIsNew;
+    private ConnectivityManager.NetworkCallback network;
+
+    private void watchNetwork() {
+        main.removeCallbacks(tellNetwork);
+        networkIsNew();  // what there is at the start
+        if (network != null) return;
+        network = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network n) {
+                later();
+            }
+
+            @Override
+            public void onLost(Network n) {
+                later();
+            }
+
+            @Override
+            public void onLinkPropertiesChanged(Network n, LinkProperties p) {
+                later();
+            }
+
+            private void later() {  // several come at once
+                main.removeCallbacks(tellNetwork);
+                main.postDelayed(tellNetwork, 500);
+            }
+        };
+        app.getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network, main);
+    }
+
     private void ended() {
+        if (network != null) app.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(network);
+        network = null;
+        sleep.ended();
+        external.stopMonitoring();
         if (watchingBattery) {
             app.unregisterReceiver(battery);
             watchingBattery = false;
@@ -191,17 +277,21 @@ final class Session implements Link.Listener {
 
     void attach(MainActivity a) {
         desktop = a;
+        external.setListener(a::onExternalOutputChanged);
         if (cursorClip != null) a.onCursorClip(cursorClip);
+        a.onPointerHeld(pointerHeld);
     }
 
     /** `again`: Android only makes it anew, as when it goes to another display, and Windows has to be there still. */
     void detach(MainActivity a, boolean again) {
         if (desktop != a) return;
         desktop = null;
-        showDesktop(0, 0, 0);
+        external.setListener(null);
         if (front == a) front = null;
+        if (external.isActive()) return;  // keep Windows alive on the external monitor
+        showDesktop(0, 0, 0);
         // Without the desktop and without a window there is nothing to come back to.
-        if (!again && programs.isEmpty()) stop();
+        if (!again && programs.isEmpty() && !sleep.keep()) stop();
     }
 
     void attach(ProgramActivity a) {
@@ -212,7 +302,24 @@ final class Session implements Link.Listener {
         programs.remove(a);
         starting.remove(a);
         if (front == a) front = null;
-        if (!again && programs.isEmpty() && desktop == null && windows.isEmpty()) stop();
+        if (!again && programs.isEmpty() && desktop == null && windows.isEmpty() && !sleep.keep()) stop();
+    }
+
+    PanelActivity visiblePanel() {
+        if (desktop != null && desktop.isShown()) return desktop;
+        for (ProgramActivity p : programs) if (p.isShown()) return p;
+        return null;
+    }
+
+    boolean anotherVisible(PanelActivity a) {
+        if (desktop != null && desktop != a && desktop.isShown()) return true;
+        for (ProgramActivity p : programs) if (p != a && p.isShown()) return true;
+        return false;
+    }
+
+    /** Android can make another one before this one has ended: after an update it opens the app again, and so may the user. */
+    boolean isDesktop(MainActivity a) {
+        return desktop == a;
     }
 
     void nowAt(PanelActivity a) {
@@ -225,7 +332,7 @@ final class Session implements Link.Listener {
         shownHeight = height;
         if (width > 0) this.edge = edge;
         if (link == null) return;
-        link.size(width, height);
+        link.size(width, height, dpi);
         tellLook();
     }
 
@@ -356,12 +463,14 @@ final class Session implements Link.Listener {
 
     @Override
     public void onFrame(Bitmap frame) {
+        if (external.isActive()) external.onFrame(frame);
         MainActivity d = desktop;
         if (d != null) d.onFrame(frame);
     }
 
     @Override
     public void onCaret(Rect caret, Rect window) {
+        if (external.isActive()) external.onCaret(caret);
         MainActivity d = desktop;
         if (d != null) d.onCaret(caret, window);
     }
@@ -374,12 +483,14 @@ final class Session implements Link.Listener {
 
     @Override
     public void onPointerShape(int shape) {
+        external.onPointerShape(shape);
         MainActivity d = desktop;
         if (d != null) d.onPointerShape(shape);
     }
 
     @Override
     public void onCursor(int x, int y, int buttons) {
+        external.onHostCursor(x, y, buttons);
         MainActivity d = desktop;
         if (d != null) d.onCursor(x, y, buttons);
     }
@@ -387,8 +498,16 @@ final class Session implements Link.Listener {
     @Override
     public void onCursorClip(Rect clip) {
         cursorClip = clip;
+        external.onCursorClip(clip);
         MainActivity d = desktop;
         if (d != null) d.onCursorClip(clip);
+    }
+
+    @Override
+    public void onPointerHeld(boolean held) {
+        pointerHeld = held;
+        MainActivity d = desktop;
+        if (d != null) d.onPointerHeld(held);
     }
 
     @Override

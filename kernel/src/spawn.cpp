@@ -139,6 +139,7 @@ std::string encode_spec(const BootSpec& s) {
     w.bytes(s.runtime_data);
     w.bytes(s.window);
     w.num(s.process_flags);
+    w.num(s.error_mode);
     w.num(s.machine);
     for (u64 v : {s.std_in, s.std_out, s.std_err, s.console, s.parent_pid, s.token, s.protection}) w.num(v);
     w.num<u32>(s.handles.size());
@@ -162,6 +163,7 @@ bool decode_spec(const std::string& data, BootSpec& s) {
     s.runtime_data = r.bytes();
     s.window = r.bytes();
     s.process_flags = r.num<u32>();
+    s.error_mode = r.num<u32>();
     s.machine = r.num<u16>();
     for (u64* v : {&s.std_in, &s.std_out, &s.std_err, &s.console, &s.parent_pid, &s.token, &s.protection}) *v = r.num<u64>();
     u32 n = r.num<u32>();
@@ -215,6 +217,9 @@ ssize_t recv_fds(int sock, void* data, size_t len, std::vector<int>& fds) {
     ssize_t n;
     do n = recvmsg(sock, &m, MSG_CMSG_CLOEXEC);
     while (n < 0 && errno == EINTR);
+    // An error leaves msg_controllen as it was, and ctl with what the stack had before: with a length of 0 there, the loop
+    // would never end. It happens when the other process ends before it has answered.
+    if (n < 0) return n;
     for (cmsghdr* c = CMSG_FIRSTHDR(&m); c; c = CMSG_NXTHDR(&m, c)) {
         if (c->cmsg_level != SOL_SOCKET || c->cmsg_type != SCM_RIGHTS) continue;
         size_t k = (c->cmsg_len - CMSG_LEN(0)) / sizeof(int);

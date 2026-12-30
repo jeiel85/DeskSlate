@@ -95,6 +95,7 @@
     <string name="error_no_chooser">На этом телефоне нет приложения для выбора файлов.</string>
     <string name="error_no_browser">Браузер не найден. Адрес страницы: %1$s</string>
     <string name="error_setup">Установка прервана: %1$s</string>
+    <string name="setup_killed">Android завершил установку на шаге «%1$s», скорее всего чтобы освободить память. Закройте другие приложения, подключите телефон к зарядке, не сворачивайте DeskSlate и начните установку снова. Всё скачанное сохранено.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Показать или скрыть меню</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Кнопка клавиатуры на экране</string>
     <string name="keyboard_back">«Назад» в Android открывает клавиатуру</string>
     <string name="keyboard_back_on">Теперь «Назад» открывает клавиатуру. Чтобы выйти из DeskSlate, нажмите «Домой» в Android.</string>
+    <string name="screen_keys">Клавиши на экране</string>
+    <string name="screen_keys_place">Разместить</string>
+    <string name="screen_keys_hide">Скрыть</string>
+    <string name="screen_keys_done">Перетащите каждую клавишу в нужное место. Касание меняет её размер. Когда закончите, нажмите здесь.</string>
     <string name="bar_display">Экран</string>
     <string name="display_auto">Авто</string>
     <string name="display_presets">Готовые варианты</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Масштаб: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Сглаживание при увеличении</string>
     <string name="display_smooth_zoom_about">В масштабе 1:1 изображение всегда чёткое. Выключите, чтобы и при увеличении пиксели оставались резкими, без сглаживания.</string>
-    <string name="display_turn">Поворачивать рабочий стол вместе с телефоном</string>
+    <string name="display_stretch">Растянуть изображение на весь экран</string>
+    <string name="display_stretch_about">Для игр с малым разрешением, например 640 x 480: иначе по бокам остаются чёрные полосы. Фигуры станут шире.</string>
+    <string name="display_lies">Ориентация рабочего стола</string>
+    <string name="display_landscape">Альбомная</string>
+    <string name="display_upright">Книжная</string>
+    <string name="display_turn">По положению телефона</string>
     <string name="display_clear">Не занимать область камеры и панели жестов</string>
     <string name="display_gpu">Direct3D 11 обрабатывает GPU телефона: %1$s</string>
     <string name="display_no_gpu">Direct3D обрабатывает процессор, без GPU телефона</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">В отдельном окне</string>
     <string name="bar_shortcut">Добавить на главный экран</string>
     <string name="bar_start_home">«Пуск» на главном экране</string>
+    <string name="bar_start_listed">«Пуск» среди приложений Android</string>
     <string name="bar_storage">Память телефона</string>
     <string name="bar_again">Переустановить Windows</string>
     <string name="bar_log">Журнал</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Этот главный экран не поддерживает ярлыки.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Размер указателя: %1$d %%</string>
     <string name="mouse_dock">Кнопки мыши</string>
     <string name="mouse_dock_off">Касание: левая кнопка. Два пальца: правая кнопка. Удержание: перетаскивание.</string>
     <string name="mouse_left">Левая</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Проверьте и отправьте</string>
     <string name="report_github">Сохранить и открыть GitHub</string>
     <string name="report_share">Поделиться</string>
-    <string name="report_saved">Журнал сохранён</string>
+    <string name="report_what">Что не так, в нескольких словах?</string>
+    <string name="report_example">Telegram закрывается после входа</string>
+    <string name="report_program">Это касается одной программы</string>
     <string name="report_attach">Это текстовый файл на вашем телефоне:\n\n%1$s\n\nПрикрепите его к последнему полю формы на GitHub: коснитесь поля, затем «Paste, drop, or click to add files». Имена ваших файлов и веб-адреса удалены; перед отправкой файл можно открыть и посмотреть.</string>
     <string name="report_open">Открыть GitHub</string>
     <string name="report_copied">Отчёт скопирован. Вставьте его в последнее поле формы.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">На каждый день</string>
     <string name="program_find">Поиск файлов по имени</string>
     <string name="kept_developer">Отключить ограничения для дочерних процессов</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Нравится DeskSlate?</string>
+    <string name="star_why">Он бесплатный, с открытым кодом. Звезда на GitHub вдохновляет нас продолжать.</string>
+    <string name="star_give">Поставить проекту звезду</string>
+    <string name="star_given">Звезда уже поставлена</string>
+    <string name="star_asked">Вы поставили звезду?</string>
+    <string name="star_not_yet">Ещё нет</string>
+    <string name="star_thanks">Спасибо! Для нас это много значит.</string>
+    <string name="about">О DeskSlate</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_updates">Проверить новую версию</string>
+    <string name="about_site">Сайт</string>
+    <string name="about_source">Исходный код на GitHub</string>
+    <string name="about_license">Лицензия: GNU GPL 3.0</string>
+    <string name="bar_external">Внешний экран</string>
+    <string name="bar_external_phone">Экран телефона</string>
+    <string name="display_external_auto">Автоматически выводить на внешний экран</string>
+    <string name="display_external_auto_about">При подключении внешнего монитора Windows автоматически появляется на нём, а телефон становится тачпадом.</string>
+    <string name="display_external_fill">Заполнить внешний экран (растянуть)</string>
+    <string name="display_external_fill_about">Растягивает рабочий стол на весь внешний экран без чёрных полос. Полезно, если монитор 16:10 получает сигнал 16:9.</string>
+    <string name="external_none">Внешний экран не подключён.</string>
+    <string name="external_pick">Выберите внешний экран</string>
+    <string name="external_failed">Не удалось показать Windows на внешнем экране.</string>
+    <string name="external_notif_text">Внешний экран: %1$s</string>
+    <string name="external_return_phone">Вернуться на телефон</string>
+    <string name="external_return_short">Телефон</string>
+    <string name="external_touchpad_title">Режим тачпада</string>
+    <string name="external_touchpad_hint">1 палец: движение · Касание: щелчок · 2 пальца: прокрутка / правый щелчок · Удержание: перетаскивание</string>
 </resources>

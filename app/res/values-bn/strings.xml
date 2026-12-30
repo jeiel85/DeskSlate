@@ -95,6 +95,7 @@
     <string name="error_no_chooser">এই ফোনে ফাইল বেছে নেওয়ার কোনো অ্যাপ নেই।</string>
     <string name="error_no_browser">কোনো ব্রাউজার নেই। পৃষ্ঠাটির ঠিকানা: %1$s</string>
     <string name="error_setup">সেটআপ থেমে গেছে: %1$s</string>
+    <string name="setup_killed">Android “%1$s” ধাপে সেটআপ বন্ধ করে দিয়েছে, সম্ভবত মেমোরি খালি করতে। অন্য অ্যাপ বন্ধ করুন, ফোন চার্জে লাগান, DeskSlate সামনে রাখুন এবং আবার সেটআপ শুরু করুন। যা ডাউনলোড হয়েছে তা থাকবে।</string>
 
     <!-- The bar -->
     <string name="bar_handle">মেনু দেখান বা লুকান</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">স্ক্রিনে কীবোর্ড বোতাম</string>
     <string name="keyboard_back">Android-এর Back কিবোর্ড খোলে</string>
     <string name="keyboard_back_on">এখন Back কিবোর্ড খোলে। DeskSlate ছাড়তে Android-এর Home ব্যবহার করুন।</string>
+    <string name="screen_keys">স্ক্রিনে কী</string>
+    <string name="screen_keys_place">জায়গায় বসান</string>
+    <string name="screen_keys_hide">লুকান</string>
+    <string name="screen_keys_done">প্রতিটি কী আপনার পছন্দের জায়গায় টেনে নিন। ট্যাপ করলে আকার বদলায়। শেষ হলে এখানে ট্যাপ করুন।</string>
     <string name="bar_display">ডিসপ্লে</string>
     <string name="display_auto">অটো</string>
     <string name="display_presets">আগে থেকে ঠিক করা বিকল্প</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">স্কেল: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">জুম করলে মসৃণ স্কেলিং</string>
     <string name="display_smooth_zoom_about">1:1 ভিউ সব সময় স্পষ্ট থাকে। জুম করলেও পিক্সেলের ধার তীক্ষ্ণ রাখতে চাইলে এটি বন্ধ করুন।</string>
-    <string name="display_turn">ফোনের সঙ্গে ডেস্কটপ ঘোরান</string>
+    <string name="display_stretch">পুরো স্ক্রিন জুড়ে ছবি প্রসারিত করুন</string>
+    <string name="display_stretch_about">640 x 480-এর মতো কম রেজোলিউশনের গেমের জন্য, যেগুলোতে নইলে দুই পাশে কালো থাকে। আকৃতি চওড়া দেখাবে।</string>
+    <string name="display_lies">ডেস্কটপের দিক</string>
+    <string name="display_landscape">আড়াআড়ি</string>
+    <string name="display_upright">লম্বালম্বি</string>
+    <string name="display_turn">ফোন যেভাবে ধরা হয়</string>
     <string name="display_clear">ক্যামেরা ও জেসচার বারের জায়গা ফাঁকা রাখুন</string>
     <string name="display_gpu">Direct3D 11 আঁকছে ফোনের GPU: %1$s</string>
     <string name="display_no_gpu">Direct3D আঁকছে প্রসেসর, ফোনের GPU ছাড়া</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">আলাদা উইন্ডোতে খুলুন</string>
     <string name="bar_shortcut">হোম স্ক্রিনে যোগ করুন</string>
     <string name="bar_start_home">হোম স্ক্রিনে স্টার্ট</string>
+    <string name="bar_start_listed">Android-এর অ্যাপের তালিকায় স্টার্ট</string>
     <string name="bar_storage">ফোনের স্টোরেজ</string>
     <string name="bar_again">Windows আবার ইনস্টল করুন</string>
     <string name="bar_log">লগ</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">এই হোম স্ক্রিনে শর্টকাট যোগ করা যায় না।</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">পয়েন্টারের আকার: %1$d%%</string>
     <string name="mouse_dock">মাউসের বোতাম</string>
     <string name="mouse_dock_off">ট্যাপ: বাঁ বোতাম। দুই আঙুল: ডান বোতাম। চেপে ধরে রাখা: টেনে আনা।</string>
     <string name="mouse_left">বাঁ</string>
@@ -202,7 +214,9 @@
     <string name="report_title">আগে দেখে নিন, তারপর পাঠান</string>
     <string name="report_github">সেভ করে GitHub খুলুন</string>
     <string name="report_share">শেয়ার করুন</string>
-    <string name="report_saved">লগ সেভ করা হয়েছে</string>
+    <string name="report_what">অল্প কথায়, কী সমস্যা হচ্ছে?</string>
+    <string name="report_example">সাইন ইন করার পরে Telegram বন্ধ হয়ে যায়</string>
+    <string name="report_program">এটি একটি প্রোগ্রাম সম্পর্কে</string>
     <string name="report_attach">এটি আপনার ফোনে থাকা একটি টেক্সট ফাইল:\n\n%1$s\n\nঅনুগ্রহ করে এটি GitHub-এর ফর্মের শেষ ঘরে যোগ করুন: ঘরটিতে ট্যাপ করুন, তারপর “Paste, drop, or click to add files”-এ। আপনার ফাইলের নাম ও ওয়েব ঠিকানা সরিয়ে দেওয়া হয়েছে; পাঠানোর আগে ফাইলটি খুলে দেখতে পারেন।</string>
     <string name="report_open">GitHub খুলুন</string>
     <string name="report_copied">রিপোর্ট কপি করা হয়েছে। ফর্মের শেষ ঘরে পেস্ট করুন।</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">নিত্যদিনের টুল</string>
     <string name="program_find">নাম দিয়ে ফাইল খুঁজুন</string>
     <string name="kept_developer">চাইল্ড প্রসেস সংক্রান্ত বিধিনিষেধ বন্ধ করুন</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">DeskSlate কি আপনার ভালো লাগে?</string>
+    <string name="star_why">এটি বিনামূল্যের ও ওপেন সোর্স। GitHub-এ একটি স্টার আমাদের এগিয়ে যেতে উৎসাহ দেয়।</string>
+    <string name="star_give">প্রকল্পটিকে একটি স্টার দিন</string>
+    <string name="star_given">আমি স্টার দিয়েছি</string>
+    <string name="star_asked">আপনি কি স্টার দিয়েছেন?</string>
+    <string name="star_not_yet">এখনও না</string>
+    <string name="star_thanks">ধন্যবাদ! এটি আমাদের কাছে অনেক কিছু।</string>
+    <string name="about">DeskSlate সম্পর্কে</string>
+    <string name="about_version">সংস্করণ %1$s</string>
+    <string name="about_updates">নতুন সংস্করণ আছে কি না দেখুন</string>
+    <string name="about_site">ওয়েবসাইট</string>
+    <string name="about_source">GitHub-এ সোর্স কোড</string>
+    <string name="about_license">লাইসেন্স: GNU GPL 3.0</string>
+    <string name="bar_external">বাহ্যিক স্ক্রিন</string>
+    <string name="bar_external_phone">ফোনের স্ক্রিন</string>
+    <string name="display_external_auto">বাহ্যিক ডিসপ্লেতে স্বয়ংক্রিয়ভাবে দেখান</string>
+    <string name="display_external_auto_about">বাহ্যিক মনিটর সংযুক্ত হলে Windows স্বয়ংক্রিয়ভাবে সেখানে দেখানো হয় এবং ফোনটি টাচপ্যাড হয়ে যায়।</string>
+    <string name="display_external_fill">বাহ্যিক স্ক্রিন পূর্ণ করুন (প্রসারিত)</string>
+    <string name="display_external_fill_about">কালো প্রান্ত ছাড়া বাহ্যিক ডিসপ্লে পূর্ণ করতে ডেস্কটপ প্রসারিত করে। 16:10 মনিটর 16:9 সংকেত পেলে কাজে লাগে।</string>
+    <string name="external_none">কোনো বাহ্যিক ডিসপ্লে সংযুক্ত নেই।</string>
+    <string name="external_pick">বাহ্যিক ডিসপ্লে বেছে নিন</string>
+    <string name="external_failed">বাহ্যিক স্ক্রিনে Windows দেখানো যায়নি।</string>
+    <string name="external_notif_text">বাহ্যিক ডিসপ্লে: %1$s</string>
+    <string name="external_return_phone">ফোনে ফিরে যান</string>
+    <string name="external_return_short">ফোন</string>
+    <string name="external_touchpad_title">টাচপ্যাড মোড</string>
+    <string name="external_touchpad_hint">১ আঙুল: সরানো · ট্যাপ: ক্লিক · ২ আঙুল: স্ক্রল / ডান ক্লিক · ধরে রাখুন: টেনে আনা</string>
 </resources>

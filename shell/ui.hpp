@@ -11,8 +11,10 @@ extern COLORREF kBar, kPanel, kBorder, kHover, kActive, kField, kText, kFaint, k
 constexpr wchar_t kKey[] = L"Software\\PocketNT\\Shell";  // what the shell keeps, of the user's
 void keep_theme(const wchar_t *name);
 void load_theme();
+HMENU popup_menu();  // an empty one, dark if the theme is
 
 void init();
+void refresh_dpi();
 int px(int v);  // from 96 dots an inch to the screen's
 HFONT font(int size = 12, bool bold = false);
 HFONT symbols(int size);
@@ -20,7 +22,7 @@ HFONT symbols(int size);
 // The words come from Windows' own files, in the language the image has.
 enum class Word {
     Start, SearchHint, Run, FileExplorer, TaskManager, ShowDesktop, Notifications, NoNotifications, Pinned, Apps,
-    Pin, Unpin, NoMatch, ShutDown, Restart, Power, TaskView, AppMenu, Count
+    Pin, Unpin, NoMatch, ShutDown, Restart, Power, TaskView, ToDesktop, HiddenIcons, AppMenu, Count
 };
 const wchar_t *word(Word w);
 

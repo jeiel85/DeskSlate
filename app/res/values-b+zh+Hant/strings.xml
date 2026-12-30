@@ -79,6 +79,7 @@
     <string name="error_no_chooser">這支手機沒有可用來選擇檔案的應用程式。</string>
     <string name="error_no_browser">找不到瀏覽器。網頁位址是 %1$s</string>
     <string name="error_setup">安裝已停止：%1$s</string>
+    <string name="setup_killed">Android 在「%1$s」這一步結束了安裝，很可能是為了釋出記憶體。請關閉其他應用程式、接上電源，讓 DeskSlate 保持在前景，然後重新開始安裝。已下載的內容不會遺失。</string>
     <string name="bar_handle">顯示或隱藏選單</string>
     <string name="bar_hint">輕觸這裡開啟選單：鍵盤、程式和其他功能</string>
     <string name="bar_awake">螢幕保持開啟</string>
@@ -93,6 +94,10 @@
     <string name="keyboard_button">螢幕上的鍵盤按鈕</string>
     <string name="keyboard_back">用 Android 的返回鍵開啟鍵盤</string>
     <string name="keyboard_back_on">現在返回鍵用來開啟鍵盤。離開 DeskSlate 請按主畫面鍵。</string>
+    <string name="screen_keys">螢幕上的按鍵</string>
+    <string name="screen_keys_place">擺放</string>
+    <string name="screen_keys_hide">隱藏</string>
+    <string name="screen_keys_done">把每個按鍵拖到想要的位置，點一下可改變大小。完成後點這裡。</string>
     <string name="bar_display">顯示</string>
     <string name="display_auto">自動</string>
     <string name="display_presets">預設組合</string>
@@ -100,7 +105,12 @@
     <string name="display_scale_custom_value">縮放比例：%1$d%%（%2$d DPI）</string>
     <string name="display_smooth_zoom">放大時平滑顯示</string>
     <string name="display_smooth_zoom_about">1:1 檢視一律清晰。關閉後，放大時也會顯示銳利的像素，不會模糊。</string>
-    <string name="display_turn">桌面隨手機旋轉</string>
+    <string name="display_stretch">將畫面拉伸到整個螢幕</string>
+    <string name="display_stretch_about">適合 640 x 480 等低解析度的遊戲，否則兩側會留黑邊。圖像會變寬。</string>
+    <string name="display_lies">桌面方向</string>
+    <string name="display_landscape">橫向</string>
+    <string name="display_upright">直向</string>
+    <string name="display_turn">隨手機旋轉</string>
     <string name="display_clear">避開相機和手勢列</string>
     <string name="display_gpu">Direct3D 11 由手機的 GPU 繪製：%1$s</string>
     <string name="display_no_gpu">Direct3D 由處理器繪製，不使用手機的 GPU</string>
@@ -119,12 +129,14 @@
     <string name="bar_own_window">獨立視窗</string>
     <string name="bar_shortcut">加到主畫面</string>
     <string name="bar_start_home">將「開始」加到主畫面</string>
+    <string name="bar_start_listed">在 Android 應用程式清單中顯示「開始」</string>
     <string name="bar_storage">手機儲存空間</string>
     <string name="bar_again">重新安裝 Windows</string>
     <string name="bar_log">記錄</string>
     <string name="bar_desktop">前往桌面</string>
     <string name="no_window">請先開啟程式。</string>
     <string name="no_shortcuts">這個主畫面不支援捷徑。</string>
+    <string name="pointer_size">指標大小：%1$d%%</string>
     <string name="mouse_dock">滑鼠按鍵</string>
     <string name="mouse_dock_off">輕觸：左鍵。雙指：右鍵。長按：拖曳。</string>
     <string name="mouse_left">左鍵</string>
@@ -173,7 +185,9 @@
     <string name="report_title">請先檢查再傳送</string>
     <string name="report_github">儲存並開啟 GitHub</string>
     <string name="report_share">分享</string>
-    <string name="report_saved">已儲存記錄</string>
+    <string name="report_what">用幾個字說說哪裡不對</string>
+    <string name="report_example">Telegram 登入後自動關閉</string>
+    <string name="report_program">只和某一個程式有關</string>
     <string name="report_attach">這是手機上的文字檔：\n\n%1$s\n\n請將它附加到 GitHub 表單的最後一個欄位：輕觸該欄位，再輕觸「Paste, drop, or click to add files」。檔案名稱和網址都已移除；傳送前你可以先開啟查看。</string>
     <string name="report_open">開啟 GitHub</string>
     <string name="report_copied">已複製報告。請貼到表單的最後一個欄位。</string>
@@ -266,4 +280,33 @@
     <string name="programs_everyday">日常工具</string>
     <string name="program_find">依名稱尋找檔案</string>
     <string name="kept_developer">停止限制子程序</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">喜歡 DeskSlate 嗎？</string>
+    <string name="star_why">它免費、開源。在 GitHub 上按個 Star，就是對開發者最好的鼓勵。</string>
+    <string name="star_give">給專案按個 Star</string>
+    <string name="star_given">我已經按過了</string>
+    <string name="star_asked">按過 Star 了嗎？</string>
+    <string name="star_not_yet">還沒有</string>
+    <string name="star_thanks">謝謝！這對我們很重要。</string>
+    <string name="about">關於 DeskSlate</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_updates">檢查新版本</string>
+    <string name="about_site">官方網站</string>
+    <string name="about_source">GitHub 上的原始碼</string>
+    <string name="about_license">授權條款：GNU GPL 3.0</string>
+    <string name="bar_external">外接螢幕</string>
+    <string name="bar_external_phone">手機螢幕</string>
+    <string name="display_external_auto">自動輸出到外接顯示器</string>
+    <string name="display_external_auto_about">連接外接顯示器時，自動將 Windows 輸出到外接螢幕，並將手機切換為觸控板。</string>
+    <string name="display_external_fill">填滿外接螢幕（拉伸）</string>
+    <string name="display_external_fill_about">拉伸桌面以填滿外接顯示器，不留黑邊。適合 16:10 顯示器只收到 16:9 訊號時使用。</string>
+    <string name="external_none">未連接外接顯示器。</string>
+    <string name="external_pick">選擇外接顯示器</string>
+    <string name="external_failed">無法在外接螢幕上顯示 Windows。</string>
+    <string name="external_notif_text">外接顯示器：%1$s</string>
+    <string name="external_return_phone">切回手機螢幕</string>
+    <string name="external_return_short">手機</string>
+    <string name="external_touchpad_title">觸控板模式</string>
+    <string name="external_touchpad_hint">單指：移動 · 輕觸：點擊 · 雙指：捲動 / 右鍵 · 長按：拖曳</string>
 </resources>

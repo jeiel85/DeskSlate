@@ -56,7 +56,7 @@ public:
     // NtFreeVirtualMemory semantics.
     NTSTATUS free(u64& base, u64& size, u32 type);
     NTSTATUS protect(u64& base, u64& size, u32 prot, u32& old_prot);
-    bool query(u64 addr, MemInfo& out);
+    bool query(u64 addr, MemInfo& out, bool* changed = nullptr);
 
     // Maps a view and records it. fd < 0 means anonymous zero memory. Every page of the
     // view starts committed with `prot`, but for those from `committed` on (0: all are): committing
@@ -80,6 +80,10 @@ public:
     // The kernel is about to write there itself. The pages that were clean and no longer are.
     std::vector<u64> open_clean(u64 addr, u64 len);
 
+    // For a thread that was stopped at an access (PROT_READ, PROT_WRITE or PROT_EXEC): another one may have allowed it since. Then
+    // it is only to be done again.
+    bool allowed_since(u64 addr, int access);
+
     // Clears PAGE_GUARD from the page containing addr. Returns false when it had none.
     bool clear_guard(u64 addr);
 
@@ -93,6 +97,7 @@ private:
         u32 type;   // MEM_PRIVATE, MEM_MAPPED, MEM_IMAGE
         bool shared = false;  // a view: what is written to it goes to the section
         bool reset_hint = false;  // advised reclaimable via MEM_RESET
+        bool changed = false;  // of an image: it could be written to since it was mapped, and may differ from the file
     };
     struct Alloc {
         u64 size;

@@ -56,7 +56,12 @@ void update_matrix(Dc& d) {
     fx[1] = static_cast<i32>(std::lround(m[5]));
     // scale only, unity, to fixed point; no translation
     *gp<u32>(d.user + dca::mxWorldToDevice + 0x20) = (d.mirrored() ? 0x9 : 0xB) | (fx[0] || fx[1] ? 0 : 0x40);
-    *gp<u32>(d.user + dca::flXform) &= ~0xE000u;
+    // Back from the device: gdi32 leaves points as they are if the matrix for that says so, and asks NtGdiTransformPoints
+    // if there is none. It does not notice one that was never filled in: everything would be at 0, 0.
+    const bool same = !d.mirrored() && !fx[0] && !fx[1];
+    *gp<u32>(d.user + dca::mxDeviceToWorld + 0x20) = same ? 0x4B : 0;
+    u32& flags = *gp<u32>(d.user + dca::flXform);
+    flags = (flags & ~0xE010u) | (same ? 0 : 0x10);
 }
 
 void set_layout(Dc& d, u32 layout) {
@@ -115,7 +120,7 @@ std::shared_ptr<Dc> dc_get(u64 hdc) {
             base.push_back(Rect{0, 0, screen()->width, screen()->height});
             d->wide = screen()->width;
         } else if (w) {
-            Window* t = w->top();
+            Window* t = w->canvas();
             ensure_surface(t);
             gen = layout_generation();
             if (!d->surface || d->surface->external != t->surf || d->surface->width != t->surf_w) {
@@ -164,6 +169,7 @@ void release_dc(u64 hdc) {
     auto d = gdi_get_as<Dc>(hdc, GDI_DC);
     if (!d || d->memory) return;
     gdi_delete(hdc);
+    if (d->drew) painted(window(d->hwnd));
 }
 
 // NtUserWindowFromDC(hdc)
@@ -344,7 +350,7 @@ NTSYS(NtGdiModifyWorldTransform) {
         return 0;
     }
     if (std::fabs(d->world[0] - 1) + std::fabs(d->world[3] - 1) + std::fabs(d->world[1]) + std::fabs(d->world[2]) > 0.001f)
-        PN_INFO("[win32k] world transform %g %g %g %g: only the translation is applied, and the scale to text", d->world[0], d->world[1], d->world[2], d->world[3]);
+        PN_INFO("[win32k] world transform %g %g %g %g: applied to text, else only the translation", d->world[0], d->world[1], d->world[2], d->world[3]);
     update_matrix(*d);
     return 1;
 }
@@ -442,17 +448,16 @@ NTSYS(NtUserBeginPaint) {
     if (!w) return 0;
     u64 ps = c.arg(1);
     if (w->ncpaint) {
-        w->ncpaint = false;
-        // Like DWM's, the frame does not depend on the program: themes leave it out where there is composition.
-        if (!w->child()) draw_frame(w);
-        send_message(c, w, 0x85 /*WM_NCPAINT*/, 1, 0);
+        paint_frame(c, w);
         if (w->dead) return 0;
     }
     Rect upd = intersect(w->update, w->client());
     bool erase = w->erase;
+    w->painting = true;
     w->set_update(Rect{});
     w->erase = false;
     repaint_children(w, upd);
+    erase_siblings(w, upd);
     u64 hdc = window_dc(w, false, &upd);
     if (erase) {
         erase = send_message(c, w, 0x14 /*WM_ERASEBKGND*/, hdc, 0) == 0;
@@ -471,16 +476,22 @@ NTSYS(NtUserBeginPaint) {
 NTSYS(NtUserEndPaint) {
     u64 ps = c.arg(1);
     if (ps) release_dc(*gp<u64>(ps));
+    if (Window* w = window(c.arg(0))) {
+        w->painting = false;
+        painted(w);
+        match_scroll_bars(w);
+    }
     return 1;
 }
 
 NTSYS(NtGdiGetDCDpiScaleValue) { return 1; }
 
-// NtGdiGetDCDword(hdc, index, *result): 7 = LAYOUT_*, ...; the rest zero here
+// NtGdiGetDCDword(hdc, index, *result): 7 = whether it is a memory DC, which GetObjectType tells programs; the rest zero here.
+// GDI+ draws as far as the bitmap goes in a memory DC, and no further than the screen's size in any other.
 NTSYS(NtGdiGetDCDword) {
     auto d = dc_get(c.arg(0));
     if (!d || !c.arg(2)) return 0;
-    *gp<u32>(c.arg(2)) = c.arg32(1) == 7 ? d->dir : 0;
+    *gp<u32>(c.arg(2)) = c.arg32(1) == 7 && d->memory;
     return 1;
 }
 

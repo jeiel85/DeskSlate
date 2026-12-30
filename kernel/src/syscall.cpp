@@ -15,9 +15,12 @@
 #include <cstdlib>
 #include <chrono>
 #include <cstring>
+#include <exception>
+#include <utility>
 #include <string>
 #include <unordered_map>
 #include <deque>
+#include <mutex>
 #include <vector>
 
 #include "boot.hpp"
@@ -25,6 +28,8 @@
 #include "log.hpp"
 
 namespace pn {
+
+extern std::atomic<u32> g_faults[3];  // trap.cpp
 
 namespace {
 struct Slot {
@@ -43,22 +48,22 @@ std::deque<std::string> g_names;  // owns the names of unimplemented services (n
 
 SyscallRegistration::SyscallRegistration(const char* name, Handler h) { registry()[name] = h; }
 
-void bind_syscalls(u64 base, const char* image_name) {
-    if (g_ec) {  // the numbers are the ones of the ARM64 view
-        g_ec = false;
+static void bind_names(u64 base, const char* image_name) {
+    if (ec_view()) {  // the numbers are the ones of the ARM64 view; only for this thread, as others may start meanwhile
+        t_arm64_view = true;
         NTSTATUS s;
         const std::string n = image_name;
         auto sec = open_image_section(u"\\??\\C:\\Windows\\System32\\" + std::u16string(n.begin(), n.end()), s);
         u64 at = 0;
-        if (sec && nt_success(map_image(sec, at))) bind_syscalls(at, image_name);
-        g_ec = true;
+        if (sec && nt_success(map_image(sec, at))) bind_names(at, image_name);
+        t_arm64_view = false;
         return;
     }
     int bound = 0, total = 0;
     pe_exports(base, [&](const char* name, u64 va) {
         if (name[0] != 'N' || name[1] != 't') return;
         u32 insn = *gp<u32>(va);
-        if ((insn & 0xFFE0001F) != 0xD4000001) return;  // svc #imm16
+        if (!is_service_call(insn)) return;
         u32 ssn = (insn >> 5) & 0xFFFF;
         ++total;
         auto it = registry().find(name);
@@ -73,6 +78,16 @@ void bind_syscalls(u64 base, const char* image_name) {
         }
     });
     PN_INFO("[syscall] %s: %d services, %d implemented", image_name, total, bound);
+}
+
+// Once for each of the two DLLs: the numbers are the same wherever it is mapped again, and by then other threads may run.
+void bind_syscalls(u64 base, const char* image_name) {
+    static std::mutex mu;
+    static std::vector<std::string> done;
+    std::lock_guard lk(mu);
+    if (std::find(done.begin(), done.end(), image_name) != done.end()) return;
+    done.push_back(image_name);
+    bind_names(base, image_name);
 }
 
 u32 syscall_number(std::string_view name) {
@@ -146,7 +161,8 @@ static void count_call(u32 ssn, u64 ns) {
         std::snprintf(b, sizeof(b), " %s %.0f/s %.1f us,", syscall_name(u32(top[i][2])), top[i][0] / s, top[i][1] / 1e3 / top[i][0]);
         line += b;
     }
-    logf("[count] %.0f calls a second:%s", calls / s, line.c_str());
+    logf("[count] %.0f calls a second:%s faults: %.0f/s unaligned, %.0f/s memory, %.0f/s instructions", calls / s, line.c_str(),
+         g_faults[0].exchange(0) / s, g_faults[1].exchange(0) / s, g_faults[2].exchange(0) / s);
 }
 
 // The entry and return can be separated by other threads or nested callbacks.
@@ -209,7 +225,17 @@ void dispatch_syscall(u32 ssn, Call& c) {
             for (int i = 0; i < 4; ++i) args[i] = c.x(i);
             began = std::chrono::steady_clock::now();
         }
-        r = s.fn(c);
+        const u32 bad_before = c.th ? std::exchange(c.th->bad_pointer, 0) : 0;  // of the service that called back to here
+        try {
+            r = s.fn(c);
+        } catch (const std::exception& e) {  // a length that cannot be
+            PN_INFO("[syscall] %s: %s", s.name, e.what());
+            r = (ssn & 0x1000) ? 0 : st::ACCESS_VIOLATION;
+        }
+        if (c.th && std::exchange(c.th->bad_pointer, bad_before) && !c.replaced) {
+            PN_INFO("[syscall] %s: access violation", s.name);
+            r = (ssn & 0x1000) ? 0 : st::ACCESS_VIOLATION;
+        }
         if (count) count_call(ssn, (std::chrono::steady_clock::now() - began).count());
         if (slow) {
             auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();

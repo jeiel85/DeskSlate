@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 // What shell32 asks of its host, as it calls it.
 struct DeskTray : IUnknown {
@@ -95,19 +96,9 @@ static int run(const wchar_t *path) {
 
 // user PATH: a program without an administrator's rights, as Windows starts everything until it is asked for more.
 static int as_user(const wchar_t *path) {
-    HANDLE mine = nullptr, less = nullptr;
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mine) ||
-        !CreateRestrictedToken(mine, LUA_TOKEN, 0, nullptr, 0, nullptr, 0, nullptr, &less))
-        return 1;
-    std::wstring line = L"\"" + std::wstring(path) + L"\"", folder(path);
+    std::wstring folder(path);
     folder.resize(std::min(folder.rfind(L'\\') + 1, folder.size()));
-    STARTUPINFOW si{};
-    si.cb = sizeof si;
-    PROCESS_INFORMATION pi{};
-    if (!CreateProcessAsUserW(less, path, line.data(), nullptr, nullptr, FALSE, CREATE_NEW_CONSOLE, nullptr, folder.empty() ? nullptr : folder.c_str(), &si, &pi)) return 1;
-    CloseHandle(pi.hThread);
-    CloseHandle(pi.hProcess);
-    return 0;
+    return programs::run_limited(path, L"", folder.c_str()) ? 0 : 1;
 }
 
 // start PATH: a program of the list in Android. The desktop starts it, as it does those chosen in Start: some need more than
@@ -146,58 +137,130 @@ static int icon_at(HWND list, POINT at) {
     return static_cast<int>(DefSubclassProc(list, LVM_HITTEST, 0, reinterpret_cast<LPARAM>(&hit)));
 }
 
-static constexpr wchar_t kIconPlaces[] = L"Software\\PocketNT\\Icons";  // the name of each, and where it is at 96 DPI
+// The name of each, and where it is at 96 DPI. A key for the size of the screen below has them for that size.
+static constexpr wchar_t kIconPlaces[] = L"Software\\PocketNT\\Icons";
 
-static std::wstring icon_name(HWND list, int i) {
-    wchar_t name[260] = L"";
-    LVITEMW item{};
-    item.pszText = name;
-    item.cchTextMax = 260;
-    DefSubclassProc(list, LVM_GETITEMTEXTW, i, reinterpret_cast<LPARAM>(&item));
-    return name;
+static std::wstring places_here() {
+    return std::wstring(kIconPlaces) + L"\\" + std::to_wstring(MulDiv(GetSystemMetrics(SM_CXSCREEN), 96, ui::px(96))) + L"x" +
+           std::to_wstring(MulDiv(GetSystemMetrics(SM_CYSCREEN), 96, ui::px(96)));
 }
 
-static void keep_places(HWND list) {
-    RegDeleteKeyW(HKEY_CURRENT_USER, kIconPlaces);
+static bool kept_place(const std::wstring &key, const std::wstring &name, LONG (&at)[2]) {
+    DWORD size = sizeof at;
+    return !RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name.c_str(), RRF_RT_REG_BINARY, nullptr, at, &size) && size == sizeof at;
+}
+
+// The user's own desktop and that of all users may have icons of the same name.
+static std::vector<std::wstring> icon_names(HWND list) {
+    std::vector<std::wstring> names;
     const int count = static_cast<int>(DefSubclassProc(list, LVM_GETITEMCOUNT, 0, 0));
     for (int i = 0; i < count; i++) {
-        POINT at{};
-        DefSubclassProc(list, LVM_GETITEMPOSITION, i, reinterpret_cast<LPARAM>(&at));
-        const LONG kept[2] = {MulDiv(at.x, 96, ui::px(96)), MulDiv(at.y, 96, ui::px(96))};
-        RegSetKeyValueW(HKEY_CURRENT_USER, kIconPlaces, icon_name(list, i).c_str(), REG_BINARY, kept, sizeof kept);
+        wchar_t text[260] = L"";
+        LVITEMW item{};
+        item.pszText = text;
+        item.cchTextMax = 260;
+        DefSubclassProc(list, LVM_GETITEMTEXTW, i, reinterpret_cast<LPARAM>(&item));
+        std::wstring name = text;
+        while (std::find(names.begin(), names.end(), name) != names.end()) name += L'\n';
+        names.push_back(name);
     }
+    return names;
 }
 
+static POINT icon_place(HWND list, int i) {
+    POINT at{};
+    DefSubclassProc(list, LVM_GETITEMPOSITION, i, reinterpret_cast<LPARAM>(&at));
+    return at;
+}
+
+// Writes only what is another place. Icons that are not there keep theirs: they may still be loading.
+static void keep_places(HWND list) {
+    const std::vector<std::wstring> names = icon_names(list);
+    for (const std::wstring &key : {std::wstring(kIconPlaces), places_here()})
+        for (size_t i = 0; i < names.size(); i++) {
+            const POINT at = icon_place(list, static_cast<int>(i));
+            const LONG now[2] = {MulDiv(at.x, 96, ui::px(96)), MulDiv(at.y, 96, ui::px(96))};
+            LONG kept[2];
+            if (!kept_place(key, names[i], kept) || kept[0] != now[0] || kept[1] != now[1])
+                RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), names[i].c_str(), REG_BINARY, now, sizeof now);
+        }
+}
+
+// Those without a place of their own stay where the shell has put them, or go to the first free one if another icon is there now.
 static void put_back(HWND list) {
     RECT all;
     GetClientRect(list, &all);
-    const int count = static_cast<int>(DefSubclassProc(list, LVM_GETITEMCOUNT, 0, 0));
-    for (int i = 0; i < count; i++) {
-        LONG kept[2];
-        DWORD size = sizeof kept;
-        if (RegGetValueW(HKEY_CURRENT_USER, kIconPlaces, icon_name(list, i).c_str(), RRF_RT_REG_BINARY, nullptr, kept, &size) || size != sizeof kept)
-            continue;
-        POINT at{ui::px(kept[0]), ui::px(kept[1])};
-        if (at.x >= 0 && at.y >= 0 && at.x < all.right - ui::px(48) && at.y < all.bottom - ui::px(96))
-            DefSubclassProc(list, LVM_SETITEMPOSITION32, i, reinterpret_cast<LPARAM>(&at));
+    RECT work;  // the list goes on under the taskbar, and a place kept on another display may be there
+    if (SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0)) {
+        MapWindowPoints(nullptr, list, reinterpret_cast<POINT *>(&work), 2);
+        all.right = std::min(all.right, work.right), all.bottom = std::min(all.bottom, work.bottom);
     }
+    const LRESULT spacing = DefSubclassProc(list, LVM_GETITEMSPACING, FALSE, 0);
+    const int cx = std::max<int>(LOWORD(spacing), 1), cy = std::max<int>(HIWORD(spacing), 1);
+    const std::vector<std::wstring> names = icon_names(list);
+    std::vector<POINT> taken;
+    auto fits = [&](POINT p) {
+        return p.x >= 0 && p.y >= 0 && p.x < all.right - ui::px(48) && p.y < all.bottom - ui::px(96) &&
+               std::none_of(taken.begin(), taken.end(), [&](POINT t) { return std::abs(t.x - p.x) < cx / 2 && std::abs(t.y - p.y) < cy / 2; });
+    };
+    auto put = [&](int i, POINT at) {
+        taken.push_back(at);
+        const POINT now = icon_place(list, i);
+        if (at.x != now.x || at.y != now.y) DefSubclassProc(list, LVM_SETITEMPOSITION32, i, reinterpret_cast<LPARAM>(&at));
+    };
+    std::vector<int> others;
+    // On its grid the list puts none where another one still is, so there is no grid meanwhile.
+    const LRESULT grid = DefSubclassProc(list, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_SNAPTOGRID, 0) & LVS_EX_SNAPTOGRID;
+    for (int i = 0; i < static_cast<int>(names.size()); i++) {
+        LONG kept[2];
+        const bool known = kept_place(places_here(), names[i], kept) || kept_place(kIconPlaces, names[i], kept);
+        const POINT at = known ? POINT{ui::px(kept[0]), ui::px(kept[1])} : POINT{};
+        if (known && fits(at)) put(i, at);
+        else others.push_back(i);
+    }
+    for (int i : others) {
+        POINT at = icon_place(list, i);
+        const int left = at.x % cx, top = at.y % cy;
+        for (int x = left; !fits(at) && x < all.right; x += cx)
+            for (int y = top; !fits(at) && y < all.bottom; y += cy)
+                if (fits({x, y})) at = {x, y};
+        put(i, at);
+    }
+    DefSubclassProc(list, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_SNAPTOGRID, grid);
 }
 
-static constexpr UINT_PTR kPutBack = 0x504E55;
+static constexpr UINT_PTR kLook = 0x504E55;
+static ULONGLONG g_loaded_by;  // the icons come one after the other, on a busy phone with pauses
+
+// Some time after the list was painted, once nothing changes any more: icons go back to their places as they come and when the screen gets
+// another size. Later on, where they are is kept, whoever has moved them.
+static void look_at_icons(HWND list) {
+    static int last, done;
+    static std::wstring last_screen, done_screen;
+    const int count = static_cast<int>(DefSubclassProc(list, LVM_GETITEMCOUNT, 0, 0));
+    const std::wstring screen = places_here();
+    const bool loading = GetTickCount64() < g_loaded_by;
+    if (count != last || screen != last_screen) {
+        last = count;
+        last_screen = screen;
+    } else if (screen != done_screen || (loading && count != done)) {
+        put_back(list);
+        done = count;
+        done_screen = screen;
+    } else if (!loading) {
+        KillTimer(list, kLook);
+        keep_places(list);
+    }
+}
 
 // Icons go where they are dragged, and are there again the next time. The whole drag happens within the message that the button is down. What is dropped on the
 // desktop itself the shell leaves where it was, so those that are selected are moved here; the list puts them on its grid.
 static LRESULT CALLBACK dragging(HWND list, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
-    if (msg == WM_TIMER && wp == kPutBack) {  // once they are all there
-        static int last;
-        const int count = static_cast<int>(DefSubclassProc(list, LVM_GETITEMCOUNT, 0, 0));
-        if (count && count == last) {
-            KillTimer(list, kPutBack);
-            put_back(list);
-        }
-        last = count;
+    if (msg == WM_TIMER && wp == kLook) {
+        look_at_icons(list);
         return 0;
     }
+    if (msg == WM_PAINT && GetTickCount64() >= g_loaded_by) SetTimer(list, kLook, 1000, nullptr);
     // On a tablet the desktop was seen with names alone: the list had lost its pictures. It gets those back that it had.
     if (msg == WM_PAINT) {
         static IUnknown *pictures;
@@ -214,20 +277,23 @@ static LRESULT CALLBACK dragging(HWND list, UINT msg, WPARAM wp, LPARAM lp, UINT
     const POINT from{static_cast<short>(LOWORD(lp)), static_cast<short>(HIWORD(lp))};
     const int item = icon_at(list, from);
     POINT before{}, after{}, to{};
-    if (item >= 0) DefSubclassProc(list, LVM_GETITEMPOSITION, item, reinterpret_cast<LPARAM>(&before));
+    if (item >= 0) before = icon_place(list, item);
     GetAsyncKeyState(VK_ESCAPE);  // from now on
     const LRESULT done = DefSubclassProc(list, msg, wp, lp);
     if (item < 0 || !IsWindow(list) || GetAsyncKeyState(VK_ESCAPE) || !GetCursorPos(&to) || WindowFromPoint(to) != list) return done;
     ScreenToClient(list, &to);
     const int dx = to.x - from.x, dy = to.y - from.y;
     if (std::abs(dx) < GetSystemMetrics(SM_CXDRAG) * 2 && std::abs(dy) < GetSystemMetrics(SM_CYDRAG) * 2) return done;
-    DefSubclassProc(list, LVM_GETITEMPOSITION, item, reinterpret_cast<LPARAM>(&after));
+    after = icon_place(list, item);
     const int under = icon_at(list, to);
-    if (after.x != before.x || after.y != before.y || (under >= 0 && under != item)) return done;  // moved, or given to another icon
+    if (after.x != before.x || after.y != before.y) {  // the shell has moved it
+        keep_places(list);
+        return done;
+    }
+    if (under >= 0 && under != item) return done;  // given to another icon
     if (GetWindowLongW(list, GWL_STYLE) & LVS_AUTOARRANGE) return done;
     for (int i = -1; (i = static_cast<int>(DefSubclassProc(list, LVM_GETNEXTITEM, i, LVNI_SELECTED))) >= 0;) {
-        POINT at{};
-        DefSubclassProc(list, LVM_GETITEMPOSITION, i, reinterpret_cast<LPARAM>(&at));
+        POINT at = icon_place(list, i);
         at.x += dx, at.y += dy;
         DefSubclassProc(list, LVM_SETITEMPOSITION32, i, reinterpret_cast<LPARAM>(&at));
     }
@@ -241,7 +307,8 @@ static void CALLBACK space_icons(HWND progman, UINT, UINT_PTR timer, DWORD) {
     if (!list) return;
     KillTimer(progman, timer);
     SetWindowSubclass(list, dragging, 2, 0);
-    SetTimer(list, kPutBack, 400, nullptr);
+    g_loaded_by = GetTickCount64() + 15000;
+    SetTimer(list, kLook, 400, nullptr);
     if (ui::px(96) == 96) return;
     SetWindowSubclass(list, spacing, 1, 0);
     SendMessageW(list, WM_SETTINGCHANGE, 0, 0);
@@ -250,11 +317,13 @@ static void CALLBACK space_icons(HWND progman, UINT, UINT_PTR timer, DWORD) {
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
     if (!wcscmp(line, L"logon")) return log_user_on();
+    if (!wcscmp(line, L"present")) return present_user();
     if (!wcscmp(line, L"native")) return native::run(true);
     if (!wcscmp(line, L"programs")) return programs::list_for_android();
     int count = 0;
     wchar_t **args = CommandLineToArgvW(GetCommandLineW(), &count);
     if (args && count == 4 && !wcscmp(args[1], L"android")) return ui::to_android(args[2], args[3]) ? 0 : 1;  // open|share PATH
+    if (args && count == 3 && !wcscmp(args[1], L"pin")) return programs::pin(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"run")) return run(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"start")) return start(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"user")) return as_user(args[2]);
@@ -286,6 +355,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
     if (!first || GetShellWindow()) return 1;
     SetProcessDPIAware();
     if (FAILED(OleInitialize(nullptr))) return 2;
+
+    // Where Explorer keeps the icons of the notification area. Installers made with Squirrel look into it, and fail without it.
+    HKEY icons = nullptr;
+    if (!RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\TrayNotify", 0,
+                         nullptr, 0, KEY_READ, nullptr, &icons, nullptr))
+        RegCloseKey(icons);
 
     using CreateDesktop = HANDLE(WINAPI *)(DeskTray *);
     using DesktopMessageLoop = BOOL(WINAPI *)(HANDLE);

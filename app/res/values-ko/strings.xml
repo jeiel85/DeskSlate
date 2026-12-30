@@ -79,6 +79,7 @@
     <string name="error_no_chooser">이 휴대전화에는 파일을 선택할 수 있는 앱이 없습니다.</string>
     <string name="error_no_browser">브라우저가 없습니다. 페이지 주소: %1$s</string>
     <string name="error_setup">설치가 중단되었습니다: %1$s</string>
+    <string name="setup_killed">“%1$s” 단계에서 Android가 설치를 종료했습니다. 메모리를 확보하기 위해서였을 가능성이 큽니다. 다른 앱을 닫고, 충전기를 연결하고, DeskSlate를 화면에 띄워 둔 채 설치를 다시 시작하세요. 다운로드한 내용은 그대로 남아 있습니다.</string>
     <string name="bar_handle">메뉴 표시 또는 숨기기</string>
     <string name="bar_hint">메뉴를 열려면 여기를 탭하세요: 키보드, 프로그램 등</string>
     <string name="bar_awake">화면 켜진 상태로 유지</string>
@@ -93,6 +94,10 @@
     <string name="keyboard_button">화면의 키보드 버튼</string>
     <string name="keyboard_back">Android의 뒤로 버튼으로 키보드 열기</string>
     <string name="keyboard_back_on">이제 뒤로 버튼이 키보드를 엽니다. DeskSlate에서 나가려면 Android의 홈 버튼을 누르세요.</string>
+    <string name="screen_keys">화면 위의 키</string>
+    <string name="screen_keys_place">배치하기</string>
+    <string name="screen_keys_hide">숨기기</string>
+    <string name="screen_keys_done">각 키를 원하는 위치로 끌어다 놓으세요. 탭하면 크기가 바뀝니다. 끝나면 여기를 탭하세요.</string>
     <string name="bar_display">디스플레이</string>
     <string name="display_auto">자동</string>
     <string name="display_presets">사전 설정</string>
@@ -100,7 +105,12 @@
     <string name="display_scale_custom_value">배율: %1$d%%(%2$d DPI)</string>
     <string name="display_smooth_zoom">확대 시 부드럽게 표시</string>
     <string name="display_smooth_zoom_about">1:1 보기는 항상 선명합니다. 끄면 확대해도 픽셀을 흐리게 하지 않고 또렷하게 표시합니다.</string>
-    <string name="display_turn">휴대전화 방향에 맞춰 바탕 화면 회전</string>
+    <string name="display_stretch">화면 전체로 그림 늘이기</string>
+    <string name="display_stretch_about">640 x 480처럼 해상도가 낮은 게임용입니다. 끄면 양옆이 검게 남습니다. 모양이 더 넓어집니다.</string>
+    <string name="display_lies">바탕 화면 방향</string>
+    <string name="display_landscape">가로</string>
+    <string name="display_upright">세로</string>
+    <string name="display_turn">휴대전화 방향에 맞춤</string>
     <string name="display_clear">카메라와 제스처 바 영역 비워 두기</string>
     <string name="display_gpu">Direct3D 11을 휴대전화의 GPU로 그립니다: %1$s</string>
     <string name="display_no_gpu">Direct3D를 휴대전화의 GPU 없이 프로세서로 그립니다</string>
@@ -119,12 +129,14 @@
     <string name="bar_own_window">별도 창으로 열기</string>
     <string name="bar_shortcut">홈 화면에 추가</string>
     <string name="bar_start_home">홈 화면에 시작 추가</string>
+    <string name="bar_start_listed">Android 앱 목록에 시작 표시</string>
     <string name="bar_storage">휴대전화 저장공간</string>
     <string name="bar_again">Windows 다시 설치</string>
     <string name="bar_log">로그</string>
     <string name="bar_desktop">바탕 화면으로</string>
     <string name="no_window">먼저 프로그램을 여세요.</string>
     <string name="no_shortcuts">이 홈 화면에는 바로가기를 추가할 수 없습니다.</string>
+    <string name="pointer_size">포인터 크기: %1$d%%</string>
     <string name="mouse_dock">마우스 버튼</string>
     <string name="mouse_dock_off">탭: 왼쪽 버튼. 두 손가락: 오른쪽 버튼. 길게 누르기: 드래그.</string>
     <string name="mouse_left">왼쪽</string>
@@ -173,7 +185,9 @@
     <string name="report_title">확인한 후 보내기</string>
     <string name="report_github">저장하고 GitHub 열기</string>
     <string name="report_share">공유</string>
-    <string name="report_saved">로그를 저장했습니다</string>
+    <string name="report_what">무엇이 문제인지 짧게 적어 주세요</string>
+    <string name="report_example">로그인 후 Telegram이 닫힘</string>
+    <string name="report_program">특정 프로그램 하나의 문제</string>
     <string name="report_attach">휴대전화에 저장된 텍스트 파일입니다:\n\n%1$s\n\nGitHub 양식의 마지막 칸에 첨부해 주세요. 칸을 탭한 다음 “Paste, drop, or click to add files”를 탭하면 됩니다. 파일 이름과 웹 주소는 제거되어 있으며, 보내기 전에 파일을 열어 확인할 수 있습니다.</string>
     <string name="report_open">GitHub 열기</string>
     <string name="report_copied">보고서를 복사했습니다. 양식의 마지막 칸에 붙여넣으세요.</string>
@@ -275,4 +289,33 @@
     <string name="programs_everyday">일상 도구</string>
     <string name="program_find">이름으로 파일 찾기</string>
     <string name="kept_developer">하위 프로세스 제한 사용 중지</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">DeskSlate가 마음에 드시나요?</string>
+    <string name="star_why">무료 오픈 소스입니다. GitHub의 스타 하나가 저희에게 큰 힘이 됩니다.</string>
+    <string name="star_give">프로젝트에 스타 주기</string>
+    <string name="star_given">이미 줬어요</string>
+    <string name="star_asked">스타를 주셨나요?</string>
+    <string name="star_not_yet">아직이요</string>
+    <string name="star_thanks">감사합니다! 저희에게 큰 의미가 있습니다.</string>
+    <string name="about">DeskSlate 정보</string>
+    <string name="about_version">버전 %1$s</string>
+    <string name="about_updates">새 버전 확인</string>
+    <string name="about_site">웹사이트</string>
+    <string name="about_source">GitHub의 소스 코드</string>
+    <string name="about_license">라이선스: GNU GPL 3.0</string>
+    <string name="bar_external">외부 화면</string>
+    <string name="bar_external_phone">휴대전화 화면</string>
+    <string name="display_external_auto">외부 디스플레이로 자동 출력</string>
+    <string name="display_external_auto_about">외부 모니터를 연결하면 Windows가 자동으로 그쪽에 표시되고 휴대전화는 터치패드가 됩니다.</string>
+    <string name="display_external_fill">외부 화면 채우기(늘이기)</string>
+    <string name="display_external_fill_about">바탕 화면을 늘여 검은 여백 없이 외부 디스플레이를 채웁니다. 16:10 모니터가 16:9 신호를 받을 때 유용합니다.</string>
+    <string name="external_none">연결된 외부 디스플레이가 없습니다.</string>
+    <string name="external_pick">외부 디스플레이 선택</string>
+    <string name="external_failed">외부 화면에 Windows를 표시할 수 없습니다.</string>
+    <string name="external_notif_text">외부 디스플레이: %1$s</string>
+    <string name="external_return_phone">휴대전화로 돌아가기</string>
+    <string name="external_return_short">휴대전화</string>
+    <string name="external_touchpad_title">터치패드 모드</string>
+    <string name="external_touchpad_hint">한 손가락: 이동 · 탭: 클릭 · 두 손가락: 스크롤 / 오른쪽 클릭 · 길게 누르기: 끌기</string>
 </resources>

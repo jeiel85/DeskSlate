@@ -8,7 +8,8 @@
 namespace dxbc {
 namespace {
 
-bool g_check_buffers = false, g_kill = false;
+bool g_check_buffers = false, g_kill = false, g_work = false, g_no_clip = false, g_no_cull = false;
+u32 g_view_bits = 27;
 
 using namespace spv;
 
@@ -107,6 +108,7 @@ private:
         Dim dim = Unknown;
         T t = F;
         u32 image = 0, var = 0, stride = 0;
+        u32 parts = 1;  // of a typed buffer
         u32 counter = 0;
     };
     std::map<u32, u32> cbs_, samplers_;
@@ -125,6 +127,7 @@ private:
         u32 mode = 0;         // interpolation
         struct System { u32 name, mask; };
         std::vector<System> system;
+        bool plain = false;   // it has other components too, that go from stage to stage
     };
     std::map<u32, Reg> in_, out_, pc_;  // pc: patch constants
     u32 in_array_ = 0, out_array_ = 0;
@@ -455,6 +458,9 @@ private:
             have = p.t;
             if (p.value) {
                 v = n == 1 ? p.value : m_.op(OpCompositeConstruct, type(p.t, n), std::vector<u32>(n, p.value));
+            } else if (n == 1 && p.storage == Input && arrayed_input()) {
+                // Mali's compiler gets one component of a vertex's input wrong, or crashes: it takes whole vectors well.
+                v = m_.op(OpCompositeExtract, m_.f32(), {m_.op(OpLoad, m_.f32(4), {p.pointer}), c[0]});
             } else if (n == 1) {
                 u32 q = m_.op(OpAccessChain, m_.pointer(p.storage, m_.f32()), {p.pointer, m_.cu(c[0])});
                 v = m_.op(OpLoad, m_.f32(), {q});
@@ -542,7 +548,7 @@ private:
         if (r.var || r.link) return r;
         T t = stage_ == Stage::Vertex && i < 32 ? T(key_.in[i] == 1 ? U : key_.in[i] == 2 ? I : F) : F;
         r.link_type = t;
-        if (r.system.empty() || arrayed_input()) {
+        if (r.system.empty() || r.plain || arrayed_input()) {
             u32 ty = type(t, 4);
             if (arrayed_input()) ty = m_.array(ty, std::max(vertices_, 1u));
             r.link = m_.global(Input, ty);
@@ -573,7 +579,9 @@ private:
         if (r.var || r.link) return r;
         T t = stage_ == Stage::Pixel && i < 8 ? T(key_.out[i] == 1 ? U : key_.out[i] == 2 ? I : F) : F;
         r.link_type = t;
-        bool linked = r.system.empty() || key_.link_all || stage_ == Stage::Hull;
+        for (auto& s : r.system)
+            if (s.name == N_CLIP) info_.clip[i & 31] |= s.mask;
+        bool linked = r.system.empty() || r.plain || (g_no_clip && info_.clip[i & 31]) || key_.link_all || stage_ == Stage::Hull;
         if (linked) {
             u32 ty = type(t, 4);
             if (stage_ == Stage::Hull) ty = m_.array(ty, std::max(out_points_, 1u));
@@ -744,6 +752,7 @@ private:
                 case N_CLIP:
                 case N_CULL: {
                     bool is_clip = s.name == N_CLIP;
+                    if (is_clip ? g_no_clip : g_no_cull) break;
                     m_.cap(is_clip ? 32 : 33);
                     u32 var = builtin(is_clip ? BClipDistance : BCullDistance, Output, m_.array(m_.f32(), is_clip ? clip_n : cull_n));
                     u32& at = is_clip ? clip : cull;
@@ -789,6 +798,9 @@ private:
         static constexpr u32 kModels[] = {4, 0, 3, 1, 2, 5};  // Fragment, Vertex, Geometry, TessellationControl, TessellationEvaluation, GLCompute
         if (stage_ != Stage::Hull && bodies_.empty()) begin(), close_function();
         // Registers that were declared but not used still have a place in the interface.
+        if (stage_ == Stage::Pixel)
+            for (u32 i = 0; i < 32; ++i)
+                if (key_.clip[i]) in_[i].plain = true;
         if (stage_ != Stage::Geometry || !in_array_) for (auto& [i, r] : in_) input(i);
         for (auto& [i, r] : out_) output(i);
         if (stage_ == Stage::Domain)
@@ -806,12 +818,30 @@ private:
             hull_entry();
         } else {
             for (u32 b : bodies_) m_.op(OpFunctionCall, v, {b});
+            if (stage_ == Stage::Pixel) clip_pixel();
             if (stage_ != Stage::Geometry && stage_ != Stage::Compute) store_outputs();
         }
         m_.put(OpReturn, {});
         m_.put(OpFunctionEnd, {});
         modes();
         return m_.finish(kModels[int(stage_)], fn);
+    }
+
+    // At the end, so that the pixels beside it had their neighbour. "Not >=" drops what is not a number too.
+    void clip_pixel() {
+        for (u32 i = 0; i < 32; ++i) {
+            if (!key_.clip[i]) continue;
+            u32 x = m_.op(OpLoad, m_.f32(4), {in_[i].link});
+            for (u32 c = 0; c < 4; ++c) {
+                if (!(key_.clip[i] >> c & 1)) continue;
+                u32 in = m_.op(OpFOrdGreaterThanEqual, m_.bool_(), {part(x, c, F), m_.cf(0)}), no = m_.id(), yes = m_.id();
+                m_.put(OpSelectionMerge, {yes, 0});
+                m_.put(OpBranchConditional, {in, yes, no});
+                m_.label(no);
+                m_.put(OpKill, {});
+                m_.label(yes);
+            }
+        }
     }
 
     void hull_entry() {
@@ -909,10 +939,10 @@ private:
 
     // ---- declarations ----
 
-    void slot(Kind k, Dim d, u32 i, u32 base, u32 var) {
+    void slot(Kind k, Dim d, u32 i, u32 base, u32 var, u32 count = 1) {
         m_.decorate(var, DescriptorSet, {set_});
         m_.decorate(var, Binding, {base + i});
-        info_.slots.push_back({k, d, u8(i), base + i});
+        info_.slots.push_back({k, d, u8(i), base + i, count});
     }
 
     u32 image_type(Dim d, T t, bool storage, u32 format) {
@@ -985,8 +1015,9 @@ private:
             r.t = return_type(code_[at_]);
             r.kind = d == Buffer ? Kind::TypedBuffer : Kind::Texture;
             r.image = image_type(d, r.t, false, 0);
-            r.var = m_.global(UniformConstant, r.image);
-            slot(r.kind, d, i, kResources, r.var);
+            if (auto it = key_.texels.find(i); d == Buffer && it != key_.texels.end()) r.parts = it->second.parts;
+            r.var = m_.global(UniformConstant, r.parts > 1 ? m_.array(r.image, r.parts) : r.image);
+            slot(r.kind, d, i, kResources, r.var, r.parts);
             srvs_[i] = r;
             break;
         }
@@ -1110,7 +1141,7 @@ private:
                 u32 name = code_[at_] & 0xFFFF;
                 if (!arrayed_input()) r.system.push_back({name, o.mask});
                 if (stage_ == Stage::Vertex && name != N_VERTEX_ID && name != N_INSTANCE_ID) r.system.pop_back();
-            }
+            } else if (stage_ == Stage::Pixel) r.plain = true;
             if (index_in_ && !arrayed_input() && !in_array_) in_array_ = m_.global(Private, m_.array(m_.f32(4), 32));
             break;
         }
@@ -1134,6 +1165,7 @@ private:
             bool pc = stage_ == Stage::Hull && phase_ != HS_CONTROL_POINT_PHASE;
             Reg& r = (pc ? pc_ : out_)[i];
             if (op != DCL_OUTPUT) r.system.push_back({code_[at_] & 0xFFFF, o.mask});
+            else if (stage_ != Stage::Pixel) r.plain = true;
             if (!pc && index_out_ && !out_array_ && stage_ != Stage::Hull) out_array_ = m_.global(Private, m_.array(m_.f32(4), 32));
             break;
         }
@@ -1416,10 +1448,40 @@ private:
     }
     u32 prefix_of(const Operand& o, const Resource& r) {
         if (r.kind != Kind::TypedBuffer) return 0;
-        auto it = key_.prefix.find(o.idx[0].imm);
-        return it == key_.prefix.end() ? 0 : it->second;
+        auto it = key_.texels.find(o.idx[0].imm);
+        return it == key_.texels.end() ? 0 : it->second.prefix;
     }
-    u32 image(const Resource& r) { return m_.op(OpLoad, r.image, {r.var}); }
+    u32 image(const Resource& r, u32 part = 0) {
+        return m_.op(OpLoad, r.image, {r.parts > 1 ? m_.op(OpAccessChain, m_.pointer(UniformConstant, r.image), {r.var, m_.cu(part)}) : r.var});
+    }
+    // How many texels a typed buffer has, with those before its first.
+    u32 texel_count(const Resource& r) {
+        m_.cap(50);  // ImageQuery
+        u32 n = m_.op(OpBitcast, m_.uint(), {m_.op(OpImageQuerySize, m_.sint(), {image(r, r.parts - 1)})});
+        return r.parts > 1 ? m_.op(OpIAdd, m_.uint(), {n, m_.cu((r.parts - 1) << g_view_bits)}) : n;
+    }
+    // A texel of a buffer in several views. The views are named one by one, since not every GPU can compute which it is.
+    u32 fetch_part(const Resource& r, u32 at) {
+        const u32 t = type(r.t, 4), i = m_.op(OpBitcast, m_.uint(), {at});
+        const u32 which = m_.op(OpShiftRightLogical, m_.uint(), {i, m_.cu(g_view_bits)});
+        const u32 in = m_.op(OpBitcast, m_.sint(), {m_.op(OpBitwiseAnd, m_.uint(), {i, m_.cu((1u << g_view_bits) - 1)})});
+        const u32 merge = m_.id(), beyond = m_.id();
+        std::vector<u32> cases{which, beyond}, values{m_.null(t), beyond};
+        for (u32 p = 0; p < r.parts; ++p) cases.push_back(p), cases.push_back(m_.id());
+        m_.put(OpSelectionMerge, {merge, 0});
+        m_.put(OpSwitch, cases);
+        for (u32 p = 0; p < r.parts; ++p) {
+            const u32 here = cases[3 + p * 2];
+            m_.label(here);
+            values.push_back(m_.op(OpImageFetch, t, {image(r, p), in}));
+            values.push_back(here);
+            m_.put(OpBranch, {merge});
+        }
+        m_.label(beyond);
+        m_.put(OpBranch, {merge});
+        m_.label(merge);
+        return m_.op(OpPhi, t, values);
+    }
 
     bool texture(u32 op, u32 token, const int* off) {
         bool offsets = off[0] || off[1] || off[2];
@@ -1484,7 +1546,8 @@ private:
         case LD: case LD_MS: {
             Operand to = operand(), at = operand(), res = operand();
             Resource& r = resource(res);
-            std::vector<u32> a{image(r)};
+            std::vector<u32> a;
+            if (r.parts == 1) a.push_back(image(r));
             u32 xy = src(at, low(coords(r.dim)), I);
             if (offsets) {  // added here: a constant offset is not allowed with every image
                 int n = int(coords(r.dim)), s = int(spatial(r.dim));
@@ -1497,10 +1560,9 @@ private:
             a.push_back(prefix ? m_.op(OpIAdd, m_.sint(), {xy, m_.ci(prefix)}) : xy);
             if (op == LD_MS) a.push_back(64), a.push_back(scalar(operand(), I));
             else if (r.dim != Buffer) a.push_back(2), a.push_back(src(at, 8, I));
-            u32 v = m_.op(OpImageFetch, type(r.t, 4), a);
+            u32 v = r.parts > 1 ? fetch_part(r, a[0]) : m_.op(OpImageFetch, type(r.t, 4), a);
             if (r.dim == Buffer && (g_check_buffers || prefix)) {
-                m_.cap(50);  // ImageQuery
-                u32 end = m_.op(OpBitcast, m_.uint(), {m_.op(OpImageQuerySize, m_.sint(), {a[0]})});
+                u32 end = texel_count(r);
                 if (prefix) end = m_.op(OpISub, m_.uint(), {end, m_.cu(prefix)});
                 u32 in = m_.op(OpULessThan, m_.bool_(), {m_.op(OpBitcast, m_.uint(), {xy}), end});
                 v = m_.op(OpSelect, type(r.t, 4), {m_.op(OpCompositeConstruct, m_.bool_(4), {in, in, in, in}), v, m_.null(type(r.t, 4))});
@@ -1552,8 +1614,7 @@ private:
             Resource& r = resource(res);
             u32 v;
             if (r.kind == Kind::TypedBuffer || r.kind == Kind::ImageBuffer) {
-                m_.cap(50);
-                v = m_.op(OpBitcast, m_.uint(), {m_.op(OpImageQuerySize, m_.sint(), {image(r)})});
+                v = texel_count(r);
                 if (u32 prefix = prefix_of(res, r)) v = m_.op(OpISub, m_.uint(), {v, m_.cu(prefix)});
             } else {
                 v = m_.op(OpArrayLength, m_.uint(), {r.var, 0});
@@ -1741,7 +1802,12 @@ private:
         switch (op) {
         case MOV: {
             Operand to = operand(), a = operand();
-            store(to, src(a, to.mask, F), F, sat);
+            u32 v = src(a, to.mask, F);
+            if (g_work && stage_ == Stage::Pixel && to.type == OUTPUT && a.type == INPUT && !key_.out[to.idx[0].imm & 7]) {
+                int n = count(to.mask);
+                v = m_.op(OpFMul, type(F, n), {v, fs(1, n)});
+            }
+            store(to, v, F, sat);
             return;
         }
         case MOVC: {
@@ -1989,7 +2055,10 @@ public:
 
 void write_older() { g_spirv = 0x00010400; }
 void check_buffers() { g_check_buffers = true; }
+void texels_in_view(u32 log2) { g_view_bits = log2; }
 void kill_pixels() { g_kill = true; }
+void clip_in_pixels(bool clip, bool cull) { g_no_clip = clip, g_no_cull = cull; }
+void work_on_inputs() { g_work = true; }
 
 bool translate(const u32* code, u32 words, const Key& key, u32 set, std::vector<u32>& out, Info& info, std::string& error) {
     if (words < 2) {

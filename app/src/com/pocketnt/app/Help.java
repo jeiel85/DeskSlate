@@ -33,19 +33,34 @@ final class Help {
         does.add(() -> Kept.show(a));
         names.add(a.getString(R.string.help_updates, Updates.version(a)));
         does.add(() -> Updates.lookNow(a));
-        names.add(a.getString(R.string.help_site));
-        does.add(() -> open(a, SITE));
+        names.add(a.getString(R.string.about));
+        does.add(() -> About.show(a));
         new AlertDialog.Builder(a).setTitle(R.string.help)
                 .setItems(names.toArray(new CharSequence[0]), (d, i) -> does.get(i).run())
                 .setNegativeButton(R.string.close, null).show();
     }
 
-    /** Opens a web page in the browser, or the app that has it. */
-    static void open(Activity a, String page) {
+    /** Opens a web page in the browser, or the app that has it. False if there is none. */
+    static boolean open(Activity a, String page) {
         try {
             a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
+            return true;
         } catch (ActivityNotFoundException e) {
             Toast.makeText(a, a.getString(R.string.error_no_browser, page), Toast.LENGTH_LONG).show();
+            return false;
+        }
+    }
+
+    /** Opens the page in the browser, also if another app takes the site's addresses: GitHub's has no forms once there is a title. */
+    static boolean browse(Activity a, String page) {
+        try {
+            Intent browser = new Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE);
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(page));
+            i.setSelector(browser);
+            a.startActivity(i);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return open(a, page);
         }
     }
 }

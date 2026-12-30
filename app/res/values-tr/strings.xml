@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Bu telefonda dosya seçecek bir uygulama yok.</string>
     <string name="error_no_browser">Tarayıcı yok. Sayfa adresi: %1$s</string>
     <string name="error_setup">Kurulum durdu: %1$s</string>
+    <string name="setup_killed">Android, kurulumu “%1$s” adımında sonlandırdı; büyük olasılıkla bellek açmak için. Diğer uygulamaları kapatın, telefonu şarja takın, DeskSlate\'yi önde tutun ve kurulumu yeniden başlatın. İndirilenler korunur.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Menüyü göster veya gizle</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Ekranda klavye düğmesi</string>
     <string name="keyboard_back">Android\'in Geri tuşu klavyeyi açar</string>
     <string name="keyboard_back_on">Geri artık klavyeyi açıyor. DeskSlate\'den çıkmak için Android\'in Ana Ekran tuşunu kullanın.</string>
+    <string name="screen_keys">Ekrandaki tuşlar</string>
+    <string name="screen_keys_place">Yerleştir</string>
+    <string name="screen_keys_hide">Gizle</string>
+    <string name="screen_keys_done">Her tuşu istediğiniz yere sürükleyin. Dokununca boyutu değişir. Bitince buraya dokunun.</string>
     <string name="bar_display">Görüntü</string>
     <string name="display_auto">Otomatik</string>
     <string name="display_presets">Hazır ayarlar</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Ölçek: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Yakınlaştırmada yumuşak ölçekleme</string>
     <string name="display_smooth_zoom_about">1:1 görünüm her zaman nettir. Yakınlaştırıldığında da keskin pikseller için kapatın.</string>
-    <string name="display_turn">Masaüstünü telefonla döndür</string>
+    <string name="display_stretch">Görüntüyü tüm ekrana uzat</string>
+    <string name="display_stretch_about">640 x 480 gibi düşük çözünürlüklü oyunlar için; yoksa kenarlar siyah kalır. Şekiller genişler.</string>
+    <string name="display_lies">Masaüstünün yönü</string>
+    <string name="display_landscape">Yatay</string>
+    <string name="display_upright">Dikey</string>
+    <string name="display_turn">Telefonun tutuluşuna göre</string>
     <string name="display_clear">Kamera ve hareket çubuğundan uzak tut</string>
     <string name="display_gpu">Direct3D 11 telefonun GPU\'su ile çiziliyor: %1$s</string>
     <string name="display_no_gpu">Direct3D, telefonun GPU\'su olmadan işlemciyle çiziliyor</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">Ayrı pencere</string>
     <string name="bar_shortcut">Ana ekrana ekle</string>
     <string name="bar_start_home">Başlat ana ekranda</string>
+    <string name="bar_start_listed">Başlat, Android uygulamaları arasında</string>
     <string name="bar_storage">Telefon depolaması</string>
     <string name="bar_again">Windows\'u yeniden kur</string>
     <string name="bar_log">Günlük</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Bu ana ekran kısayol desteklemiyor.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">İşaretçi boyutu: %%%1$d</string>
     <string name="mouse_dock">Fare düğmeleri</string>
     <string name="mouse_dock_off">Dokun: sol düğme. İki parmak: sağ düğme. Uzun bas: sürükle.</string>
     <string name="mouse_left">Sol</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Kontrol edin, sonra gönderin</string>
     <string name="report_github">Kaydet ve GitHub\'ı aç</string>
     <string name="report_share">Paylaş</string>
-    <string name="report_saved">Günlük kaydedildi</string>
+    <string name="report_what">Sorun nedir, birkaç kelimeyle?</string>
+    <string name="report_example">Telegram oturum açtıktan sonra kapanıyor</string>
+    <string name="report_program">Tek bir programla ilgili</string>
     <string name="report_attach">Telefonunuzdaki bir metin dosyasıdır:\n\n%1$s\n\nLütfen bunu GitHub\'daki formun son alanına ekleyin: alana dokunun ve \"Paste, drop, or click to add files\" seçeneğini kullanın. Dosya adlarınız ve web adresleriniz çıkarılır; göndermeden önce açıp inceleyebilirsiniz.</string>
     <string name="report_open">GitHub\'ı aç</string>
     <string name="report_copied">Rapor kopyalandı. Formun son alanına yapıştırın.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Günlük araçlar</string>
     <string name="program_find">Dosyaları adıyla bulun</string>
     <string name="kept_developer">Alt işlem kısıtlamalarını devre dışı bırak</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">DeskSlate’yi beğendiniz mi?</string>
+    <string name="star_why">Ücretsiz ve açık kaynaklı. GitHub’da bir yıldız, devam etmemiz için bizi yüreklendirir.</string>
+    <string name="star_give">Projeye yıldız verin</string>
+    <string name="star_given">Zaten verdim</string>
+    <string name="star_asked">Yıldız verdiniz mi?</string>
+    <string name="star_not_yet">Henüz değil</string>
+    <string name="star_thanks">Teşekkürler! Bizim için çok değerli.</string>
+    <string name="about">DeskSlate hakkında</string>
+    <string name="about_version">Sürüm %1$s</string>
+    <string name="about_updates">Yeni sürüm olup olmadığına bak</string>
+    <string name="about_site">Web sitesi</string>
+    <string name="about_source">GitHub’daki kaynak kodu</string>
+    <string name="about_license">Lisans: GNU GPL 3.0</string>
+    <string name="bar_external">Harici ekran</string>
+    <string name="bar_external_phone">Telefon ekranı</string>
+    <string name="display_external_auto">Harici ekrana otomatik aktar</string>
+    <string name="display_external_auto_about">Harici bir monitör bağlandığında Windows otomatik olarak orada görünür ve telefon dokunmatik yüzeye dönüşür.</string>
+    <string name="display_external_fill">Harici ekranı doldur (uzat)</string>
+    <string name="display_external_fill_about">Masaüstünü siyah şeritler olmadan harici ekranı dolduracak şekilde uzatır. 16:10 monitör 16:9 sinyal aldığında kullanışlıdır.</string>
+    <string name="external_none">Bağlı harici ekran yok.</string>
+    <string name="external_pick">Harici ekran seç</string>
+    <string name="external_failed">Windows harici ekranda gösterilemedi.</string>
+    <string name="external_notif_text">Harici ekran: %1$s</string>
+    <string name="external_return_phone">Telefona dön</string>
+    <string name="external_return_short">Telefon</string>
+    <string name="external_touchpad_title">Dokunmatik yüzey modu</string>
+    <string name="external_touchpad_hint">1 parmak: hareket · Dokunma: tıklama · 2 parmak: kaydırma / sağ tıklama · Basılı tutma: sürükleme</string>
 </resources>
