@@ -274,23 +274,7 @@ static std::wstring browse(const wchar_t *types, const wchar_t *folder) {
 }
 
 int open_with(const wchar_t *file) {
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    SetProcessDPIAware();
-    // The task dialog is in the newer common controls only, which shell32's manifest asks for.
-    wchar_t shell[MAX_PATH];
-    GetSystemDirectoryW(shell, MAX_PATH);
-    lstrcatW(shell, L"\\shell32.dll");
-    ACTCTXW with{};
-    with.cbSize = sizeof with;
-    with.dwFlags = ACTCTX_FLAG_RESOURCE_NAME_VALID;
-    with.lpSource = shell;
-    with.lpResourceName = MAKEINTRESOURCEW(124);
-    ULONG_PTR cookie = 0;
-    HANDLE context = CreateActCtxW(&with);
-    if (context != INVALID_HANDLE_VALUE) ActivateActCtx(context, &cookie);
-    HMODULE controls = LoadLibraryW(L"comctl32.dll");
-    using Dialog = HRESULT(WINAPI *)(const TASKDIALOGCONFIG *, int *, int *, BOOL *);
-    auto dialog = controls ? reinterpret_cast<Dialog>(reinterpret_cast<void *>(GetProcAddress(controls, "TaskDialogIndirect"))) : nullptr;
+    ui::Dialogs dialogs;
 
     std::vector<Choice> all = choices(file);
     std::vector<TASKDIALOG_BUTTON> radio;
@@ -301,8 +285,6 @@ int open_with(const wchar_t *file) {
     wsprintfW(keep, text_of(Text::Always), ext);
     const wchar_t *name = PathFindFileNameW(file);
     TASKDIALOGCONFIG d{};
-    d.cbSize = sizeof d;
-    d.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | (right_to_left() ? TDF_RTL_LAYOUT : 0);
     d.dwCommonButtons = TDCBF_OK_BUTTON | TDCBF_CANCEL_BUTTON;
     d.pszWindowTitle = name;
     d.pszMainInstruction = text_of(Text::Ask);
@@ -312,7 +294,7 @@ int open_with(const wchar_t *file) {
     int button = 0, chosen = 0;
     BOOL ever = FALSE;
     int result = 1;
-    if (dialog && SUCCEEDED(dialog(&d, &button, &chosen, &ever)) && button == IDOK) {
+    if (dialogs.show(d, &button, &chosen, &ever) && button == IDOK) {
         Choice c;
         if (chosen == 99) c.program = browse(L"*.exe\0*.exe\0", L"%ProgramFiles%");
         else if (chosen >= 100) c = all[static_cast<size_t>(chosen - 100)];
@@ -321,8 +303,6 @@ int open_with(const wchar_t *file) {
             result = c.program.empty() ? !ui::to_android(L"open", file) : !start(c.program, c.before + quoted(file), file);
         }
     }
-    if (cookie) DeactivateActCtx(0, cookie);
-    CoUninitialize();
     return result;
 }
 

@@ -236,6 +236,7 @@ public final class MainActivity extends PanelActivity {
         storage.setVisibility(Older.mayUseFiles(this) ? View.GONE : View.VISIBLE);
         barButton(R.string.bar_features, R.drawable.ic_menu_features, () -> Services.show(this));
         if (Programs32.missing(session.kernel)) barButton(R.string.bar_32, R.drawable.ic_menu_chip, () -> Programs32.show(this));
+        barButton(R.string.bar_scan, R.drawable.ic_menu_scan, () -> Defender.show(this));
         addCaptureButton();
         if (Language.canChoose()) barButton(R.string.language_app, R.drawable.ic_menu_language, () -> Language.choose(this));
         barButton(R.string.bar_clean, R.drawable.ic_menu_clean, () -> Cleanup.show(this));

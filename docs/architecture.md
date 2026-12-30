@@ -85,6 +85,7 @@ to be. What was not replaced traps, and the handler does its work.
 | Security descriptors: kept with files, not enforced | `nt/security.cpp` |
 | Windows Notification Facility | `nt/wnf.cpp` |
 | File locks, share modes | `nt/lock.cpp` |
+| Opportunistic locks: R and RH, the ones that several can have | `nt/oplock.cpp` |
 | The mount manager | `nt/mount.cpp` |
 
 **Waits.** One lock guards all signal states of a process. A thread that blocks registers a
@@ -350,6 +351,12 @@ processor, and checks what it unpacks against the image's checksums.
 In the app, `WindowsImage` knows the files on Microsoft's server with their sizes and SHA-256 sums, and downloads them;
 `Setup` has the pages, and gives the checked file to `pntsetup`. A new root takes the old one's place only when it is
 complete, and then the user's folders move over (`Kernel.replaceRoot`).
+
+**Defender** is not in a new root. `Defender` has `pntsetup add` take it out of the image on the phone when the user first wants a scan, and
+`pntshell.exe scan PATH` (`shell/scan.cpp`) runs `MpCmdRun.exe` and shows what that found. Its service opens each file with an opportunistic lock, and
+leaves a file out, without a word, when it does not get one: "no threats" is then the answer for a folder it never read. `tests/guest/oplocks` is there for that.
+The service makes itself automatic when it first runs, which `leave_delayed_services` takes back at the next start of Windows. Its driver, which would
+have files scanned as they are opened, does not exist here, though Defender reports that protection as on.
 
 **Files.** With Android's permission the phone's storage is drive D:, and SD cards and USB drives are F: and G: (`WindowsFiles.cards`). These
 keep no attributes such as read-only or hidden. Files that other apps open or share go to

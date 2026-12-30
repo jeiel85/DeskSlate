@@ -255,6 +255,15 @@
     <string name="kept_battery">DeskSlate의 백그라운드 실행 허용</string>
     <string name="kept_battery_about">‘배터리’에서 제한 없는 설정을 선택하세요.</string>
     <string name="kept_more">자세히 보기</string>
+    <string name="bar_scan">바이러스 검사</string>
+    <string name="scan_mine">내 파일</string>
+    <string name="scan_all">C 드라이브 전체</string>
+    <string name="scan_all_about">몇 분 걸립니다</string>
+    <string name="scan_add">Windows의 바이러스 검사 프로그램인 Defender로 파일을 검사할 수 있습니다. 이 휴대전화의 Windows 파일에 들어 있으며 여유 공간이 %1$s 필요합니다.\n\n직접 검사할 때만 파일을 확인하며, 작업하는 동안 파일을 감시하지는 않습니다.</string>
+    <string name="scan_no_image">이 Windows에는 아직 Defender가 없습니다. Windows를 설치할 때 쓴 파일에서 가져와야 하는데, 그 파일이 Download/DeskSlate에 없거나 다른 버전입니다.</string>
+    <string name="scan_begins">Defender를 추가하는 중입니다. Windows를 계속 사용할 수 있습니다.</string>
+    <string name="scan_added">Defender를 추가했습니다. ‘바이러스 검사’를 다시 선택하면 사용할 수 있습니다.</string>
+    <string name="scan_failed">Defender를 추가하지 못했습니다: %1$s</string>
     <string name="bar_clean">공간 확보</string>
     <string name="clean_looking">지울 수 있는 항목을 찾는 중…</string>
     <string name="clean_nothing">확보할 공간이 없습니다.</string>

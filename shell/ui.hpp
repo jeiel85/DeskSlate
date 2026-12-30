@@ -1,6 +1,8 @@
 #pragma once
 #include "canvas.hpp"
 
+#include <commctrl.h>
+
 // What the shell's windows share: colours, fonts, sizes, and words.
 namespace ui {
 
@@ -31,5 +33,18 @@ void open(const wchar_t *file, const wchar_t *args = nullptr);
 void run_dialog(HWND owner);
 bool to_android(const wchar_t *verb, const wchar_t *what);  // open or share a file there, or show the app's menu
 void end_session(bool restart);  // asks the programs first
+
+// TaskDialogIndirect, for a process that shows nothing but such dialogs.
+class Dialogs {
+public:
+    Dialogs();
+    ~Dialogs();
+    Dialogs(const Dialogs &) = delete;
+    bool show(TASKDIALOGCONFIG &d, int *button, int *radio = nullptr, BOOL *checked = nullptr);
+
+private:
+    ULONG_PTR cookie_ = 0;
+    HRESULT(WINAPI *show_)(const TASKDIALOGCONFIG *, int *, int *, BOOL *) = nullptr;
+};
 
 }

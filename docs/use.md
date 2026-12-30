@@ -80,6 +80,10 @@ tiles: programs to install, the keyboard, the mouse, the display, keeping the sc
 - **Free up space** removes Windows' temporary files, what browsers keep of web pages, and what is left of programs that are gone. It says how
   much that is before it does so. Your files, programs and logins stay. Windows starts again for it.
 
+- **Scan for viruses** has Windows' own Defender look through your files or all of drive C. The first time it is added to Windows, from the Windows file in
+  `Download/DeskSlate`. *Scan for viruses* is also in Explorer's menu of files, folders and drives, once Windows has started again. Defender only looks at files
+  when you have them scanned. It does not watch them while you work, even where Windows says that you are protected.
+
 - **Keep the screen on** does so while PocketNT is in front. While a program plays a video the screen stays on by itself.
 - **Display** sets how large Windows draws, from 100 to 350 %, once Windows has started again. *Turn the desktop with the phone* gives an upright desktop
   when the phone is held upright.
@@ -181,4 +185,5 @@ the phone is added to it. *Help and feedback* → *Check for a new version* turn
 
 Programs run with the rights of the Android app that hosts them, and nothing more. Inside, PocketNT does not enforce Windows' own
 boundaries: file permissions, restricted tokens and app containers are kept but not checked. A browser's sandbox starts, but protects
-less than it does on Windows. Do not use PocketNT to open what you do not trust.
+less than it does on Windows. Do not use PocketNT to open what you do not trust. A scan with Defender (*Scan for viruses* in the menu) finds
+what its list of threats knows, but nothing stops a program that you start.
