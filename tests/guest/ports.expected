@@ -1,0 +1,17 @@
+a client that closes
+  type 200a, 6 bytes, from it
+  type 2001, 4 bytes, from it, of 0000000000001234, number 1
+  type 2001, 4 bytes, from it, of 0000000000001234, number 2
+  type 5, 8 bytes, from no one, of 0000000000001234, number 3, with the time it was created
+a client that ends
+  type 200a, 6 bytes, from it
+  type 2001, 4 bytes, from it, of 0000000000001234, number 1
+  type 2001, 4 bytes, from it, of 0000000000001234, number 2
+  type 5, 8 bytes, from no one, of 0000000000001234, number 3, with the time it was created
+a client that waits
+  type 200a, 6 bytes, from it
+  type 2001, 4 bytes, from it, of 0000000000001234, number 1
+  type 2001, 4 bytes, from it, of 0000000000001234, number 2
+  type 2001, 7 bytes, from it, of 0000000000001234, number 3
+  type 5, 8 bytes, from no one, of 0000000000001234, number 4, with the time it was created
+[exit 0]

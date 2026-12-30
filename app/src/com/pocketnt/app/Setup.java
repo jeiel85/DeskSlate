@@ -365,13 +365,17 @@ final class Setup {
 
     private boolean metered;  // the user agreed to a connection that may cost money
 
-    private void pick() {
+    /** Asks for the file of an image. */
+    static Intent chooser() {
         // Image files have no type of their own that every file manager knows.
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        return new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(
                         "com.android.externalstorage.documents", "primary:" + WindowsImage.FOLDER));
+    }
+
+    private void pick() {
         try {
-            activity.startActivityForResult(i, PICK);
+            activity.startActivityForResult(chooser(), PICK);
         } catch (ActivityNotFoundException e) {
             fail(string(R.string.error_no_chooser), false);
         }

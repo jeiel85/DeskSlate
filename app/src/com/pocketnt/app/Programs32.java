@@ -47,9 +47,13 @@ final class Programs32 {
 
     /** The image this Windows is from; null if it is of another version, or was made on a computer. */
     private static WindowsImage image(Context ctx) {
+        WindowsImage i = installed(ctx);
+        return i == null || i.x86 == null ? null : i;
+    }
+
+    static WindowsImage installed(Context ctx) {
         if (!WindowsImage.VERSION.equals(prefs(ctx).getString("windows version", null))) return null;
-        WindowsImage i = WindowsImage.of(prefs(ctx).getString("windows language", "en"));
-        return i.x86 == null ? null : i;
+        return WindowsImage.of(prefs(ctx).getString("windows language", "en"));
     }
 
     /** At the start, with the desktop there. True if it has something to say. */
@@ -174,11 +178,7 @@ final class Programs32 {
     private static void unpack(Context ctx, Kernel k, WindowsImage image, ParcelFileDescriptor f, File made) throws IOException, InterruptedException {
         long[] total = {0};
         boolean[] right = {false}, other = {false};
-        String edition = null;
-        for (String line : Unpacker.run(ctx, f, Programs32::wanted, null, "list", "-")) {
-            String[] v = line.split("\t", -1);
-            if (v.length >= 7 && v[1].equals(WindowsImage.EDITION) && v[6].equals("Client") && v[4].equals("12")) edition = v[0];
-        }
+        String edition = edition(Unpacker.run(ctx, f, Programs32::wanted, null, "list", "-"));
         if (edition == null) throw new WindowsImage.Damaged();
         Consumer<String> each = line -> {
             // The connection is not encrypted. This number stands for all that is unpacked.
@@ -197,13 +197,23 @@ final class Programs32 {
         if (!right[0]) throw new WindowsImage.Damaged();
     }
 
+    /** The number of the one that is installed, among the lines of `pntsetup list`. */
+    static String edition(java.util.List<String> lines) {
+        String edition = null;
+        for (String line : lines) {
+            String[] v = line.split("\t", -1);
+            if (v.length >= 7 && v[1].equals(WindowsImage.EDITION) && v[6].equals("Client") && v[4].equals("12")) edition = v[0];
+        }
+        return edition;
+    }
+
     private static boolean wanted(Process p) {
         process = p;
         return !cancelled;
     }
 
     /** What is there already stays: it may be a program's, or newer. */
-    private static void move(File from, File to) throws IOException {
+    static void move(File from, File to) throws IOException {
         if (!from.exists()) return;
         if (!to.exists()) {
             if (!from.renameTo(to)) throw new IOException("rename " + from);
@@ -213,7 +223,7 @@ final class Programs32 {
         if (all != null) for (File f : all) move(f, new File(to, f.getName()));
     }
 
-    private static String gb(long bytes) {
+    static String gb(long bytes) {
         return String.format(Locale.getDefault(), "%.1f GB", bytes / 1e9);
     }
 }

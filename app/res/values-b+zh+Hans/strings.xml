@@ -276,6 +276,15 @@
     <string name="kept_battery">允许 DeskSlate 在后台运行</string>
     <string name="kept_battery_about">在“电池”里选择无限制。</string>
     <string name="kept_more">了解更多</string>
+    <string name="bar_scan">扫描病毒</string>
+    <string name="scan_mine">我的文件</string>
+    <string name="scan_all">整个 C 盘</string>
+    <string name="scan_all_about">需要十分钟以上，设备会发热</string>
+    <string name="scan_add">可以用 Windows 自带的病毒扫描程序 Defender 检查您的文件。它就在手机上的 Windows 安装文件里，需要 %1$s 可用空间。\n\n只有在您进行扫描时它才会检查文件，不会在您工作时监视文件。</string>
+    <string name="scan_pick">可以用 Windows 自带的病毒扫描程序 Defender 检查您的文件。它在安装 Windows 时所用的文件里，请选择该文件，通常位于 Download/DeskSlate。需要 %1$s 可用空间。\n\n只有在您进行扫描时它才会检查文件，不会在您工作时监视文件。</string>
+    <string name="scan_begins">正在添加 Defender，您可以继续使用 Windows。</string>
+    <string name="scan_added">Defender 已添加。再次选择“扫描病毒”即可使用。</string>
+    <string name="scan_failed">Defender 没有添加成功：%1$s</string>
     <string name="bar_clean">清理空间</string>
     <string name="clean_looking">正在查找可以清理的内容…</string>
     <string name="clean_nothing">没有可以清理的内容。</string>

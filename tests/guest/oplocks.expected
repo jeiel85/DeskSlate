@@ -1,0 +1,52 @@
+not overlapped: 300
+asks: 997
+asked: holds
+wrong level: 87
+no level: 0
+asks and answers at once: 997
+nothing to answer: 301
+another asks: 997
+the first: holds
+closed: 00000216, 24 bytes, from 3 to 0, flags 0
+cancel: 1
+cancelled: c0000120, 0 bytes
+asks again: 997
+asks for more: 997
+what it had: 00000215, 24 bytes, from 1 to 3, flags 0
+closed: 00000216
+level 1, attributes: holds
+level 1, read: holds
+level 1, open: holds
+level 1, write: 00000000, 24 bytes, from 1 to 0, flags 0
+level 1, shorten: 00000000, 24 bytes, from 1 to 0, flags 0
+level 1, lock: 00000000, 24 bytes, from 1 to 0, flags 0
+level 1, map: 00000000, 24 bytes, from 1 to 0, flags 0
+level 1, replace: 00000000, 24 bytes, from 1 to 0, flags 0
+level 1, rename: holds
+level 1, delete: holds
+level 3, attributes: holds
+level 3, read: holds
+level 3, open: holds
+level 3, write: 00000000, 24 bytes, from 3 to 0, flags 1
+level 3, shorten: 00000000, 24 bytes, from 3 to 0, flags 1
+level 3, lock: 00000000, 24 bytes, from 3 to 0, flags 1
+level 3, map: 00000000, 24 bytes, from 3 to 0, flags 1
+level 3, replace: 00000000, 24 bytes, from 3 to 0, flags 1
+level 3, rename (waits): 00000000, 24 bytes, from 3 to 1, flags 1
+level 3, delete (waits): 00000000, 24 bytes, from 3 to 1, flags 1
+in the way: 1
+in the way: 00000000, 24 bytes, from 3 to 1, flags 3, access 12019f, share 7
+the other waits: 1
+out of the way: 0
+answers, but stays: 997
+the other: 32
+has now: holds
+answers twice: 301
+both hear of it: 1 1
+one is gone, the other process waits: 1
+both are gone: 0
+closed, and opened at once: 300 of 300
+no answer, the other process waits: 1
+the one with the lock is dead: 0
+writes itself: holds
+[exit 0]

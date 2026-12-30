@@ -9,6 +9,7 @@
 #include "../ke.hpp"
 #include "../syscall.hpp"
 #include "../vm.hpp"
+#include "oplock.hpp"
 
 namespace pn {
 
@@ -123,6 +124,16 @@ bool file_can_be_replaced(const std::string& host_path) {
     return !held;
 }
 
+bool file_is_locked(int fd) {
+    struct stat sb;
+    if (fstat(fd, &sb) != 0 || !sb.st_size) return false;
+    struct flock l = {};
+    l.l_type = F_WRLCK;
+    l.l_whence = SEEK_SET;
+    l.l_len = sb.st_size;
+    return fcntl(fd, F_OFD_GETLK, &l) == 0 && l.l_type != F_UNLCK;
+}
+
 // NtLockFile(file, event, apc, context, IOSB*, offset*, length*, key, failImmediately, exclusive)
 NTSYS(NtLockFile) {
     NTSTATUS s;
@@ -134,6 +145,7 @@ NTSYS(NtLockFile) {
     struct flock l = {};
     if (!host_range(at, len, l)) return kInvalidRange;
     l.l_type = exclusive ? F_WRLCK : F_RDLCK;
+    oplock_contents_change(f->fd, f.get());
     for (u32 wait_ms = 1;; wait_ms = std::min(wait_ms * 2, 20u)) {
         {
             std::lock_guard lk(f->mu);

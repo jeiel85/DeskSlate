@@ -190,7 +190,9 @@ NTSTATUS start_console_host(const std::shared_ptr<File>& server) {
     spec.parent_pid = process().pid;
     spec.token = token_state(process_token().get());
     spec.image = image.substr(4);
-    spec.cmdline = image + u" 0x4";  // the handle of the server object
+    // Services have a session of their own on Windows, where nobody sees the windows of what they start.
+    const bool seen = process_token()->account == Account::User;
+    spec.cmdline = image + (seen ? u" 0x4" : u" --headless 0x4");  // the handle of the server object
     spec.cwd = u"C:\\Windows";
     spec.console = ~0ull;
     spec.console_windows = true;

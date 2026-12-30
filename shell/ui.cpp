@@ -215,4 +215,33 @@ void end_session(bool restart) {
     if (t) CloseHandle(t);
 }
 
+// The task dialog is in the newer common controls only, which shell32's manifest asks for.
+Dialogs::Dialogs() {
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    SetProcessDPIAware();
+    wchar_t shell[MAX_PATH];
+    GetSystemDirectoryW(shell, MAX_PATH);
+    lstrcatW(shell, L"\\shell32.dll");
+    ACTCTXW with{};
+    with.cbSize = sizeof with;
+    with.dwFlags = ACTCTX_FLAG_RESOURCE_NAME_VALID;
+    with.lpSource = shell;
+    with.lpResourceName = MAKEINTRESOURCEW(124);
+    HANDLE context = CreateActCtxW(&with);
+    if (context != INVALID_HANDLE_VALUE) ActivateActCtx(context, &cookie_);
+    if (HMODULE controls = LoadLibraryW(L"comctl32.dll"))
+        show_ = reinterpret_cast<decltype(show_)>(reinterpret_cast<void *>(GetProcAddress(controls, "TaskDialogIndirect")));
+}
+
+Dialogs::~Dialogs() {
+    if (cookie_) DeactivateActCtx(0, cookie_);
+    CoUninitialize();
+}
+
+bool Dialogs::show(TASKDIALOGCONFIG &d, int *button, int *radio, BOOL *checked) {
+    d.cbSize = sizeof d;
+    d.dwFlags |= TDF_ALLOW_DIALOG_CANCELLATION | (right_to_left() ? TDF_RTL_LAYOUT : 0);
+    return show_ && SUCCEEDED(show_(&d, button, radio, checked));
+}
+
 }

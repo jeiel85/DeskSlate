@@ -22,6 +22,7 @@
 #include <thread>
 
 #include "../boot.hpp"
+#include "../hostinfo.hpp"
 #include "../image.hpp"
 #include "../log.hpp"
 #include "../vm.hpp"
@@ -53,6 +54,7 @@ struct Port {
     u32 answers = 0;   // that a thread was waiting for
     u32 taken = 0;     // of a client port: what the server took from its queue that came from here
     u64 pid = 0, tid = 0;  // who connected
+    u64 born = 0;          // and when that process was created
     u64 token = 0;         // and as whom
     bool dynamic = false;  // no: as whom each message is sent
     i32 accepted = 0;      // of a client port: 1 yes, -1 refused
@@ -310,17 +312,32 @@ u32 type = get32(m, pm::Size), result = get32(m, type == LRPC_RESPONSE ? 104 : p
     destroy(m);
 }
 
+// As in Windows, a server is told when the client's process was created, and not who that was.
 void announce_close(Port* client, bool to_server) {
     AlpcMessage* m = new_message(client, to_server);
     m->type = LPC_PORT_CLOSED;
     m->final = true;
-    m->data.assign(pm::Size, 0);
+    const u16 len = to_server ? 8 : 0;
+    m->data.assign(pm::Size + len, 0);
     auto* d = reinterpret_cast<u16*>(m->data.data());
-    d[0] = 0;
-    d[1] = pm::Size;
-    m->pid = client->pid;
-    m->tid = client->tid;
+    d[0] = len;
+    d[1] = pm::Size + len;
+    if (to_server) {
+        std::memcpy(m->data.data() + pm::Size, &client->born, 8);
+    } else {
+        m->pid = client->pid;
+        m->tid = client->tid;
+    }
     deliver(m);
+}
+
+u64 born() {
+    static const u64 at = [] {
+        HostProcess h;
+        host_process(getpid(), h, false, HP_STAT);
+        return h.created;
+    }();
+    return at;
 }
 
 // Ends a connection: what waits for the other side fails.
@@ -551,6 +568,7 @@ struct Incoming {  // taken out under the lock, written to the program after it
     std::vector<u8> data;
     u32 id = 0;
     u32 sequence = 0;
+    bool connecting = false;
     u64 port_context = 0, context = 0, pid = 0, tid = 0, view = 0, view_size = 0, token = 0;
     std::vector<Attached> attached;
 };
@@ -561,6 +579,7 @@ void take(AlpcMessage* m, Incoming& in) {
     in.id = m->id;
     in.pid = m->pid;
     in.tid = m->tid;
+    in.connecting = m->type == LPC_CONNECTION_REQUEST;
     in.context = m->context[m->to_server];
     in.port_context = m->to_server ? m->client->context : 0;
     in.view = m->view;
@@ -628,7 +647,7 @@ void give(Port* p, Incoming& in, u64 msg, u64 attrs, bool brief) {
     }
     if (!attrs) return;
     u32 valid = 0;
-    if (Attribute a = attribute(attrs, ATTR_CONTEXT)) {
+    if (Attribute a = attribute(attrs, ATTR_CONTEXT); a && !in.connecting) {
         a.wide(0, in.port_context);
         a.wide(8, in.context);
         a.word(0x10, in.sequence);
@@ -963,6 +982,7 @@ NTSTATUS connect(Call& c, u64 out, const std::u16string& name, u64 port_attrs, u
         p->connection->refs++;
         p->pid = process().pid;
         p->tid = c.th->tid;
+        p->born = born();
         p->token = token_state(effective_token().get());
         if (port_attrs) {
             p->flags = *gp<u32>(port_attrs);
@@ -1243,8 +1263,9 @@ NTSYS(NtAlpcSendWaitReceivePort) {
         } else {
             p->queue.pop_front();
             // A server's threads work on messages at the same time. By this number the one that learns that the client is
-            // gone knows how many others it has to wait for, before it frees what it has of the client.
-            if (m->to_server) in.sequence = ++m->client->taken;
+            // gone knows how many others it has to wait for, before it frees what it has of the client. The question for the
+            // connection is none of them: with one too many it would wait forever.
+            if (m->to_server && m->type != LPC_CONNECTION_REQUEST) in.sequence = ++m->client->taken;
         }
         trace("receives from", p, m->id, m->type, m->data.size());
         take(m, in);
@@ -1602,6 +1623,7 @@ bool alpc_nsi_notify(const std::vector<u8>& ndr) {
         p->connection = to;
         to->refs++;
         p->pid = process().pid;
+        p->born = born();
         p->token = token_state(process_token().get());
         p->flags = 0x2090000;
         p->max_message = 0x1000;

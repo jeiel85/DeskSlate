@@ -6,6 +6,7 @@
 #include "startup.hpp"
 #include "packages.hpp"
 #include "programs.hpp"
+#include "scan.hpp"
 #include "taskbar.hpp"
 #include "viewer.hpp"
 #include "wallpaper.hpp"
@@ -264,6 +265,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR line, int) {
     if (args && count == 3 && !wcscmp(args[1], L"mount")) return files::mount(args[2]);  // a disc image
     if (args && count >= 3 && !wcscmp(args[1], L"msi")) return packages::install(args[2]);  // msi PATH, and what msiexec.exe takes
     if (args && count == 3 && !wcscmp(args[1], L"view")) return viewer::run(args[2]);
+    if (args && count == 3 && !wcscmp(args[1], L"scan")) return scan::run(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"background")) return files::background(args[2]);
     if (args && count == 3 && !wcscmp(args[1], L"settings")) return files::settings(args[2]);
     // One shell per session: a second one's desktop would lie on top of all windows. Held until this process ends.
