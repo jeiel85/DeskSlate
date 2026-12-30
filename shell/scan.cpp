@@ -23,6 +23,7 @@ namespace {
 // RPC_S_SERVER_UNAVAILABLE and EPT_S_NOT_REGISTERED: the service has only just started.
 constexpr const wchar_t *kNoAnswer[] = {L"0x800106ba", L"0x800106d9"};
 constexpr ULONGLONG kPatience = 90'000;
+constexpr wchar_t kList[] = L"====";  // the line above the threats
 
 struct Job {
     std::wstring what;
@@ -86,7 +87,17 @@ DWORD ask(const std::wstring &args, std::wstring &said, const std::atomic<bool> 
     return code;
 }
 
-bool failed(const Job &job) { return job.code && (job.code != 2 || job.said.find(L"hr = 0x") != std::wstring::npos); }
+// The program ends with 2 when there are threats, of which it writes a list, and also when something went wrong. An error of
+// Windows, when it did not start at all, can be 2 as well.
+bool failed(const Job &job) {
+    return job.code && (job.code != 2 || job.said.find(kList) == std::wstring::npos || job.said.find(L"hr = 0x") != std::wstring::npos);
+}
+
+std::wstring error_text(DWORD code) {
+    wchar_t text[512];
+    const DWORD n = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, text, 512, nullptr);
+    return n ? std::wstring(text, n) : std::to_wstring(code);
+}
 
 std::wstring args(const std::wstring &what) {
     // "C:\" ends with a backslash, which would take the quote after it for a character.
@@ -128,7 +139,7 @@ std::vector<std::wstring> meant(const std::wstring &shown) {
 void list_threats(Job &job) {
     const std::wstring &said = job.said;
     int lines = 0;
-    size_t at = said.find(L"====");
+    size_t at = said.find(kList);
     at = at == std::wstring::npos ? said.size() : said.find(L'\n', at);
     while (at < said.size() && lines < 24 && !job.stop) {
         const size_t end = std::min(said.find(L'\n', at + 1), said.size());
@@ -232,7 +243,7 @@ int run(const wchar_t *what) {
     if (!scan(dialogs, job)) return 1;
 
     const bool no = failed(job);
-    const std::wstring about = note(), more = no ? job.said : job.code ? job.threats + L"\n" + text_of(Text::ScanDelete) : job.what;
+    const std::wstring about = note(), more = no ? (job.said.empty() ? error_text(job.code) : job.said) : job.code ? job.threats + L"\n" + text_of(Text::ScanDelete) : job.what;
     const TASKDIALOG_BUTTON show{100, text_of(Text::ScanShow)};
     TASKDIALOGCONFIG d{};
     d.dwFlags = TDF_SIZE_TO_CONTENT;
