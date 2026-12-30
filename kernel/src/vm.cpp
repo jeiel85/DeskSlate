@@ -28,8 +28,8 @@ bool valid_protection(u32 prot) {
 }
 
 // PAGE_TARGETS_INVALID and PAGE_TARGETS_NO_UPDATE, one bit: which addresses of code indirect calls may go to. Programs
-// that write code pass it (V8 does); no process here has that guard.
-static u32 without_targets(u32 prot) { return prot & 0xF0 ? prot & ~0x40000000u : prot; }
+// that write code pass it (V8 does); no process here has that guard. 0x20000000 comes with it in 32-bit programs (#610).
+static u32 without_targets(u32 prot) { return prot & 0xF0 ? prot & ~0x60000000u : prot; }
 
 int host_prot(u32 p) {
     if (p & PAGE_GUARD) return PROT_NONE;
@@ -531,12 +531,14 @@ NTSTATUS AddressSpace::protect(u64& base, u64& size, u32 prot, u32& old_prot) {
         !(errno == EACCES && host & PROT_EXEC && allocs_.at(ab).type == MEM_IMAGE && detach_from_file(start, end, host)))
         return st::INVALID_PAGE_PROTECTION;
     apply(start, end, MEM_COMMIT, prot);
+    if (prot & (PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY))
+        for (auto j = regions_.lower_bound(start); j != regions_.end() && j->first < end; ++j) j->second.changed = true;
     base = start;
     size = end - start;
     return st::SUCCESS;
 }
 
-bool AddressSpace::query(u64 addr, MemInfo& out) {
+bool AddressSpace::query(u64 addr, MemInfo& out, bool* changed) {
     std::lock_guard lk(mu_);
     std::memset(&out, 0, sizeof(out));
     u64 page = align_down(addr, kPage);
@@ -552,6 +554,7 @@ bool AddressSpace::query(u64 addr, MemInfo& out) {
         out.State = r.state;
         out.Protect = r.state == MEM_COMMIT ? r.prot : 0;
         out.Type = r.type;
+        if (changed) *changed = r.changed;
         u64 end = r.end;
         for (auto j = std::next(it); j != regions_.end() && j->first == end; ++j) {
             if (j->second.alloc_base != r.alloc_base || j->second.state != r.state ||
@@ -600,13 +603,13 @@ NTSTATUS AddressSpace::map_view(u64& base, u64 size, u32 type, u32 prot, int fd,
         // An x64 program has its DLLs far from what it allocates, as on Windows. x64 compilers first try addresses of 32 bits
         // relative to the code. .NET's gives that up for good when it fails once, which is to be early: that it fails first
         // in a dynamic method, late, makes .NET crash when the method is freed.
-        u64 low = g_ec && type == MEM_IMAGE && !zero_bits ? 0x3000000000 : 0;
+        u64 low = ec_view() && type == MEM_IMAGE && !zero_bits ? 0x3000000000 : 0;
         if (g_wow_up && !zero_bits) {  // as in allocate(); the DLLs of ARM64 code are above
             low = type == MEM_IMAGE ? 1ull << 32 : 1ull << 31;
             if (type != MEM_IMAGE) lim = 1ull << 32;
         }
         for (int tries = 0;; ++tries) {
-            start = find_free(len, low, lim, 0, false);
+            start = find_free(len, low, lim, 0, section && section->last);
             if (!start && low) start = find_free(len, low = 0, lim = std::max(lim, zero_bits_limit(zero_bits, limit_ - kAllocationGranularity)), 0, false);
             if (!start) return st::NO_MEMORY;
             if (map_at(start, len, host_prot(prot), flags, fd, offset) != MAP_FAILED) break;
@@ -706,6 +709,11 @@ bool AddressSpace::accessible(u64 addr, u64 len, bool write) {
     return !guard || (grow_stack(guard) != StackGrowth::None && accessible(addr, len, write));
 }
 
+// A clean page is not writable, so that a write to it is stopped.
+static bool protect_page(u64 page, int host, bool clean) {
+    return mprotect(reinterpret_cast<void*>(page), kPage, clean ? host & ~PROT_WRITE : host) == 0;
+}
+
 void AddressSpace::mark(u64 start, u64 size, bool clean) {
     std::lock_guard lk(mu_);
     const u64 end = align_up(start + size, kPage);
@@ -715,7 +723,7 @@ void AddressSpace::mark(u64 start, u64 size, bool clean) {
         const int host = host_prot(it->second.prot);
         if (!(host & PROT_WRITE) || !(host & PROT_EXEC)) continue;
         if (clean ? !clean_.insert(page).second : !clean_.erase(page)) continue;
-        mprotect(reinterpret_cast<void*>(page), kPage, clean ? host & ~PROT_WRITE : host);
+        protect_page(page, host, clean);
     }
     cleans_ = clean_.size();
 }
@@ -723,7 +731,7 @@ void AddressSpace::mark(u64 start, u64 size, bool clean) {
 bool AddressSpace::clean(u64 addr) {
     if (!cleans_) return false;
     std::lock_guard lk(mu_);
-    return clean_.count(align_down(addr, kPage));
+    return clean_.count(align_down(addr, kPage)) != 0;
 }
 
 std::vector<u64> AddressSpace::open_clean(u64 addr, u64 len) {
@@ -733,6 +741,16 @@ std::vector<u64> AddressSpace::open_clean(u64 addr, u64 len) {
     for (auto it = clean_.lower_bound(align_down(addr, kPage)); it != clean_.end() && *it < addr + len; ++it) pages.push_back(*it);
     for (u64 p : pages) mark(p, kPage, false);
     return pages;
+}
+
+bool AddressSpace::allowed_since(u64 addr, int access) {
+    std::lock_guard lk(mu_);
+    const u64 page = align_down(addr, kPage);
+    auto it = regions_.upper_bound(page);
+    if (it == regions_.begin() || (--it)->second.end <= page || it->second.state != MEM_COMMIT) return false;
+    const int host = host_prot(it->second.prot);
+    // Set once more, so that it cannot be stopped here for ever.
+    return host & access && protect_page(page, host, clean_.count(page));
 }
 
 bool AddressSpace::clear_guard(u64 addr) {

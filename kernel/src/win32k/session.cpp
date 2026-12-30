@@ -163,12 +163,12 @@ static void take(ShmLock& l, u32 me) {
     }
 }
 
-bool ShmLock::mine() const { return (word.load(std::memory_order_relaxed) & ~kWaiters) == self_tid(); }
-
 // How many of the session's locks this thread has, and how many threads of this process have one or wait for it. A thread
 // that has any goes on until it has given them back, also when the process ends: the whole session waits for them.
 static thread_local u32 t_locks = 0;
 static std::atomic<u32> g_lockers{0};
+
+bool ShmLock::mine() const { return t_locks != 0 && (word.load(std::memory_order_relaxed) & ~kWaiters) == self_tid(); }
 
 void ShmLock::lock() {
     if (mine()) {
@@ -449,6 +449,9 @@ void session_init(int w, int h, const std::string& socket, const std::vector<std
     snprintf(at, sizeof at, "%llx", static_cast<unsigned long long>(g_session_base));
     setenv("POCKETNT_SESSION", at, 1);
     display_init(w, h);
+    // The Android UI must stay responsive while the whole Windows process
+    // group sleeps. Do this before the zygote or any of its helpers fork.
+    if (!socket.empty() && std::getenv("POCKETNT_PRIVATE_GROUP")) setpgid(0, 0);
     zygote_start();
 
     // The write end stays open in every process of the session; the host reads end of file

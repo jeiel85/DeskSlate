@@ -22,8 +22,7 @@ OUT, KERNEL, GUEST = ROOT / "build-apk", ROOT / "build/android", ROOT / "build/g
 SDK = pathlib.Path(os.environ.get("ANDROID_HOME") or pathlib.Path.home() / "AppData/Local/Android/Sdk")
 ID = os.environ.get("POCKETNT_APP_ID", "com.jeiel85.deskslate")
 NATIVE = ("pocketnt", "pntgpu", "pntsound", "pntsetup")
-ASSETS = ("pntshell.exe", "pntd3d.dll", "pntaudio.dll", "pntd3d64.dll", "pntaudio64.dll", "pntd3d32.dll", "pntaudio32.dll",
-          "pntsxs.dll", "pntsxs64.dll", "pntsxs32.dll")
+ASSETS = ("pntshell.exe", *(f"pnt{what}{to}.dll" for what in ("d3d", "audio", "sxs", "ui", "gl") for to in ("", "64", "32")))
 
 
 def newest(folder, pattern):
@@ -69,8 +68,8 @@ def guest():
     todo = list(commands("build_shell.sh"))
     for cpu, to in (("aarch64", ""), ("x86_64", "64"), ("x86", "32")):
         todo += commands("build_driver.sh", {"cpu": cpu, "to": to})
-    if len(todo) != 13:
-        sys.exit(f"{len(todo)} zig commands in the scripts, not 13: this script has to follow them")
+    if len(todo) != 19:
+        sys.exit(f"{len(todo)} zig commands in the scripts, not 19: this script has to follow them")
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda c: run(*zig, *c), todo))
 

@@ -10,8 +10,11 @@ type Kind = keyof typeof KINDS;
 
 /** The form for a program, with what is known already filled in. */
 function report(program = '') {
-  const q = new URLSearchParams({template: 'program.yml', title: `[Program] ${program}`});
-  if (program) q.set('program', program);
+  const q = new URLSearchParams({template: 'program.yml'});
+  if (program) {
+    q.set('title', `${program}: `);
+    q.set('program', program);
+  }
   return `${github}/issues/new?${q}`;
 }
 
@@ -96,7 +99,7 @@ export default function Software({software}: {software: List}) {
           </p>
           <h2>What does not run</h2>
           <p>
-            Apps from the Store, and programs that need OpenGL 3 or a driver of their own.{' '}
+            Apps from the Store, and programs that need OpenGL 4 or a driver of their own.{' '}
             <Link to="/docs/programs#what-to-know">How to install programs</Link>, <Link to="/docs/programs#do-not-work">what does not work, and why</Link>.
           </p>
         </section>

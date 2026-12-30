@@ -2,7 +2,7 @@
 //   gpu.exe [scene] [-v]
 //   gpu.exe -b    how long a frame takes with each, without showing it
 #include <windows.h>
-#include <d3d11.h>
+#include <d3d11_1.h>
 #include <d3dcompiler.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -138,7 +138,8 @@ static const char kTexture[] = "Texture2D<float4> t : register(t0); SamplerState
     "float4 tex(V i) : SV_Target { return t.Sample(s, i.t * k0.x + k0.y); }\n"
     "float4 lod(V i) : SV_Target { return t.SampleLevel(s, i.t, k0.x); }\n"
     "float4 load(V i) : SV_Target { uint w, h, m; t.GetDimensions(0, w, h, m); return t.Load(int3(i.t * float2(w, h), 0)) * float4(1, 1, 1, m / 8.0); }\n"
-    "float4 gath(V i) : SV_Target { return t.GatherGreen(s, i.t, int2(1, -1)); }\n";
+    "float4 gath(V i) : SV_Target { return t.GatherGreen(s, i.t, int2(1, -1)); }\n"
+    "void two(V i, out float4 a : SV_Target0, out float4 b : SV_Target1) { a = t.Sample(s, i.t); b = i.c.wwww; }\n";
 static void sample(Dev& v, DXGI_FORMAT f, D3D11_FILTER filter, D3D11_TEXTURE_ADDRESS_MODE a, const char* ps, float scale, float shift) {
     static u8 p[64 * 64 * 4];
     checker(p, 64, 64);
@@ -594,12 +595,108 @@ static void buffers(Dev& v, Out&) {  // the three kinds of buffer in a pixel sha
     constants(v);
     v.c->Draw(3, 0);
 }
+static void large_buffer(Dev& v, Out&) {  // more texels than a phone's GPU may see at once: Direct2D's glyphs come from such
+    const UINT count = 240000;
+    u8* p = (u8*)malloc(count);
+    for (UINT i = 0; i < count; ++i) p[i] = u8(i * 7 + (i >> 12) * 31);
+    ID3D11Buffer* b = buffer(v, p, count, D3D11_BIND_SHADER_RESOURCE);
+    free(p);
+    ID3D11ShaderResourceView* s[2] = {};
+    D3D11_SHADER_RESOURCE_VIEW_DESC d = {DXGI_FORMAT_R8_UNORM, D3D11_SRV_DIMENSION_BUFFER};
+    d.Buffer.NumElements = count;
+    CK(v.d->CreateShaderResourceView(b, &d, &s[0]));
+    d.Buffer.FirstElement = 9, d.Buffer.NumElements = 150000;
+    CK(v.d->CreateShaderResourceView(b, &d, &s[1]));
+    v.c->PSSetShaderResources(0, 2, s);
+    shaders(v, "Buffer<float> a : register(t0); Buffer<float> b : register(t1);\n"
+        "float4 x(V i) : SV_Target { uint2 q = (uint2)i.p.xy; uint n = q.y * 2000 + q.x, l, m; a.GetDimensions(l); b.GetDimensions(m);\n"
+        " float near = 0; [loop] for (uint k = 0; k < 3; ++k) near += b[65530 + q.x / 8 + k * 65536] / 3; return float4(a[n], b[n], near, l == 240000 && m == 150000); }", "full", "x");
+    constants(v);
+    v.c->Draw(3, 0);
+}
 static void arithmetic(Dev& v, Out&) {  // what HLSL compiles to many different instructions
     shaders(v, "float4 x(V i) : SV_Target { float2 p = i.t * 8 - 4; uint a = (uint)i.p.x, b = (uint)i.p.y; float s, c; sincos(p.x, s, c); uint q = a * 37 / (b % 13 + 1); int z = (int)a - (int)b;\n"
         " float4 r = float4(s * .5 + .5, frac(exp2(p.y) + sqrt(abs(p.x))), (countbits(q) + firstbithigh(a + 1) + reversebits(b) / 4294967296.0) / 20, 1);\n"
         " switch (b / 16) { case 0: r.x = f16tof32(f32tof16(p.x)) * .1 + .5; break; case 1: r.y = (z >> 2) / 32.0 + .5; break; case 2: r.xy = float2(ddx(p.x), ddy(p.y)) * 4; break; case 3: r.z = asfloat(asuint(c) ^ 0x80000000) * .5 + .5; break; case 4: r = lerp(r, r.zyxw, saturate(p.x)); break; case 5: [loop] for (uint k = 0; k < a % 7; ++k) r.x = r.x * .7 + .1; break; case 6: if ((a ^ b) & 4) discard; break; default: r.yz = round(p) / 8 + .5; break; }\n"
         " return saturate(r); }", "full", "x");
     constants(v);
+    v.c->Draw(3, 0);
+}
+// On what is there, in more than one tile, and with so many draws that Adreno goes tile by tile; then through both views.
+static void again(Dev& v, DXGI_FORMAT typeless, DXGI_FORMAT unorm, DXGI_FORMAT srgb, float top) {
+    const UINT W = 1263, H = 590, half = S / 2;
+    ID3D11Texture2D* t = texture(v, W, H, typeless, 1, 1, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE, 0);
+    ID3D11RenderTargetView* to[2] = {};
+    for (int i = 0; i < 2; ++i) {
+        D3D11_RENDER_TARGET_VIEW_DESC d = {i ? srgb : unorm, D3D11_RTV_DIMENSION_TEXTURE2D};
+        CK(v.d->CreateRenderTargetView(t, &d, &to[i]));
+    }
+    const float blue[4] = {.1f, .2f, .8f, 1};
+    v.c->ClearRenderTargetView(to[0], blue);
+    v.c->Flush();
+    v.c->OMSetRenderTargets(1, &to[0], 0);
+    viewport(v, W - S, H);
+    shaders(v, "", "full", "color");
+    constants(v, 0, 0, 0, 0, .9f, .5f, .1f);
+    for (int i = 0; i < 200; ++i) v.c->Draw(3, 0);
+    for (int i = 0; i < 2; ++i) {
+        D3D11_VIEWPORT p = {float(W - S + 8 + 60 * i), 8, 40, 40, 0, 1};
+        v.c->OMSetRenderTargets(1, &to[!i], 0), v.c->RSSetViewports(1, &p), v.c->Draw(3, 0);
+    }
+    v.c->OMSetRenderTargets(1, &v.rtv, 0);
+    D3D11_SHADER_RESOURCE_VIEW_DESC d = {unorm, D3D11_SRV_DIMENSION_TEXTURE2D};
+    d.Texture2D.MipLevels = 1;
+    srv(v, t, &d);
+    D3D11_VIEWPORT p = {0, top, S, half, 0, 1};
+    v.c->RSSetViewports(1, &p);
+    constants(v, W - S, -top);
+    shaders(v, "Texture2D<float4> all : register(t0); float4 x(V i) : SV_Target { return all.Load(int3(i.p.xy + k0.xy, 0)); }", "full", "x");
+    v.c->Draw(3, 0);
+}
+static void again(Dev& v, Out&) {
+    again(v, DXGI_FORMAT_R8G8B8A8_TYPELESS, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, 0);
+    again(v, DXGI_FORMAT_B8G8R8A8_TYPELESS, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM_SRGB, S / 2);
+}
+// A clear of all through one view, then through another one of a part (above) and of all (below).
+static void cleared(Dev& v, Out&) {
+    const float blue[4] = {.1f, .2f, .8f, 1}, orange[4] = {.9f, .5f, .1f, 1};
+    ID3D11DeviceContext1* c;
+    CK(v.c->QueryInterface(__uuidof(ID3D11DeviceContext1), reinterpret_cast<void**>(&c)));
+    for (int below = 0; below < 2; ++below) {
+        ID3D11Texture2D* t = texture(v, S, S, DXGI_FORMAT_R8G8B8A8_UNORM, 1, 1, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE, 0);
+        ID3D11RenderTargetView *one, *two;
+        CK(v.d->CreateRenderTargetView(t, nullptr, &one));
+        CK(v.d->CreateRenderTargetView(t, nullptr, &two));
+        const D3D11_RECT part = {20, 10, S - 30, S / 2 - 20};
+        c->ClearRenderTargetView(one, blue);
+        below ? c->ClearRenderTargetView(two, orange) : c->ClearView(two, orange, &part, 1);
+        D3D11_VIEWPORT p = {0, below ? S / 2.f : 0, S, S / 2, 0, 1};
+        v.c->OMSetRenderTargets(1, &v.rtv, 0), v.c->RSSetViewports(1, &p);
+        srv(v, t);
+        constants(v, 0, -p.TopLeftY);
+        shaders(v, "Texture2D<float4> all : register(t0); float4 x(V i) : SV_Target { return all.Load(int3(i.p.xy + k0.xy, 0)); }", "full", "x");
+        v.c->Draw(3, 0);
+    }
+}
+static void passed(Dev& v, Out&) {  // the second colour straight from the vertices, beside a texture's pixels and with nothing calculated: Direct2D's copies
+    D3D11_BLEND_DESC b = {};
+    b.RenderTarget[0] = {TRUE, D3D11_BLEND_SRC1_ALPHA, D3D11_BLEND_INV_SRC1_ALPHA, D3D11_BLEND_OP_ADD, D3D11_BLEND_SRC1_ALPHA, D3D11_BLEND_INV_SRC1_ALPHA, D3D11_BLEND_OP_ADD, 15};
+    ID3D11BlendState* o = 0;
+    CK(v.d->CreateBlendState(&b, &o));
+    v.c->OMSetBlendState(o, 0, ~0u);
+    sample(v, DXGI_FORMAT_R8G8B8A8_UNORM, D3D11_FILTER_MIN_MAG_MIP_POINT, D3D11_TEXTURE_ADDRESS_WRAP, "two", 1, 0);
+}
+static void alpha_only(Dev& v, Out&) {  // a texture of glyphs, one of which came later
+    static u8 p[64 * 64];
+    for (int y = 0; y < 64; ++y)
+        for (int x = 0; x < 64; ++x) p[y * 64 + x] = u8(x * 3 + y);
+    D3D11_SUBRESOURCE_DATA d = {p, 64, 0};
+    ID3D11Texture2D* t = texture(v, 64, 64, DXGI_FORMAT_A8_UNORM, 1, 1, D3D11_BIND_SHADER_RESOURCE, &d);
+    if (!t) return;
+    D3D11_BOX box = {5, 9, 0, 22, 40, 1};
+    v.c->UpdateSubresource(t, 0, &box, p + 64 * 20 + 30, 64, 0);
+    srv(v, t);
+    shaders(v, "Texture2D<float4> t : register(t0); float4 x(V i) : SV_Target { float4 c = t.Load(int3(i.t * 64, 0)); return float4(c.a, 1 - c.r, 1 - c.g - c.b, 1); }", "full", "x");
     v.c->Draw(3, 0);
 }
 static void deferred(Dev& v, Out&) {
@@ -617,6 +714,68 @@ static void deferred(Dev& v, Out&) {
     v.c->ExecuteCommandList(l, FALSE);
 }
 
+// ---- feature level 11.1 ----
+
+static void logic(Dev& v, Out&) {  // each operation in a field of its own
+    ID3D11Device1* d = 0;
+    CK(v.d->QueryInterface(__uuidof(ID3D11Device1), (void**)&d));
+    ID3D11Texture2D* t = texture(v, S, S, DXGI_FORMAT_R8G8B8A8_UINT, 1, 1, D3D11_BIND_RENDER_TARGET, 0);
+    ID3D11RenderTargetView* r = 0;
+    CK(v.d->CreateRenderTargetView(t, 0, &r));
+    v.c->OMSetRenderTargets(1, &r, 0);
+    static const char x[] = "uint4 under(V i) : SV_Target { return uint4(i.p.x * 5, i.p.y * 3, i.p.x + i.p.y, 0x5A) & 255; } uint4 over(V i) : SV_Target { return uint4(0xCC, i.p.x * 7, i.p.y * 11, 0x3C) & 255; }";
+    constants(v);
+    shaders(v, x, "full", "under");
+    v.c->Draw(3, 0);
+    shaders(v, x, "full", "over");
+    for (int i = 0; i < 16; ++i) {
+        D3D11_BLEND_DESC1 b = {};
+        b.RenderTarget[0] = {FALSE, TRUE, D3D11_BLEND_ONE, D3D11_BLEND_ZERO, D3D11_BLEND_OP_ADD, D3D11_BLEND_ONE, D3D11_BLEND_ZERO, D3D11_BLEND_OP_ADD, (D3D11_LOGIC_OP)i, 15};
+        ID3D11BlendState1* o = 0;
+        CK(d->CreateBlendState1(&b, &o));
+        v.c->OMSetBlendState(o, 0, ~0u);
+        D3D11_VIEWPORT p = {i % 4 * S / 4.f, i / 4 * S / 4.f, S / 4.f, S / 4.f, 0, 1};
+        v.c->RSSetViewports(1, &p);
+        v.c->Draw(3, 0);
+        o->Release();
+    }
+    v.c->CopyResource(v.target, t);
+}
+static void no_target(Dev& v, Out& o) {  // the rasterizer state says how many samples a pixel has where nothing is drawn to
+    ID3D11Device1* d = 0;
+    CK(v.d->QueryInterface(__uuidof(ID3D11Device1), (void**)&d));
+    static const unsigned zero[4] = {};
+    ID3D11Buffer* b = buffer(v, zero, 16, D3D11_BIND_UNORDERED_ACCESS, D3D11_USAGE_DEFAULT, D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS);
+    D3D11_UNORDERED_ACCESS_VIEW_DESC k = {DXGI_FORMAT_R32_TYPELESS, D3D11_UAV_DIMENSION_BUFFER};
+    k.Buffer = {0, 4, D3D11_BUFFER_UAV_FLAG_RAW};
+    ID3D11UnorderedAccessView* u = 0;
+    CK(v.d->CreateUnorderedAccessView(b, &k, &u));
+    shaders(v, "RWByteAddressBuffer n : register(u0); void covered(V i, uint c : SV_Coverage) { n.InterlockedAdd(0, countbits(c)); }", "full", "covered");
+    constants(v);
+    v.c->OMSetRenderTargetsAndUnorderedAccessViews(0, 0, 0, 0, 1, &u, 0);
+    for (UINT samples : (const UINT[]){1, 4}) {
+        D3D11_RASTERIZER_DESC1 q = {D3D11_FILL_SOLID, D3D11_CULL_NONE};
+        q.DepthClipEnable = TRUE, q.ForcedSampleCount = samples;
+        ID3D11RasterizerState1* p = 0;
+        CK(d->CreateRasterizerState1(&q, &p));
+        v.c->RSSetState(p);
+        v.c->Draw(3, 0);
+        read_buffer(v, b, o, 1);
+    }
+}
+static void vertex_writes(Dev& v, Out& o) {  // not on every GPU; only when it is asked for
+    static const unsigned zero[4] = {};
+    ID3D11Buffer* b = buffer(v, zero, 16, D3D11_BIND_UNORDERED_ACCESS, D3D11_USAGE_DEFAULT, D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS);
+    D3D11_UNORDERED_ACCESS_VIEW_DESC k = {DXGI_FORMAT_R32_TYPELESS, D3D11_UAV_DIMENSION_BUFFER};
+    k.Buffer = {0, 4, D3D11_BUFFER_UAV_FLAG_RAW};
+    ID3D11UnorderedAccessView* u = 0;
+    CK(v.d->CreateUnorderedAccessView(b, &k, &u));
+    shaders(v, "RWByteAddressBuffer n : register(u5); V writes(uint i : SV_VertexID) { n.Store(i * 4, i * 10 + 7); V o; o.p = float4(i == 1 ? 3 : -1, i == 2 ? 3 : -1, 0, 1); o.t = 0; o.c = float4(1, .5, 0, 1); return o; }", "writes", "color");
+    v.c->OMSetRenderTargetsAndUnorderedAccessViews(1, &v.rtv, 0, 5, 1, &u, 0);
+    v.c->Draw(3, 0);
+    read_buffer(v, b, o, 3);
+}
+
 static const struct {
     const char* name;
     void (*draw)(Dev&, Out&);
@@ -628,7 +787,8 @@ static const struct {
     {"depth", depth, 2, 60}, {"stencil", stencil, 2, 60}, {"depth read", depth_read, 2, 60}, {"alpha", alpha, 2, 60}, {"factor", factor, 2, 60}, {"subtract", subtract, 2, 60}, {"mask", mask, 2, 60}, {"dual source", dual, 2, 0},
     {"multisample", multisample, 6, 200}, {"instances", instances, 1, 0}, {"raster", raster, 2, 60}, {"strip", strip, 2, 60}, {"geometry", geometry, 1, 60}, {"tessellation", tessellation, 4, 200},
     {"compute", compute, 1, 0}, {"append", append, 1, 0}, {"indirect", indirect, 2, 60}, {"stream output", stream, 2, 60}, {"queries", queries, 1, 0}, {"dynamic", dynamic, 1, 60}, {"copies", copies, 1, 0},
-    {"cube", cube, 1, 60}, {"volume", volume, 3, 0}, {"layers", layers, 1, 0}, {"targets", targets, 1, 0}, {"buffers", buffers, 1, 0}, {"arithmetic", arithmetic, 2, 40}, {"deferred", deferred, 2, 60},
+    {"cube", cube, 1, 60}, {"volume", volume, 3, 0}, {"layers", layers, 1, 0}, {"targets", targets, 1, 0}, {"buffers", buffers, 1, 0}, {"large buffer", large_buffer, 1, 0}, {"arithmetic", arithmetic, 2, 40}, {"deferred", deferred, 2, 60}, {"again", again, 1, 0},
+    {"passed on", passed, 1, 0}, {"cleared", cleared, 1, 0}, {"logic", logic, 0, 0}, {"no target", no_target, 1, 0}, {"vertex writes", vertex_writes, 1, 0}, {"alpha only", alpha_only, 1, 0},
 };
 
 static void run(Dev& v, void (*draw)(Dev&, Out&), Out& o) {
@@ -719,11 +879,12 @@ static double frame_time(Dev& v, int objects, int steps, bool each, int frames) 
 int main(int argc, char** argv) {
     bool talk = argc > 1 && !strcmp(argv[argc - 1], "-v");
     const char* only = argc > 1 + talk ? argv[1] : 0;
+    static const D3D_FEATURE_LEVEL kLevels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0};
     Dev v[2] = {};
     for (int i = 0; i < 2; ++i) {
         D3D_FEATURE_LEVEL l;
         g_where = i ? "GPU" : "WARP";
-        HRESULT h = D3D11CreateDevice(0, i ? D3D_DRIVER_TYPE_HARDWARE : D3D_DRIVER_TYPE_WARP, 0, 0, 0, 0, D3D11_SDK_VERSION, &v[i].d, &l, &v[i].c);
+        HRESULT h = D3D11CreateDevice(0, i ? D3D_DRIVER_TYPE_HARDWARE : D3D_DRIVER_TYPE_WARP, 0, 0, kLevels, 2, D3D11_SDK_VERSION, &v[i].d, &l, &v[i].c);
         if (FAILED(h)) return printf("%s: no device: %08lx\n", g_where, h), 2;
         if (talk) printf("%s: feature level %x\n", g_where, l);
     }
@@ -744,7 +905,7 @@ int main(int argc, char** argv) {
     int good = 0, all = 0;
     static Out o[2];
     for (auto& s : kScenes) {
-        if (only && strcmp(only, s.name)) continue;
+        if (only ? strcmp(only, s.name) : s.draw == vertex_writes) continue;
         ++all;
         g_failed = false;
         memset(o, 0, sizeof o);

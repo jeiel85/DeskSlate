@@ -10,8 +10,12 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Build;
+import android.os.CombinedVibration;
 import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.VibratorManager;
 import android.view.DisplayCutout;
+import android.view.InputDevice;
 import android.view.RoundedCorner;
 import android.view.View;
 import android.view.Window;
@@ -88,6 +92,24 @@ final class Older {
         return TEN ? in.getStableInsets().bottom : in.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
     }
 
+    /** The navigation bar may be hidden or on either side. Ignore the IME here. */
+    static Insets landscapeEdges(WindowInsets in, int floor, int gestureLimit) {
+        Insets nav = TEN ? in.getStableInsets() : in.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars());
+        Insets gestures = in.getSystemGestureInsets();
+        Insets cut = camera(in);
+        int side = Math.max(Math.max(nav.left, nav.right), Math.max(nav.bottom, floor));
+        side = Math.max(side, Math.min(gestureLimit, Math.max(gestures.left, gestures.right)));
+        side = Math.max(side, Math.max(cut.left, cut.right));
+
+        // In a round corner of radius r, (r - x)^2 + (r - y)^2 must not exceed r^2.
+        // Share the inset between the two axes unless the cutout already covers most of it.
+        double r = corner(in);
+        side = Math.max(side, (int) Math.ceil(r * (1 - Math.sqrt(.5))));
+        double dx = Math.max(0, r - side);
+        int end = (int) Math.ceil(r - Math.sqrt(r * r - dx * dx));
+        return Insets.of(side, Math.max(end, cut.top), side, Math.max(end, Math.max(cut.bottom, nav.bottom)));
+    }
+
     /** All that covers the window's sides: bars, camera and keyboard. */
     static Insets covered(WindowInsets in) {
         return TEN ? Insets.max(in.getSystemWindowInsets(), camera(in))
@@ -162,5 +184,24 @@ final class Older {
             b.append(new java.util.Date(e.getTimestamp()).toInstant()).append(" reason ").append(e.getReason())
                     .append(", status ").append(e.getStatus()).append(", ").append(e.getDescription()).append('\n');
         }
+    }
+
+    // ---- Game controllers ----
+
+    /** Lets each of its two motors turn as strong as asked for. False if it has no two, or Android does not tell them apart. */
+    static boolean shake(InputDevice d, int strong, int weak, int ms) {
+        if (BEFORE_TWELVE) return false;
+        VibratorManager all = d.getVibratorManager();
+        int[] ids = all.getVibratorIds();
+        if (ids.length < 2) return false;
+        if (strong == 0 && weak == 0) {
+            all.cancel();
+            return true;
+        }
+        CombinedVibration.ParallelCombination both = CombinedVibration.startParallel();
+        if (strong > 0) both.addVibrator(ids[0], VibrationEffect.createOneShot(ms, strong));
+        if (weak > 0) both.addVibrator(ids[1], VibrationEffect.createOneShot(ms, weak));
+        all.vibrate(both.combine());
+        return true;
     }
 }

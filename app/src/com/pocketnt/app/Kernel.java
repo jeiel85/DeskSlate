@@ -32,6 +32,7 @@ final class Kernel {
     private Process proc;
     private String socket;
     private volatile boolean driveD;
+    private volatile UsbOpticalBridge usbBridge;
     private volatile Integer exit;
     private String why = "?";      // the last session's last words
     static final int LOGS = 3;     // of sessions that are kept      // how the last session's process ended, null while it runs
@@ -142,9 +143,11 @@ final class Kernel {
             {"pntshell.exe", "System32/pntshell.exe"}, {"pntd3d.dll", "System32/pntd3d.dll"}, {"pntaudio.dll", "System32/pntaudio.dll"},
             {"pntd3d64.dll", "System32/pntd3d64.dll"}, {"pntaudio64.dll", "System32/pntaudio64.dll"},
             {"pntsxs.dll", "System32/pntsxs.dll"}, {"pntsxs64.dll", "System32/pntsxs64.dll"},
+            {"pntui.dll", "System32/pntui.dll"}, {"pntui64.dll", "System32/pntui64.dll"},
+            {"pntgl.dll", "System32/pntgl.dll"}, {"pntgl64.dll", "System32/pntgl64.dll"},
             // Where 32-bit programs look for the same names.
             {"pntshell.exe", "SysWOW64/pntshell.exe"}, {"pntd3d32.dll", "SysWOW64/pntd3d.dll"}, {"pntaudio32.dll", "SysWOW64/pntaudio.dll"},
-            {"pntsxs32.dll", "SysWOW64/pntsxs.dll"},
+            {"pntsxs32.dll", "SysWOW64/pntsxs.dll"}, {"pntui32.dll", "SysWOW64/pntui.dll"}, {"pntgl32.dll", "SysWOW64/pntgl.dll"},
         };
         for (String[] one : ours) {
             String name = one[0];
@@ -171,6 +174,21 @@ final class Kernel {
 
     synchronized boolean running() {
         return proc != null && proc.isAlive();
+    }
+
+    void setUsbBridge(UsbOpticalBridge bridge) {
+        UsbOpticalBridge old;
+        synchronized (this) {
+            if (usbBridge == bridge) return;
+            old = usbBridge;
+            usbBridge = bridge;
+        }
+        // Close outside the Kernel lock so UI calls (running(), socket()) never block on USB timeouts.
+        if (old != null) old.close();
+    }
+
+    synchronized UsbOpticalBridge usbBridge() {
+        return usbBridge;
     }
 
     /** The abstract socket the running session is served on. */
@@ -212,6 +230,10 @@ final class Kernel {
                 cmd.add(card.drive + "=" + card.folder + "=" + card.name);
             }
         }
+        if (usbBridge != null && usbBridge.running()) {
+            cmd.add("--usb-drive");
+            cmd.add("E=" + usbBridge.socketName());
+        }
         cmd.add("--log");
         cmd.add(log().getAbsolutePath());
         cmd.add("-v");
@@ -224,6 +246,7 @@ final class Kernel {
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log()));
         pb.environment().put("TMPDIR", ctx.getCacheDir().getAbsolutePath());
         pb.environment().put("POCKETNT_SCREEN_SIZE", width + "x" + height);
+        pb.environment().put("POCKETNT_PRIVATE_GROUP", "1");
         pb.environment().put("POCKETNT_DPI", String.valueOf(dpi));
         pb.environment().put("POCKETNT_LOG_LIMIT", "2000000");
         pb.environment().put("POCKETNT_SERVICES", Services.setting(ctx));

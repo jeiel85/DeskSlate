@@ -12,6 +12,8 @@
 #include "draw.hpp"
 #include "window.hpp"
 #include "../boot.hpp"
+#include "../hostgpu.hpp"
+#include "gpu.hpp"
 
 namespace pn::win32k {
 
@@ -111,6 +113,7 @@ NTSYS(NtUserCloseDesktop) { return close_place(c.arg(0), false); }
 // Windows shows a ghost in place of one that no longer answers. There are none here.
 NTSYS(NtUserHungWindowFromGhostWindow) { return 0; }
 NTSYS(NtUserGhostWindowFromHungWindow) { return 0; }
+NTSYS(NtUserDisableProcessWindowsGhosting) { return 1; }  // so this has always been done
 
 // NtUserBuildNameList(hwinsta, size, NAMELIST* {bytes, count, names, each with its end}, *bytes needed):
 // the desktops of a window station, or with none, the window stations
@@ -276,7 +279,10 @@ NTSYS(NtUserTransformRect) { return 1; }
 NTSYS(NtUserTransformPoint) { return 1; }
 
 // NtUserGetGuiResources(hProcess, uiFlags) -> handle count
-NTSYS(NtUserGetGuiResources) { return 0; }
+NTSYS(NtUserGetGuiResources) {
+    const u32 what = c.arg32(1);
+    return (what == 0 || what == 2) && c.arg(0) == ~u64{0} ? gdi_count() : 0;  // GR_GDIOBJECTS, and its peak: of the caller
+}
 
 // Get/SetProcessDefaultLayout: how windows without a parent or owner are laid out, LAYOUT_RTL 1
 u32 g_default_layout = 0;
@@ -373,6 +379,19 @@ NTSYS(NtUserGetProp2) {
     if (!nt_success(atom_find(global_atoms(), name, atom))) return 0;
     auto it = w->props.find(atom);
     return it == w->props.end() ? 0 : it->second;
+}
+
+// NtUserBuildPropList(hwnd, count, {data, atom}[], ULONG* there): EnumProps
+NTSYS(NtUserBuildPropList) {
+    Window* w = window(c.arg(0));
+    if (!w) return st::INVALID_HANDLE;
+    const u32 there = static_cast<u32>(w->props.size());
+    if (c.arg(3)) *gp<u32>(c.arg(3)) = there;
+    if (c.arg32(1) < there) return st::BUFFER_TOO_SMALL;
+    struct Item { u64 data; u16 atom, pad[3]; };
+    Item* to = gp<Item>(c.arg(2));
+    for (const auto& [atom, data] : w->props) *to++ = {data, atom, {}};
+    return st::SUCCESS;
 }
 
 // NtUserRemoveProp(hwnd, atom) -> the data
@@ -540,6 +559,7 @@ NTSYS(NtUserSetWindowPlacement) {
     if (!w || !p) return 0;
     Rect r = from_work_area(w, *gp<Rect>(p + 0x1c), 1);
     u32 cmd = *gp<u32>(p + 8);
+    const bool later = *gp<u32>(p + 4) & 4;  // WPF_ASYNCWINDOWPLACEMENT
     if (!w->child()) {  // somewhere it can be seen
         i32 dx = std::max(std::min(r.left, screen_w() - 60), 60 - r.width()) - r.left;
         i32 dy = std::max(std::min(r.top, screen_h() - 30), 0) - r.top;
@@ -548,8 +568,8 @@ NTSYS(NtUserSetWindowPlacement) {
     w->normal = r;
     w->have_normal = true;
     if (!(w->style() & (WS_MINIMIZE | WS_MAXIMIZE)))
-        set_window_pos(c, w, 0, r.left, r.top, r.width(), r.height(), 0x14);
-    if (!w->dead) show_window(c, w, cmd);
+        set_window_pos(c, w, 0, r.left, r.top, r.width(), r.height(), 0x14 | (later ? SWP_ASYNCWINDOWPOS : 0));
+    if (!w->dead) later ? show_window_async(c, w, cmd) : void(show_window(c, w, cmd));
     return 1;
 }
 
@@ -719,7 +739,7 @@ NTSYS(NtUserDragDetect) {
     split_point(c.arg(1), x, y);
     Queue& q = queue_of(w32(c).tid);
     u64 h = w->hwnd;
-    set_capture(q, h);
+    change_capture(c, q, h);
     bool drag = false;
     while (window(h) && q.capture == h) {
         Msg m;
@@ -738,7 +758,7 @@ NTSYS(NtUserDragDetect) {
             break;
         }
     }
-    if (q.capture == h) set_capture(q, 0);
+    if (q.capture == h) change_capture(c, q, 0);
     return drag;
 }
 
@@ -756,10 +776,22 @@ NTSYS(NtUserEnumDisplayDevices) {
     bool monitor = c.arg(0) && *gp<u16>(c.arg(0)) != 0;
     u32 cb = *gp<u32>(out);
     put_text(out + 4, monitor ? u"\\\\.\\DISPLAY1\\Monitor0" : u"\\\\.\\DISPLAY1", 32);
-    if (cb >= 0x144) put_text(out + 0x44, monitor ? u"Generic PnP Monitor" : u"PocketNT Display", 128);
+    std::u16string adapter = u"PocketNT Display";
+    std::u16string device_id = u"ROOT\\DISPLAY";
+    std::u16string device_key;
+    if (!monitor && gpu_enabled()) {
+        if (const std::u16string name = host_gpu_name(); !name.empty()) adapter = name;
+        const HostGpuInfo& hw = host_gpu_info();
+        char id_buf[96];
+        std::snprintf(id_buf, sizeof id_buf, "PCI\\VEN_%04X&DEV_%04X&SUBSYS_00000000&REV_00",
+                      hw.valid ? hw.vendor_id : 0x1010u, hw.valid ? hw.device_id : 0x4E54u);
+        device_id = widen(id_buf);
+        device_key = u"\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Video\\{504E5400-0001-4000-8000-000000000002}\\0000";
+    }
+    if (cb >= 0x144) put_text(out + 0x44, monitor ? u"Generic PnP Monitor" : adapter, 128);
     if (cb >= 0x148) *gp<u32>(out + 0x144) = monitor ? 3 : 5;  // active, attached / attached, primary
-    if (cb >= 0x248) put_text(out + 0x148, monitor ? u"MONITOR\\Default_Monitor" : u"ROOT\\DISPLAY", 128);
-    if (cb >= 0x348) put_text(out + 0x248, u"", 128);
+    if (cb >= 0x248) put_text(out + 0x148, monitor ? u"MONITOR\\Default_Monitor" : device_id, 128);
+    if (cb >= 0x348) put_text(out + 0x248, monitor ? u"" : device_key, 128);
     return 0;
 }
 
@@ -863,7 +895,7 @@ NTSYS(NtUserChangeWindowMessageFilterEx) { return 1; }  // every process has the
 NTSYS(NtUserTraceLoggingSendMixedModeTelemetry) { return 0; }
 
 
-// Every window is at the DPI of the session and nothing changes that.
+// Every window is at the current DPI of the session.
 NTSYS(NtUserIsWindowBroadcastingDpiToChildren) { return 0; }
 NTSYS(NtUserIsChildWindowDpiMessageEnabled) { return 0; }
 // What the process says about DPI: 0 unaware, 1 of the system, 2 per monitor, 3 the same, version 2; 0x10; and from
@@ -872,6 +904,7 @@ NTSYS(NtUserIsChildWindowDpiMessageEnabled) { return 0; }
 // and nearly all scale by the size of the font.
 static u32 g_dpi_context = 0;
 static bool g_dpi_set = false;
+static bool g_dpi_known = false;  // to user32, that the process is aware
 static u32 aware_context(u32 v) {
     const u32 dpi = system_dpi();
     if (dpi != 96 && (v & 0xF) == 0) v |= 1;
@@ -882,7 +915,25 @@ NTSYS(NtUserGetProcessDpiAwarenessContext) { return process_dpi_context(); }
 
 // What a thread starts with (CLIENTINFO). user32 lets a program say once what it is, with its manifest or a call, and has
 // a program that never does for unaware. So those are aware by their threads, and may still say something else.
-u32 thread_dpi_context() { return g_config.dpi != 96 && (g_dpi_context & 0xF) == 0 ? (0x11 | g_config.dpi << 8) : 0; }
+u32 thread_dpi_context() {
+    const u32 v = process_dpi_context();
+    return g_dpi_known || (v & 0xF) == 0 ? 0 : v;
+}
+static void tell_threads(u32 before) {
+    const u32 now = thread_dpi_context();
+    if (now == before) return;
+    for (auto& t : live_threads()) {
+        std::lock_guard lk(wait_mutex());  // for the TEB
+        if (u32* at = gp<u32>(t->teb + ci::Teb + ci::dpiContext); t->teb && *at == before) *at = now;
+    }
+}
+// A program may free user32 and load it again, as Steam's web helper does. What it said before still holds and it cannot say it
+// again, but the new user32 has it for unaware.
+void user32_loaded() {
+    const u32 before = thread_dpi_context();
+    g_dpi_known = false;
+    tell_threads(before);
+}
 
 // NtUserSetProcessDpiAwarenessContext(context, flags): once per process
 NTSYS(NtUserSetProcessDpiAwarenessContext) {
@@ -893,12 +944,14 @@ NTSYS(NtUserSetProcessDpiAwarenessContext) {
     const u32 before = thread_dpi_context();
     g_dpi_context = c.arg32(0);
     g_dpi_set = true;
-    if (before && !thread_dpi_context())
-        for (auto& t : live_threads())
-            if (u32* now = gp<u32>(t->teb + ci::Teb + ci::dpiContext); t->teb && *now == before) *now = 0;  // the process's
+    g_dpi_known = (g_dpi_context & 0xF) != 0;
+    tell_threads(before);
     return 1;
 }
 
+// There is one screen, so what a window has around it never changes its scale. Qt 5 warns if this fails, and
+// a program that shows warnings in a dialog does so in the middle of making its window.
+NTSYS(NtUserEnableNonClientDpiScaling) { return window(c.arg(0)) != nullptr; }
 NTSYS(NtUserIsNonClientDpiScalingEnabled) { return 0; }
 NTSYS(NtUserGetActiveProcessesDpis) {  // (count of what follows, *u32): one
     return 0;
@@ -906,6 +959,8 @@ NTSYS(NtUserGetActiveProcessesDpis) {  // (count of what follows, *u32): one
 NTSYS(NtUserThreadMessageQueueAttached) { return 0; }
 
 NTSYS(NtUserRegisterTouchHitTestingWindow) { return 1; }
+NTSYS(NtUserModifyWindowTouchCapability) { return 1; }        // RegisterTouchWindow: a finger is a mouse here
+NTSYS(NtUserSetProcessLaunchForegroundPolicy) { return 1; }  // any program may bring its window to the front
 // Direct Manipulation asks for a window's touches before the program sees them. It gets none: a finger that scrolls comes as the
 // mouse's wheel here, which programs understand anyway. But those that use it (Zed) want it to start.
 NTSYS(NtUserDelegateInput) { return window(c.arg(3)) != nullptr; }
@@ -977,9 +1032,5 @@ NTSYS(NtUserGetCurrentInputMessageSource) {
     gp<u32>(c.arg(0))[1] = key || mouse || touch ? 1 : 0;        // IMO_HARDWARE, IMO_UNAVAILABLE
     return 1;
 }
-
-// NtUserConsoleControl(what, info, size): what a console host tells of its window: the caret, the foreground,
-// which program the window belongs to. Nothing here depends on it.
-NTSYS(NtUserConsoleControl) { return st::SUCCESS; }
 
 }  // namespace pn::win32k

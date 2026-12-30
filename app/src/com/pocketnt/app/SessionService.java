@@ -10,11 +10,93 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
+import android.view.Display;
 
 /** Keeps the app, and so Windows, running while the user is elsewhere; its notification leads back. */
 public final class SessionService extends Service {
     private static final String CHANNEL = "session", STOP = "com.pocketnt.app.STOP", SETUP = "com.pocketnt.app.SETUP";
+    static final String SLEEP_TIMEOUT = "com.pocketnt.app.SLEEP_TIMEOUT";
+    private static final String SLEEP = "com.pocketnt.app.SLEEP";
+    private static final String RETURN_PHONE = "com.pocketnt.app.RETURN_PHONE";
+    /** WindowManager.LayoutParams.TYPE_PRESENTATION (FIRST_SYSTEM_WINDOW + 37), hidden in the SDK. */
+    private static final int TYPE_PRESENTATION = 2037;
+    private static volatile SessionService running;
     private boolean setup;
+    private boolean externalActive;
+    private String externalName;
+    private PowerManager.WakeLock externalWakeLock;
+
+    static SessionService instance() {
+        return running;
+    }
+
+    /** Creates a Presentation-capable window context on {@code display} independent of any Activity. */
+    Context presentationContext(Display display) {
+        if (display == null) return null;
+        if (Build.VERSION.SDK_INT >= 30) {
+            return createDisplayContext(display).createWindowContext(TYPE_PRESENTATION, null);
+        }
+        return createDisplayContext(display);
+    }
+
+    /** Updates wake lock and foreground notification while Windows is projected onto an external display. */
+    void setExternalActive(boolean active, String displayName) {
+        externalActive = active;
+        externalName = displayName;
+        if (active) {
+            if (externalWakeLock == null) {
+                PowerManager pm = getSystemService(PowerManager.class);
+                if (pm != null) {
+                    externalWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PocketNT:external");
+                    externalWakeLock.setReferenceCounted(false);
+                }
+            }
+            if (externalWakeLock != null && !externalWakeLock.isHeld()) externalWakeLock.acquire();
+        } else if (externalWakeLock != null && externalWakeLock.isHeld()) {
+            externalWakeLock.release();
+        }
+        if (!setup) Session.get(this).sleep.visibilityChanged();
+        refresh();
+    }
+
+    void refresh() {
+        if (!setup) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.notify(1, buildSessionNotification());
+        }
+    }
+
+    private Notification buildSessionNotification() {
+        SessionSleep sleep = Session.get(this).sleep;
+        PendingIntent open = opener(this);
+        PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, SessionService.class).setAction(STOP),
+                PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(getString(sleep.asleep() ? R.string.sleeping :
+                        sleep.pending() ? R.string.sleep_pending : R.string.running))
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true);
+        if (externalActive) {
+            String name = externalName != null && !externalName.isEmpty() ? externalName : getString(R.string.bar_external);
+            b.setContentText(getString(R.string.external_notif_text, name));
+            PendingIntent back = PendingIntent.getService(this, 2,
+                    new Intent(this, SessionService.class).setAction(RETURN_PHONE),
+                    PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(new Notification.Action.Builder(null, getString(R.string.external_return_phone), back).build());
+        } else if (sleep.asleep()) {
+            b.setContentText(getString(R.string.sleep_resume_about));
+            b.addAction(new Notification.Action.Builder(null, getString(R.string.sleep_resume), open).build());
+        } else {
+            PendingIntent pause = PendingIntent.getService(this, 3, new Intent(this, SessionService.class).setAction(SLEEP),
+                    PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(new Notification.Action.Builder(null, getString(R.string.sleep_label), pause).build());
+        }
+        b.addAction(new Notification.Action.Builder(null, getString(R.string.turn_off), stop).build());
+        return b.build();
+    }
 
     static void start(Context ctx) {
         start(ctx, null);
@@ -72,32 +154,48 @@ public final class SessionService extends Service {
     private static volatile boolean active;  // the setup's notification is there
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        running = this;
+    }
+
+    @Override
     public void onDestroy() {
+        if (running == this) running = null;
+        if (externalWakeLock != null && externalWakeLock.isHeld()) externalWakeLock.release();
+        externalWakeLock = null;
         super.onDestroy();
         active = false;
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int id) {
+        if (intent != null && (SLEEP.equals(intent.getAction()) || SLEEP_TIMEOUT.equals(intent.getAction()))) {
+            Session session = Session.get(this);
+            if (session.running()) {
+                if (SLEEP.equals(intent.getAction())) session.sleep.request();
+                else session.sleep.onTimeout();
+            } else if (!setup) stopSelf();
+            return START_NOT_STICKY;
+        }
         if (intent != null && STOP.equals(intent.getAction())) {
             Session.get(this).stop();
             stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (intent != null && RETURN_PHONE.equals(intent.getAction())) {
+            Session.get(this).external().bringBack();
             return START_NOT_STICKY;
         }
         setup = intent != null && SETUP.equals(intent.getAction());
         NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.running), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
-        PendingIntent open = opener(this);
-        PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, SessionService.class).setAction(STOP),
-                PendingIntent.FLAG_IMMUTABLE);
-        Notification n = setup ? atWork(this).build() : new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification).setContentTitle(getString(R.string.running)).setContentIntent(open)
-                .setOngoing(true).addAction(new Notification.Action.Builder(null, getString(R.string.turn_off), stop).build())
-                .build();
+        Notification n = setup ? atWork(this).build() : buildSessionNotification();
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(1, n);
         active = setup;
+        if (!setup) Session.get(this).external().onServiceReady(this);
         return START_NOT_STICKY;
     }
 

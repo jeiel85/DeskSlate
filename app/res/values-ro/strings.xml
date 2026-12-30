@@ -79,6 +79,7 @@
     <string name="error_no_chooser">Acest telefon nu are nicio aplicație pentru alegerea fișierelor.</string>
     <string name="error_no_browser">Nu există niciun browser. Pagina este %1$s</string>
     <string name="error_setup">Instalarea s-a oprit: %1$s</string>
+    <string name="setup_killed">Android a oprit instalarea la pasul „%1$s”, cel mai probabil ca să elibereze memorie. Închideți celelalte aplicații, puneți telefonul la încărcat, țineți DeskSlate în prim-plan și porniți din nou instalarea. Ce s-a descărcat se păstrează.</string>
     <string name="bar_handle">Afișează sau ascunde meniul</string>
     <string name="bar_hint">Atinge aici pentru meniu: tastatură, programe și altele</string>
     <string name="bar_awake">Ține ecranul pornit</string>
@@ -93,6 +94,10 @@
     <string name="keyboard_button">Butonul tastaturii pe ecran</string>
     <string name="keyboard_back">Înapoi din Android deschide tastatura</string>
     <string name="keyboard_back_on">Acum Înapoi deschide tastatura. Pentru a ieși din DeskSlate, folosiți Acasă din Android.</string>
+    <string name="screen_keys">Taste pe ecran</string>
+    <string name="screen_keys_place">Așază</string>
+    <string name="screen_keys_hide">Ascunde</string>
+    <string name="screen_keys_done">Trageți fiecare tastă unde doriți. O atingere îi schimbă dimensiunea. Atingeți aici când ați terminat.</string>
     <string name="bar_display">Ecran</string>
     <string name="display_auto">Automat</string>
     <string name="display_presets">Presetări</string>
@@ -100,7 +105,12 @@
     <string name="display_scale_custom_value">Scară: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Netezește imaginea la zoom</string>
     <string name="display_smooth_zoom_about">La dimensiunea reală (1:1), imaginea este mereu clară. Dezactivează pentru pixeli clari, fără netezire, chiar și când mărești.</string>
-    <string name="display_turn">Rotește desktopul odată cu telefonul</string>
+    <string name="display_stretch">Întinde imaginea pe tot ecranul</string>
+    <string name="display_stretch_about">Pentru jocuri cu rezoluție mică, precum 640 x 480, care altfel lasă negru pe margini. Formele devin mai late.</string>
+    <string name="display_lies">Orientarea desktopului</string>
+    <string name="display_landscape">Peisaj</string>
+    <string name="display_upright">Portret</string>
+    <string name="display_turn">După poziția telefonului</string>
     <string name="display_clear">Lasă libere camera și bara de gesturi</string>
     <string name="display_gpu">Direct3D 11 este desenat de GPU-ul telefonului: %1$s</string>
     <string name="display_no_gpu">Direct3D este desenat de procesor, fără GPU-ul telefonului</string>
@@ -119,12 +129,14 @@
     <string name="bar_own_window">În fereastră proprie</string>
     <string name="bar_shortcut">Adaugă pe ecranul de pornire</string>
     <string name="bar_start_home">Start pe ecranul de pornire</string>
+    <string name="bar_start_listed">Start printre aplicațiile Android</string>
     <string name="bar_storage">Stocarea telefonului</string>
     <string name="bar_again">Reinstalează Windows</string>
     <string name="bar_log">Jurnal</string>
     <string name="bar_desktop">La desktop</string>
     <string name="no_window">Deschide mai întâi un program.</string>
     <string name="no_shortcuts">Acest ecran de pornire nu acceptă comenzi rapide.</string>
+    <string name="pointer_size">Dimensiunea indicatorului: %1$d%%</string>
     <string name="mouse_dock">Butoanele mouse-ului</string>
     <string name="mouse_dock_off">Atingere: butonul stâng. Două degete: butonul drept. Apăsare lungă: tragere.</string>
     <string name="mouse_left">Stânga</string>
@@ -173,7 +185,9 @@
     <string name="report_title">Verifică, apoi trimite</string>
     <string name="report_github">Salvează și deschide GitHub</string>
     <string name="report_share">Trimite</string>
-    <string name="report_saved">Jurnalul a fost salvat</string>
+    <string name="report_what">Ce nu merge, în câteva cuvinte?</string>
+    <string name="report_example">Telegram se închide după conectare</string>
+    <string name="report_program">Este vorba despre un singur program</string>
     <string name="report_attach">Este un fișier text pe telefonul tău:\n\n%1$s\n\nAtașează-l la ultimul câmp al formularului de pe GitHub: atinge câmpul, apoi „Paste, drop, or click to add files”. Numele fișierelor tale și adresele web au fost eliminate; îl poți deschide înainte să îl trimiți.</string>
     <string name="report_open">Deschide GitHub</string>
     <string name="report_copied">Raportul a fost copiat. Inserează-l în ultimul câmp al formularului.</string>
@@ -266,4 +280,33 @@
     <string name="programs_everyday">Instrumente de zi cu zi</string>
     <string name="program_find">Găsiți fișiere după nume</string>
     <string name="kept_developer">Dezactivează restricțiile pentru procese secundare</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Vă place DeskSlate?</string>
+    <string name="star_why">Este gratuit și open source. O stea pe GitHub ne încurajează să continuăm.</string>
+    <string name="star_give">Dați o stea proiectului</string>
+    <string name="star_given">Am dat deja una</string>
+    <string name="star_asked">Ați dat o stea?</string>
+    <string name="star_not_yet">Încă nu</string>
+    <string name="star_thanks">Mulțumim! Înseamnă mult pentru noi.</string>
+    <string name="about">Despre DeskSlate</string>
+    <string name="about_version">Versiunea %1$s</string>
+    <string name="about_updates">Căutați o versiune nouă</string>
+    <string name="about_site">Site web</string>
+    <string name="about_source">Codul sursă pe GitHub</string>
+    <string name="about_license">Licență: GNU GPL 3.0</string>
+    <string name="bar_external">Ecran extern</string>
+    <string name="bar_external_phone">Ecranul telefonului</string>
+    <string name="display_external_auto">Afișare automată pe ecranul extern</string>
+    <string name="display_external_auto_about">Când se conectează un monitor extern, Windows apare automat pe el, iar telefonul devine touchpad.</string>
+    <string name="display_external_fill">Umple ecranul extern (întindere)</string>
+    <string name="display_external_fill_about">Întinde desktopul pe tot ecranul extern, fără benzi negre. Util când un monitor 16:10 primește un semnal 16:9.</string>
+    <string name="external_none">Niciun ecran extern conectat.</string>
+    <string name="external_pick">Alege ecranul extern</string>
+    <string name="external_failed">Windows nu a putut fi afișat pe ecranul extern.</string>
+    <string name="external_notif_text">Ecran extern: %1$s</string>
+    <string name="external_return_phone">Înapoi la telefon</string>
+    <string name="external_return_short">Telefon</string>
+    <string name="external_touchpad_title">Mod touchpad</string>
+    <string name="external_touchpad_hint">1 deget: mișcare · Atingere: clic · 2 degete: derulare / clic dreapta · Apăsare lungă: tragere</string>
 </resources>

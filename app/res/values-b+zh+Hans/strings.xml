@@ -87,6 +87,7 @@
     <string name="error_no_chooser">这台手机上没有可以选择文件的应用。</string>
     <string name="error_no_browser">没有找到浏览器。网址是 %1$s</string>
     <string name="error_setup">安装已停止：%1$s</string>
+    <string name="setup_killed">安卓在“%1$s”这一步结束了安装，很可能是为了释放内存。请关闭其他应用，接上电源，让 DeskSlate 保持在前台，然后重新开始安装。已下载的内容不会丢失。</string>
 
     <string name="bar_handle">显示或隐藏菜单</string>
     <string name="bar_hint">点这里打开菜单：键盘、程序等</string>
@@ -102,6 +103,10 @@
     <string name="keyboard_button">屏幕上的键盘按钮</string>
     <string name="keyboard_back">用 Android 的返回键打开键盘</string>
     <string name="keyboard_back_on">现在返回键用来打开键盘。离开 DeskSlate 请按主屏幕键。</string>
+    <string name="screen_keys">屏幕上的按键</string>
+    <string name="screen_keys_place">摆放</string>
+    <string name="screen_keys_hide">隐藏</string>
+    <string name="screen_keys_done">把每个按键拖到想要的位置，点按可改变大小。完成后点这里。</string>
     <string name="bar_display">显示</string>
     <string name="display_auto">自动</string>
     <string name="display_presets">预设</string>
@@ -109,8 +114,14 @@
     <string name="display_scale_custom_value">缩放：%1$d%%（%2$d DPI）</string>
     <string name="display_smooth_zoom">放大时平滑缩放</string>
     <string name="display_smooth_zoom_about">1:1 视图始终保持清晰。关闭后，放大时也使用锐利的邻近像素显示。</string>
-    <string name="display_turn">桌面随手机旋转</string>
-    <string name="display_clear">避开摄像头和手势条</string>
+    <string name="display_stretch">把画面拉伸到整个屏幕</string>
+    <string name="display_stretch_about">适合 640 x 480 等低分辨率的游戏，否则两侧会留黑边。图像会变宽。</string>
+    <string name="display_lies">桌面方向</string>
+    <string name="display_landscape">横屏</string>
+    <string name="display_upright">竖屏</string>
+    <string name="display_turn">随手机旋转</string>
+    <string name="bar_home_key">Windows 键</string>
+    <string name="display_clear">避开摄像头、圆角和手势条</string>
     <string name="display_gpu">Direct3D 11 由手机 GPU 绘制：%1$s</string>
     <string name="display_no_gpu">Direct3D 由处理器绘制，没有用手机 GPU</string>
     <string name="display_shape">桌面比例</string>
@@ -128,7 +139,15 @@
     <string name="bar_own_window">独立窗口</string>
     <string name="bar_shortcut">添加到主屏幕</string>
     <string name="bar_start_home">把“开始”添加到主屏幕</string>
+    <string name="bar_start_listed">在 Android 应用列表中显示“开始”</string>
     <string name="bar_storage">手机存储</string>
+    <string name="bar_usb_optical">USB 光驱</string>
+    <string name="usb_none">未检测到 USB 光驱。</string>
+    <string name="usb_denied">未授予 USB 访问权限。</string>
+    <string name="usb_connected">USB 光驱已挂载为 E:（%1$s）。</string>
+    <string name="usb_no_disc">已找到光驱（%1$s），正在等待可读光盘…</string>
+    <string name="usb_again">需要重新启动 Windows 才能看到光驱。请先保存您的工作。</string>
+    <string name="usb_failed">无法打开 USB 光驱。</string>
     <string name="bar_again">重新安装 Windows</string>
     <string name="bar_log">日志</string>
     <string name="bar_desktop">回到桌面</string>
@@ -136,6 +155,7 @@
     <string name="no_shortcuts">这个主屏幕不支持添加快捷方式。</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">指针大小：%1$d%%</string>
     <string name="mouse_dock">鼠标按键</string>
     <string name="mouse_dock_off">点一下：左键。两指点一下：右键。长按：拖动。</string>
     <string name="mouse_left">左键</string>
@@ -186,7 +206,9 @@
     <string name="report_title">请先查看，再发送</string>
     <string name="report_github">保存并打开 GitHub</string>
     <string name="report_share">分享</string>
-    <string name="report_saved">日志已保存</string>
+    <string name="report_what">用几个字说说哪里不对</string>
+    <string name="report_example">Telegram 登录后自动关闭</string>
+    <string name="report_program">只和某一个程序有关</string>
     <string name="report_attach">它是手机上的一个文本文件：\n\n%1$s\n\n请把它附到 GitHub 表单的最后一栏：点一下输入框，再点下方的“Paste, drop, or click to add files”。文件名和网址已经去掉；发送前您可以先打开看看。</string>
     <string name="report_open">打开 GitHub</string>
     <string name="report_copied">报告已复制，请粘贴到表单的最后一栏。</string>
@@ -293,4 +315,35 @@
     <string name="clean_done">已清理 %1$s</string>
     <string name="display_zoom">双指缩放</string>
     <string name="kept_developer">停止限制子进程</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">喜欢 DeskSlate 吗？</string>
+    <string name="star_why">它免费、开源。在 GitHub 上点个 Star，就是对开发者最好的鼓励。</string>
+    <string name="star_give">给项目点个 Star</string>
+    <string name="star_given">我已经点过了</string>
+    <string name="star_asked">点过 Star 了吗？</string>
+    <string name="star_not_yet">还没有</string>
+    <string name="star_thanks">谢谢！这对我们很重要。</string>
+    <string name="about">关于 DeskSlate</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_updates">检查新版本</string>
+    <string name="about_site">官方网站</string>
+    <string name="about_source">GitHub 上的源代码</string>
+    <string name="about_license">许可证：GNU GPL 3.0</string>
+
+    <!-- 外接显示器 -->
+    <string name="bar_external">外接屏幕</string>
+    <string name="bar_external_phone">手机屏幕</string>
+    <string name="display_external_auto">自动输出到外接显示器</string>
+    <string name="display_external_auto_about">连接外接显示器时自动将 Windows 输出到外屏，并将手机切换为触控板。</string>
+    <string name="display_external_fill">铺满外接屏幕（拉伸）</string>
+    <string name="display_external_fill_about">拉伸画面以铺满整个外接屏幕并消除黑边，适合 16:10 显示器仅收到 16:9 信号时使用。</string>
+    <string name="external_none">未连接外接显示器。</string>
+    <string name="external_pick">选择外接显示器</string>
+    <string name="external_failed">无法在外接屏幕上显示 Windows。</string>
+    <string name="external_notif_text">外接显示器：%1$s</string>
+    <string name="external_return_phone">切回手机屏幕</string>
+    <string name="external_return_short">手机</string>
+    <string name="external_touchpad_title">触控板模式</string>
+    <string name="external_touchpad_hint">单指移动 · 点击左键 · 双指滚动或右键 · 长按拖拽</string>
 </resources>

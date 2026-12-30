@@ -2,8 +2,10 @@ package com.pocketnt.app;
 
 import android.app.ActivityManager;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.Bitmap;
@@ -112,6 +114,7 @@ public final class ProgramActivity extends PanelActivity {
         addAwakeButton();
 
         addKeyboardSwitches();
+        addScreenKeysButton();
         addDockButton();
         addCaptureButton();
     }
@@ -206,6 +209,21 @@ public final class ProgramActivity extends PanelActivity {
         pin(ctx, apps(ctx));
     }
 
+    /** Start's icon among Android's apps. Its class keeps the name of the package it is written in, also in an app with another id. */
+    private static ComponentName listed(Context ctx) {
+        return new ComponentName(ctx, "com.pocketnt.app.StartIcon");
+    }
+
+    static boolean appsListed(Context ctx) {
+        return ctx.getPackageManager().getComponentEnabledSetting(listed(ctx)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    /** Android keeps this, also when the app is updated. */
+    static void listApps(Context ctx, boolean on) {
+        ctx.getPackageManager().setComponentEnabledSetting(listed(ctx),
+                on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
+    }
+
     private static void pin(Context ctx, ShortcutInfo what) {
         ShortcutManager m = ctx.getSystemService(ShortcutManager.class);
         if (m == null || !m.isRequestPinShortcutSupported()) Toast.makeText(ctx, R.string.no_shortcuts, Toast.LENGTH_LONG).show();
@@ -231,6 +249,7 @@ public final class ProgramActivity extends PanelActivity {
 
     @Override
     public void onBackPressed() {
+        if (backIsEscape()) return;
         if (bar != null && bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.GONE);
         else if (backForKeyboard()) return;
         else moveTaskToBack(true);

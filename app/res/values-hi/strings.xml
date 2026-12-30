@@ -95,6 +95,7 @@
     <string name="error_no_chooser">इस फ़ोन पर फ़ाइलें चुनने वाला कोई ऐप्लिकेशन नहीं है.</string>
     <string name="error_no_browser">कोई ब्राउज़र नहीं है. पेज का पता: %1$s</string>
     <string name="error_setup">सेटअप रुक गया: %1$s</string>
+    <string name="setup_killed">Android ने “%1$s” चरण पर सेटअप बंद कर दिया, संभवतः मेमोरी खाली करने के लिए। दूसरे ऐप बंद करें, फ़ोन को चार्जर से जोड़ें, DeskSlate को सामने रखें और सेटअप फिर से शुरू करें। जो डाउनलोड हो चुका है वह बना रहेगा।</string>
 
     <!-- The bar -->
     <string name="bar_handle">मेन्यू दिखाएं या छिपाएं</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">स्क्रीन पर कीबोर्ड बटन</string>
     <string name="keyboard_back">Android का Back कीबोर्ड खोलता है</string>
     <string name="keyboard_back_on">अब Back कीबोर्ड खोलता है। DeskSlate से बाहर जाने के लिए Android का Home दबाएँ।</string>
+    <string name="screen_keys">स्क्रीन पर कुंजियाँ</string>
+    <string name="screen_keys_place">जगह तय करें</string>
+    <string name="screen_keys_hide">छिपाएँ</string>
+    <string name="screen_keys_done">हर कुंजी को मनचाही जगह पर खींचें। टैप करने से उसका आकार बदलता है। पूरा होने पर यहाँ टैप करें।</string>
     <string name="bar_display">डिसप्ले</string>
     <string name="display_auto">अपने-आप</string>
     <string name="display_presets">पहले से तय विकल्प</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">स्केल: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">ज़ूम करने पर स्मूद स्केलिंग</string>
     <string name="display_smooth_zoom_about">1:1 व्यू हमेशा साफ़ दिखता है. ज़ूम करने पर भी पिक्सल के किनारे तीखे रखने हों, तो इसे बंद करें.</string>
-    <string name="display_turn">फ़ोन के साथ डेस्कटॉप घुमाएं</string>
+    <string name="display_stretch">चित्र को पूरी स्क्रीन पर फैलाएँ</string>
+    <string name="display_stretch_about">640 x 480 जैसे कम रिज़ॉल्यूशन वाले गेम के लिए, जिनमें वरना किनारों पर काला रहता है। आकृतियाँ चौड़ी दिखेंगी।</string>
+    <string name="display_lies">डेस्कटॉप की दिशा</string>
+    <string name="display_landscape">लैंडस्केप</string>
+    <string name="display_upright">पोर्ट्रेट</string>
+    <string name="display_turn">फ़ोन की स्थिति के अनुसार</string>
     <string name="display_clear">कैमरे और जेस्चर बार वाली जगह खाली छोड़ें</string>
     <string name="display_gpu">Direct3D 11 को फ़ोन का GPU दिखाता है: %1$s</string>
     <string name="display_no_gpu">Direct3D को प्रोसेसर दिखाता है, फ़ोन के GPU के बिना</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">अलग विंडो में खोलें</string>
     <string name="bar_shortcut">होम स्क्रीन पर जोड़ें</string>
     <string name="bar_start_home">होम स्क्रीन पर स्टार्ट</string>
+    <string name="bar_start_listed">Android के ऐप्स में स्टार्ट</string>
     <string name="bar_storage">फ़ोन का स्टोरेज</string>
     <string name="bar_again">Windows फिर से इंस्टॉल करें</string>
     <string name="bar_log">लॉग</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">इस होम स्क्रीन पर शॉर्टकट नहीं जोड़े जा सकते.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">पॉइंटर का आकार: %1$d%%</string>
     <string name="mouse_dock">माउस बटन</string>
     <string name="mouse_dock_off">टैप: बायां बटन. दो उंगलियां: दायां बटन. दबाकर रखें: खींचें.</string>
     <string name="mouse_left">बायां</string>
@@ -202,7 +214,9 @@
     <string name="report_title">पहले जांचें, फिर भेजें</string>
     <string name="report_github">सेव करें और GitHub खोलें</string>
     <string name="report_share">शेयर करें</string>
-    <string name="report_saved">लॉग सेव हो गया</string>
+    <string name="report_what">कम शब्दों में, क्या गड़बड़ है?</string>
+    <string name="report_example">साइन इन के बाद Telegram बंद हो जाता है</string>
+    <string name="report_program">यह एक प्रोग्राम के बारे में है</string>
     <string name="report_attach">यह आपके फ़ोन पर एक टेक्स्ट फ़ाइल है:\n\n%1$s\n\nकृपया इसे GitHub के फ़ॉर्म के आखिरी फ़ील्ड में अटैच करें: फ़ील्ड पर टैप करें, फिर “Paste, drop, or click to add files” पर. आपकी फ़ाइलों के नाम और वेब पते हटा दिए गए हैं; भेजने से पहले आप इसे खोलकर देख सकते हैं.</string>
     <string name="report_open">GitHub खोलें</string>
     <string name="report_copied">रिपोर्ट कॉपी हो गई. इसे फ़ॉर्म के आखिरी फ़ील्ड में चिपकाएं.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">रोज़मर्रा के टूल</string>
     <string name="program_find">नाम से फ़ाइलें खोजें</string>
     <string name="kept_developer">चाइल्ड प्रोसेस से जुड़ी पाबंदियां हटाएं</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">क्या आपको DeskSlate पसंद है?</string>
+    <string name="star_why">यह मुफ़्त और ओपन सोर्स है। GitHub पर एक स्टार हमें आगे बढ़ने का हौसला देता है।</string>
+    <string name="star_give">प्रोजेक्ट को स्टार दें</string>
+    <string name="star_given">मैं स्टार दे चुका/चुकी हूँ</string>
+    <string name="star_asked">क्या आपने स्टार दिया?</string>
+    <string name="star_not_yet">अभी नहीं</string>
+    <string name="star_thanks">धन्यवाद! यह हमारे लिए बहुत मायने रखता है।</string>
+    <string name="about">DeskSlate के बारे में</string>
+    <string name="about_version">संस्करण %1$s</string>
+    <string name="about_updates">नया संस्करण देखें</string>
+    <string name="about_site">वेबसाइट</string>
+    <string name="about_source">GitHub पर सोर्स कोड</string>
+    <string name="about_license">लाइसेंस: GNU GPL 3.0</string>
+    <string name="bar_external">बाहरी स्क्रीन</string>
+    <string name="bar_external_phone">फ़ोन की स्क्रीन</string>
+    <string name="display_external_auto">बाहरी डिस्प्ले पर अपने आप दिखाएँ</string>
+    <string name="display_external_auto_about">बाहरी मॉनिटर जुड़ने पर Windows अपने आप उस पर दिखता है और फ़ोन टचपैड बन जाता है।</string>
+    <string name="display_external_fill">बाहरी स्क्रीन भरें (फैलाएँ)</string>
+    <string name="display_external_fill_about">डेस्कटॉप को फैलाकर बाहरी डिस्प्ले को बिना काली पट्टियों के भरता है। तब उपयोगी जब 16:10 मॉनिटर को 16:9 सिग्नल मिले।</string>
+    <string name="external_none">कोई बाहरी डिस्प्ले नहीं जुड़ा है।</string>
+    <string name="external_pick">बाहरी डिस्प्ले चुनें</string>
+    <string name="external_failed">बाहरी स्क्रीन पर Windows नहीं दिखाया जा सका।</string>
+    <string name="external_notif_text">बाहरी डिस्प्ले: %1$s</string>
+    <string name="external_return_phone">फ़ोन पर लौटें</string>
+    <string name="external_return_short">फ़ोन</string>
+    <string name="external_touchpad_title">टचपैड मोड</string>
+    <string name="external_touchpad_hint">1 उँगली: हिलाएँ · टैप: क्लिक · 2 उँगलियाँ: स्क्रॉल / राइट क्लिक · दबाए रखें: खींचें</string>
 </resources>

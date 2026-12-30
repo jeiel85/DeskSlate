@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Telefon ini tiada apl untuk memilih fail.</string>
     <string name="error_no_browser">Tiada penyemak imbas. Alamat halaman itu ialah %1$s</string>
     <string name="error_setup">Persediaan terhenti: %1$s</string>
+    <string name="setup_killed">Android menamatkan persediaan pada langkah “%1$s”, kemungkinan besar untuk mengosongkan memori. Tutup apl lain, sambungkan telefon ke pengecas, kekalkan DeskSlate di hadapan dan mulakan semula. Apa yang telah dimuat turun masih disimpan.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Tunjukkan atau sembunyikan menu</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Butang papan kekunci pada skrin</string>
     <string name="keyboard_back">Kembali Android membuka papan kekunci</string>
     <string name="keyboard_back_on">Kini Kembali membuka papan kekunci. Untuk keluar daripada DeskSlate, gunakan Laman Utama Android.</string>
+    <string name="screen_keys">Kekunci pada skrin</string>
+    <string name="screen_keys_place">Susun</string>
+    <string name="screen_keys_hide">Sembunyikan</string>
+    <string name="screen_keys_done">Seret setiap kekunci ke tempat yang anda mahu. Ketik untuk menukar saiznya. Ketik di sini apabila selesai.</string>
     <string name="bar_display">Paparan</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Pratetap</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Skala: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Penskalaan licin apabila dizum</string>
     <string name="display_smooth_zoom_about">Paparan 1:1 sentiasa jelas. Matikan jika anda mahu piksel yang tajam walaupun semasa dizum masuk.</string>
-    <string name="display_turn">Putar desktop bersama telefon</string>
+    <string name="display_stretch">Regangkan gambar ke seluruh skrin</string>
+    <string name="display_stretch_about">Untuk permainan beresolusi kecil seperti 640 x 480, yang jika tidak meninggalkan hitam di sisi. Bentuk menjadi lebih lebar.</string>
+    <string name="display_lies">Orientasi desktop</string>
+    <string name="display_landscape">Landskap</string>
+    <string name="display_upright">Potret</string>
+    <string name="display_turn">Mengikut kedudukan telefon</string>
     <string name="display_clear">Elakkan kawasan kamera dan bar gerak isyarat</string>
     <string name="display_gpu">Direct3D 11 dilukis oleh GPU telefon: %1$s</string>
     <string name="display_no_gpu">Direct3D dilukis oleh pemproses, tanpa GPU telefon</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">Buka dalam tetingkap sendiri</string>
     <string name="bar_shortcut">Tambah pada skrin utama</string>
     <string name="bar_start_home">Mula pada skrin utama</string>
+    <string name="bar_start_listed">Mula dalam senarai apl Android</string>
     <string name="bar_storage">Storan telefon</string>
     <string name="bar_again">Pasang semula Windows</string>
     <string name="bar_log">Log</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Skrin utama ini tidak menerima pintasan.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Saiz penuding: %1$d%%</string>
     <string name="mouse_dock">Butang tetikus</string>
     <string name="mouse_dock_off">Ketik: butang kiri. Dua jari: butang kanan. Tekan lama: seret.</string>
     <string name="mouse_left">Kiri</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Semak dahulu, kemudian hantar</string>
     <string name="report_github">Simpan dan buka GitHub</string>
     <string name="report_share">Kongsi</string>
-    <string name="report_saved">Log telah disimpan</string>
+    <string name="report_what">Apa masalahnya, secara ringkas?</string>
+    <string name="report_example">Telegram tertutup selepas log masuk</string>
+    <string name="report_program">Ini tentang satu program</string>
     <string name="report_attach">Ini ialah fail teks pada telefon anda:\n\n%1$s\n\nSila lampirkan fail ini pada medan terakhir borang di GitHub: ketik medan itu, kemudian “Paste, drop, or click to add files”. Nama fail anda dan alamat web telah dibuang; anda boleh membukanya sebelum menghantarnya.</string>
     <string name="report_open">Buka GitHub</string>
     <string name="report_copied">Laporan telah disalin. Tampalkannya dalam medan terakhir borang.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Alat harian</string>
     <string name="program_find">Cari fail mengikut nama</string>
     <string name="kept_developer">Lumpuhkan sekatan proses anak</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Suka DeskSlate?</string>
+    <string name="star_why">Ia percuma dan bersumber terbuka. Satu bintang di GitHub menggalakkan kami untuk terus maju.</string>
+    <string name="star_give">Beri projek ini bintang</string>
+    <string name="star_given">Saya sudah memberikannya</string>
+    <string name="star_asked">Sudahkah anda memberi bintang?</string>
+    <string name="star_not_yet">Belum lagi</string>
+    <string name="star_thanks">Terima kasih! Ia amat bermakna bagi kami.</string>
+    <string name="about">Perihal DeskSlate</string>
+    <string name="about_version">Versi %1$s</string>
+    <string name="about_updates">Semak versi baharu</string>
+    <string name="about_site">Laman web</string>
+    <string name="about_source">Kod sumber di GitHub</string>
+    <string name="about_license">Lesen: GNU GPL 3.0</string>
+    <string name="bar_external">Skrin luaran</string>
+    <string name="bar_external_phone">Skrin telefon</string>
+    <string name="display_external_auto">Paparkan secara automatik pada paparan luaran</string>
+    <string name="display_external_auto_about">Apabila monitor luaran disambungkan, Windows dipaparkan di situ secara automatik dan telefon menjadi pad sentuh.</string>
+    <string name="display_external_fill">Penuhkan skrin luaran (regangkan)</string>
+    <string name="display_external_fill_about">Meregangkan desktop untuk memenuhi paparan luaran tanpa jalur hitam. Berguna apabila monitor 16:10 menerima isyarat 16:9.</string>
+    <string name="external_none">Tiada paparan luaran disambungkan.</string>
+    <string name="external_pick">Pilih paparan luaran</string>
+    <string name="external_failed">Windows tidak dapat dipaparkan pada skrin luaran.</string>
+    <string name="external_notif_text">Paparan luaran: %1$s</string>
+    <string name="external_return_phone">Kembali ke telefon</string>
+    <string name="external_return_short">Telefon</string>
+    <string name="external_touchpad_title">Mod pad sentuh</string>
+    <string name="external_touchpad_hint">1 jari: gerak · Ketik: klik · 2 jari: tatal / klik kanan · Tahan: seret</string>
 </resources>

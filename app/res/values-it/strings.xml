@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Questo telefono non ha un\'app per scegliere i file.</string>
     <string name="error_no_browser">Non c\'è nessun browser. La pagina è %1$s</string>
     <string name="error_setup">L\'installazione si è interrotta: %1$s</string>
+    <string name="setup_killed">Android ha chiuso l\'installazione al passaggio “%1$s”, probabilmente per liberare memoria. Chiudi le altre app, collega il telefono al caricatore, tieni DeskSlate in primo piano e riavvia l\'installazione. Quello che è stato scaricato resta.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Mostra o nascondi il menu</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Pulsante della tastiera sullo schermo</string>
     <string name="keyboard_back">Indietro di Android apre la tastiera</string>
     <string name="keyboard_back_on">Ora Indietro apre la tastiera. Per uscire da DeskSlate usa Home di Android.</string>
+    <string name="screen_keys">Tasti sullo schermo</string>
+    <string name="screen_keys_place">Posiziona</string>
+    <string name="screen_keys_hide">Nascondi</string>
+    <string name="screen_keys_done">Trascina ogni tasto dove vuoi. Un tocco ne cambia la dimensione. Tocca qui quando hai finito.</string>
     <string name="bar_display">Schermo</string>
     <string name="display_auto">Automatica</string>
     <string name="display_presets">Valori predefiniti</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Scala: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Immagine uniforme con lo zoom</string>
     <string name="display_smooth_zoom_about">A dimensioni reali (1:1) l\'immagine è sempre nitida. Disattiva questa opzione per vedere pixel nitidi, senza sfocatura, anche quando ingrandisci.</string>
-    <string name="display_turn">Ruota il desktop con il telefono</string>
+    <string name="display_stretch">Estendi l\'immagine a tutto lo schermo</string>
+    <string name="display_stretch_about">Per i giochi a bassa risoluzione come 640 x 480, che altrimenti lasciano nero ai lati. Le forme appaiono più larghe.</string>
+    <string name="display_lies">Orientamento del desktop</string>
+    <string name="display_landscape">Orizzontale</string>
+    <string name="display_upright">Verticale</string>
+    <string name="display_turn">Come si tiene il telefono</string>
     <string name="display_clear">Lascia libere la fotocamera e la barra dei gesti</string>
     <string name="display_gpu">Direct3D 11 è disegnato dalla GPU del telefono: %1$s</string>
     <string name="display_no_gpu">Direct3D è disegnato dal processore, senza la GPU del telefono</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">Finestra separata</string>
     <string name="bar_shortcut">Aggiungi a schermata Home</string>
     <string name="bar_start_home">Start nella schermata Home</string>
+    <string name="bar_start_listed">Start tra le app di Android</string>
     <string name="bar_storage">Memoria del telefono</string>
     <string name="bar_again">Reinstalla Windows</string>
     <string name="bar_log">Log</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Questa schermata Home non accetta scorciatoie.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Dimensioni puntatore: %1$d%%</string>
     <string name="mouse_dock">Pulsanti del mouse</string>
     <string name="mouse_dock_off">Tocco: pulsante sinistro. Due dita: pulsante destro. Pressione lunga: trascina.</string>
     <string name="mouse_left">Sinistro</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Controllalo, poi invialo</string>
     <string name="report_github">Salva e apri GitHub</string>
     <string name="report_share">Condividi</string>
-    <string name="report_saved">Il log è stato salvato</string>
+    <string name="report_what">Che cosa non va, in poche parole?</string>
+    <string name="report_example">Telegram si chiude dopo l’accesso</string>
+    <string name="report_program">Riguarda un solo programma</string>
     <string name="report_attach">È un file di testo sul tuo telefono:\n\n%1$s\n\nAllegalo all\'ultimo campo del modulo su GitHub: tocca il campo, poi \"Paste, drop, or click to add files\". I nomi dei tuoi file e gli indirizzi web sono stati rimossi; puoi aprirlo prima di inviarlo.</string>
     <string name="report_open">Apri GitHub</string>
     <string name="report_copied">Il report è stato copiato. Incollalo nell\'ultimo campo del modulo.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Strumenti di tutti i giorni</string>
     <string name="program_find">Trova i file dal nome</string>
     <string name="kept_developer">Disattiva limitazioni per i processi secondari</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Ti piace DeskSlate?</string>
+    <string name="star_why">È gratuito e open source. Una stella su GitHub ci incoraggia ad andare avanti.</string>
+    <string name="star_give">Dai una stella al progetto</string>
+    <string name="star_given">L’ho già data</string>
+    <string name="star_asked">Hai dato una stella?</string>
+    <string name="star_not_yet">Non ancora</string>
+    <string name="star_thanks">Grazie! Per noi significa molto.</string>
+    <string name="about">Informazioni su DeskSlate</string>
+    <string name="about_version">Versione %1$s</string>
+    <string name="about_updates">Cerca una nuova versione</string>
+    <string name="about_site">Sito web</string>
+    <string name="about_source">Codice sorgente su GitHub</string>
+    <string name="about_license">Licenza: GNU GPL 3.0</string>
+    <string name="bar_external">Schermo esterno</string>
+    <string name="bar_external_phone">Schermo del telefono</string>
+    <string name="display_external_auto">Mostra automaticamente sullo schermo esterno</string>
+    <string name="display_external_auto_about">Quando si collega un monitor esterno, Windows vi appare automaticamente e il telefono diventa un touchpad.</string>
+    <string name="display_external_fill">Riempi lo schermo esterno (estendi)</string>
+    <string name="display_external_fill_about">Estende il desktop a tutto lo schermo esterno senza bande nere. Utile quando un monitor 16:10 riceve un segnale 16:9.</string>
+    <string name="external_none">Nessuno schermo esterno collegato.</string>
+    <string name="external_pick">Scegli lo schermo esterno</string>
+    <string name="external_failed">Impossibile mostrare Windows sullo schermo esterno.</string>
+    <string name="external_notif_text">Schermo esterno: %1$s</string>
+    <string name="external_return_phone">Torna al telefono</string>
+    <string name="external_return_short">Telefono</string>
+    <string name="external_touchpad_title">Modalità touchpad</string>
+    <string name="external_touchpad_hint">1 dito: sposta · Tocco: clic · 2 dita: scorri / clic destro · Tieni premuto: trascina</string>
 </resources>

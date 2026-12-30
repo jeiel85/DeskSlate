@@ -95,7 +95,8 @@ void track_button(Call& c, Window* w, u32 hit) {
     u32 s = w->style();
     if (hit == 9 && !(s & WS_MAXIMIZEBOX) && !(s & WS_MINIMIZE)) return;
     if (hit == 8 && !(s & WS_MINIMIZEBOX)) return;
-    set_capture(q, h);
+    change_capture(c, q, h);
+    if (w->dead) return;
     bool over = true, done = false;
     auto show = [&] {
         w->pressed = over ? static_cast<u8>(hit) : 0;
@@ -119,8 +120,8 @@ void track_button(Call& c, Window* w, u32 hit) {
             break;
         }
     }
+    if (q.capture == h) change_capture(c, q, 0);
     if (!window(h)) return;
-    if (q.capture == h) set_capture(q, 0);
     w->pressed = 0;
     draw_frame(w);
     if (!done) return;
@@ -200,6 +201,7 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         return 0;
     }
     case 0x85:  // WM_NCPAINT
+        w->frame_ours = true;
         draw_frame(w);
         return 0;
     case 0x86:  // WM_NCACTIVATE
@@ -252,8 +254,8 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         return forward(c, w, msg, wp, lp);
     case 0x1f:  // WM_CANCELMODE
         if (Queue& q = queue_of(w->tid); q.capture == w->hwnd) {
-            set_capture(q, 0);
-            if (q.menu_owner == w->hwnd) input_state().menu_ended = true;
+            if (q.menu_owner == w->hwnd) cancel_menu(c, w);
+            if (q.capture == w->hwnd) change_capture(c, q, 0);
         }
         return 0;
     case 0x0c: {  // WM_SETTEXT
@@ -278,10 +280,7 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         erase_now(c, w);
         w->set_update(Rect{});
         w->erase = false;
-        if (w->ncpaint) {
-            w->ncpaint = false;
-            draw_frame(w);
-        }
+        if (w->ncpaint) paint_frame(c, w);
         return 0;
     case 0x10:  // WM_CLOSE
         destroy_window(c, w);
@@ -328,10 +327,10 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         u32 low = static_cast<u32>(wp & 0xF);
         if (!enabled(w) || call_hooks(c, WH_CBT, HCBT_SYSCOMMAND, wp, lp) || w->dead) return 0;
         switch (wp & 0xFFF0) {
-        case 0xF000: move_size_loop(c, w, low ? low + 9 : 0, low == 0, lp); break;       // SC_SIZE
+        case 0xF000: move_size_loop(c, w, low ? low + 9 : 0, low == 0); break;           // SC_SIZE
         case 0xF010:                                                                      // SC_MOVE
             if (w->style() & WS_MINIMIZE) send_message(c, w, 0x112, 0xF120, lp);          // a tap restores
-            else move_size_loop(c, w, 2, low == 0, lp);
+            else move_size_loop(c, w, 2, low == 0);
             break;
         case 0xF020: if (!(w->style() & WS_MINIMIZE)) show_window(c, w, 6); break;        // SC_MINIMIZE
         case 0xF030:                                                                      // SC_MAXIMIZE
@@ -413,7 +412,7 @@ void fill_default_message_maps(u64 sh) {
 namespace {
 // Text in a message between an ANSI caller and a Unicode window, or the other way round.
 struct MessageText {
-    HeapBlock buf;
+    HeapBlock buf, names[2];
     u64 out = 0, room = 0;  // where text the window gives goes, and how many characters fit
     bool to_ansi = false;
     u64 lp;
@@ -427,15 +426,21 @@ struct MessageText {
         case 0x0C: case 0x1A: case 0xC2:                              // WM_SETTEXT, WM_SETTINGCHANGE, EM_REPLACESEL
         case 0x143: case 0x145: case 0x14A: case 0x14C: case 0x14D: case 0x158:  // CB_ with a string
         case 0x180: case 0x181: case 0x18C: case 0x18D: case 0x18F: case 0x196: case 0x1A2: {  // LB_ with one
-            if (from_ansi) {
-                std::u16string s = cp_to_utf16(g_config.acp, std::string(gp<char>(lp0)));
-                buf.alloc((s.size() + 1) * 2);
-                std::memcpy(gp<void>(buf.p), s.c_str(), (s.size() + 1) * 2);
-            } else {
-                std::string s = cp_from_utf16(g_config.acp, std::u16string(gp<char16_t>(lp0)));
-                buf.alloc(s.size() + 1);
-                std::memcpy(gp<void>(buf.p), s.c_str(), s.size() + 1);
-            }
+            other_kind(lp0, from_ansi, buf);
+            break;
+        }
+        case 0x01: case 0x81: {  // WM_CREATE, WM_NCCREATE: a CREATESTRUCT, with the window's name and its class's
+            buf.alloc(sizeof(CreateStruct));
+            CreateStruct& cs = *gp<CreateStruct>(buf.p);
+            cs = *gp<CreateStruct>(lp0);
+            other_names(cs.lpszName, cs.lpszClass, from_ansi);
+            break;
+        }
+        case 0x220: {  // WM_MDICREATE: an MDICREATESTRUCT {class, title, module, x, y, cx, cy, style, parameter}
+            buf.alloc(0x38);
+            u64* const m = gp<u64>(buf.p);
+            std::memcpy(m, gp<void>(lp0), 0x38);
+            other_names(m[1], m[0], from_ansi);
             break;
         }
         case 0x0D: room = wp; break;                                     // WM_GETTEXT
@@ -453,6 +458,25 @@ struct MessageText {
             to_ansi = from_ansi;
         }
         lp = buf.p;
+    }
+    void other_names(u64& name, u64& type, bool from_ansi) {
+        u64* const at[2] = {&name, &type};
+        for (int i = 0; i < 2; ++i) {
+            if (*at[i] < 0x10000 || (*gp<u8>(*at[i]) == 0xFF && (from_ansi || *gp<u16>(*at[i]) == 0xFFFF))) continue;  // a resource
+            *at[i] = other_kind(*at[i], from_ansi, names[i]);
+        }
+    }
+    static u64 other_kind(u64 text, bool from_ansi, HeapBlock& to) {
+        if (from_ansi) {
+            std::u16string s = cp_to_utf16(g_config.acp, std::string(gp<char>(text)));
+            to.alloc((s.size() + 1) * 2);
+            std::memcpy(gp<void>(to.p), s.c_str(), (s.size() + 1) * 2);
+        } else {
+            std::string s = cp_from_utf16(g_config.acp, std::u16string(gp<char16_t>(text)));
+            to.alloc(s.size() + 1);
+            std::memcpy(gp<void>(to.p), s.c_str(), s.size() + 1);
+        }
+        return to.p;
     }
     static u64 text_length(Call& c, Window* w, u32 msg, u64 wp) {
         i32 n = static_cast<i32>(send_message(c, w, msg, wp, 0));
@@ -524,7 +548,7 @@ NTSYS(NtUserMessageCall) {
     u32 timeout = 0;
     bool unless_hung = false;
     if (type == 0x2B3 && result_info) {
-        timeout = std::max<u32>(*gp<u32>(result_info + 4), 1);
+        timeout = *gp<u32>(result_info + 4);  // 0: for as long as it takes
         unless_hung = *gp<u32>(result_info) & 2;  // SMTO_ABORTIFHUNG
         *gp<u64>(result_info + 8) = 0;
     }

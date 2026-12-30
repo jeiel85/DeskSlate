@@ -165,43 +165,167 @@ There is no 0.2.4: the app's languages are part of this version.
 
 - The download of Windows says what is wrong with the connection, and tries again by itself for longer. One icon among Android's apps instead of two.
 
-## 0.2.9: Office and more of Windows
+## 0.2.9: Many fixes (done)
 
-- Left from 0.2.7: fewer processes, so that Android ends Windows less often; setups that do not finish ([#276](https://github.com/everettjf/PocketNT/issues/276), [#314](https://github.com/everettjf/PocketNT/issues/314), [#331](https://github.com/everettjf/PocketNT/issues/331), [#365](https://github.com/everettjf/PocketNT/issues/365)); Task Manager's page for the GPU; windows that
-  flicker ([#245](https://github.com/everettjf/PocketNT/issues/245)) and a slow Dimensity 8400 ([#238](https://github.com/everettjf/PocketNT/issues/238)). The [verification of developers](https://developer.android.com/developer-verification), which Android will ask
-  for everywhere in 2027.
-- **Microsoft Office** ([#302](https://github.com/everettjf/PocketNT/issues/302), [#280](https://github.com/everettjf/PocketNT/issues/280), [#315](https://github.com/everettjf/PocketNT/issues/315)): first the editions with an MSI, then a look at Click-to-Run, which needs services that PocketNT does not
-  have. We do not know yet how far it gets.
-- **Remote Desktop** ([#289](https://github.com/everettjf/PocketNT/issues/289)) to a real computer.
+What users reported since 0.2.5; the [changelog](https://github.com/everettjf/PocketNT/blob/main/CHANGELOG.md) has all of it.
+
+- **The desktop**: Start is quick, has what is new, and puts programs on the desktop. Maximized windows fill the screen, and nothing flickers while a window's size changes. Landscape, portrait, or as the phone is held.
+- **Touch, mouse and keys**: the wheel goes by lines, a finger draws at once in paint programs, and there are single keys for games.
+- **Windows stays open, and its setup finishes**: a large leak of memory is gone, and Setup says at which step it stopped and why.
+- **Programs**: ONLYOFFICE and ShareX run, and games are told of enough video memory.
+- **The GPU of more phones**: Android's own buffers as a fifth way to share memory, and the Adreno 610 with newer drivers. Only users with such phones can confirm these.
+
+## 0.2.10: What 0.2.9 left over (done)
+
+A smaller version with fixes, before the work on games; the [changelog](https://github.com/everettjf/PocketNT/blob/main/CHANGELOG.md) has all of it.
+
+- **Programs**: Visual Studio 2026 with C++ and MFC, up to a program that was built and started in it. Discord up to its sign-in, .NET programs that prefer 32-bit, and old programs with controls of their own such as Dev-C++.
+- **Installers that hung**, and letters that were missing in Direct2D.
+- **A start on Linux 3.18** ([#287](https://github.com/everettjf/PocketNT/issues/287)). Only users with such phones can confirm it.
+- **The app**: a new version stays in the menu, reports have a better title, and there is a page about PocketNT.
+
+## 0.2.11: Programs that stop (done)
+
+A larger version of fixes from reports, before the work on games; the [changelog](https://github.com/everettjf/PocketNT/blob/main/CHANGELOG.md) has all of it.
+
+- **x64 and 32-bit programs that ended at random** when several of their threads wrote beside translated code at the same moment ([#416](https://github.com/everettjf/PocketNT/issues/416)). The logs of OBS ([#352](https://github.com/everettjf/PocketNT/issues/352)), ShareX ([#367](https://github.com/everettjf/PocketNT/issues/367)),
+  a game with Unreal Engine 4 ([#404](https://github.com/everettjf/PocketNT/issues/404)) and of [#414](https://github.com/everettjf/PocketNT/issues/414) show the same fault.
+- **The part for 32-bit programs** can be added again ([#438](https://github.com/everettjf/PocketNT/issues/438)).
+- **Twelve pull requests**: a quicker start, Edge that hung, programs that thought there was no network, dragging, LINE, keyboard hooks, Thai.
+- **Programs tried here and repaired**: Geekbench 7's result ([#411](https://github.com/everettjf/PocketNT/issues/411)), PotPlayer's green video ([#429](https://github.com/everettjf/PocketNT/issues/429)), ShareX's capture ([#367](https://github.com/everettjf/PocketNT/issues/367)), scrolling in MetaTrader 5 ([#242](https://github.com/everettjf/PocketNT/issues/242)), Argus' service ([#435](https://github.com/everettjf/PocketNT/issues/435)),
+  WordCraft ([#447](https://github.com/everettjf/PocketNT/issues/447)), Laragon with Apache ([#452](https://github.com/everettjf/PocketNT/issues/452)), Device Manager and Computer Management ([#450](https://github.com/everettjf/PocketNT/issues/450)). ArtCraft ([#436](https://github.com/everettjf/PocketNT/issues/436)) worked as it was.
+- **Administrator**: scripts that ask are told ([#442](https://github.com/everettjf/PocketNT/issues/442)), and programs can be started without those rights ([#412](https://github.com/everettjf/PocketNT/issues/412)).
+- **The app and the desktop**: the taskbar when a program brings its own ([#408](https://github.com/everettjf/PocketNT/issues/408), [#452](https://github.com/everettjf/PocketNT/issues/452)), title bars that minimized windows left behind ([#396](https://github.com/everettjf/PocketNT/issues/396)), dialogs outside a portrait
+  screen, icons with few colours ([#440](https://github.com/everettjf/PocketNT/issues/440)), the size of the pointer ([#308](https://github.com/everettjf/PocketNT/issues/308)), a quicker report ([#430](https://github.com/everettjf/PocketNT/issues/430)).
+
+## 0.2.12: Office documents, and an external screen (done)
+
+A quick version after 0.2.11, most of it by contributors; the [changelog](https://github.com/everettjf/PocketNT/blob/main/CHANGELOG.md) has all of it.
+
+- **Word, Excel and PowerPoint open documents** in Microsoft's viewer mode ([#480](https://github.com/everettjf/PocketNT/pull/480)), and with it most of `Windows.UI.Composition`.
+- **An external screen** ([#500](https://github.com/everettjf/PocketNT/pull/500)).
+- **The Task Scheduler** starts, and tasks can be made and deleted. Running them is open, see below.
+- **Reports**: commands with their extension in PowerShell ([#514](https://github.com/everettjf/PocketNT/issues/514)), installers with a progress in the taskbar ([#511](https://github.com/everettjf/PocketNT/issues/511)), ShareX's white flash.
+
+## 0.2.13: Memory, and Task Manager (done)
+
+- **Memory** ([#517](https://github.com/everettjf/PocketNT/issues/517)): the registry takes far less of it in each process. What is left is mostly the programs' own.
+- **Task Manager's processor column** ([#238](https://github.com/everettjf/PocketNT/issues/238)).
+- **TongdaXin** ([#518](https://github.com/everettjf/PocketNT/issues/518)) up to its sign-in, at a scale of 100 %.
+
+## After that
+
+Left over from 0.2.9 to 0.2.12:
+
+- **What users find in them**, above all on phones that we do not have: those with an older Linux ([#330](https://github.com/everettjf/PocketNT/issues/330), [#393](https://github.com/everettjf/PocketNT/issues/393), [#398](https://github.com/everettjf/PocketNT/issues/398)), and with a GPU by Huawei, Mali or Adreno.
+- **A fixed list of ten well-known programs, run before every release**, by hand and on the phone, Task Manager among them. The automatic tests do not see what a program shows: 0.2.11 was announced with a processor column that still said 0 %.
+- **Installers that fail**, and programs with .NET that end at their start ([#392](https://github.com/everettjf/PocketNT/issues/392)), where 0.2.10 did not help.
+- **Programs that could not be tried for 0.2.11**, and wait for a log, a tester or time: Java 6 ([#427](https://github.com/everettjf/PocketNT/issues/427)), WorksLink ([#401](https://github.com/everettjf/PocketNT/issues/401)), Douyin ([#448](https://github.com/everettjf/PocketNT/issues/448)), the messages about helpers
+  of Steam ([#449](https://github.com/everettjf/PocketNT/issues/449)), GP Bikes and the STOVE client. KaraFun ([#433](https://github.com/everettjf/PocketNT/issues/433)) checks itself and refuses to run; nothing is to be done about that here. Visual Studio's C3859 did not come back.
+- **Signing in with a Microsoft account** ([#246](https://github.com/everettjf/PocketNT/issues/246), [#437](https://github.com/everettjf/PocketNT/issues/437)) and **downloads by BITS** stop at the same error, 0x80070520: the *User Manager* service does not know the user. On Windows winlogon tells it, and PocketNT has none.
+- **Shut down on a Huawei phone that then restarts** ([#409](https://github.com/everettjf/PocketNT/issues/409)), also after quick taps: something below the app gives up, and we have no such phone.
+- **The desktop**: windows that turn transparent when they are moved in from outside ([#440](https://github.com/everettjf/PocketNT/issues/440)), the flickering chart of the copy window ([#417](https://github.com/everettjf/PocketNT/issues/417)), the empty list of Device Manager ([#450](https://github.com/everettjf/PocketNT/issues/450)). Task Manager has no page for the GPU: Android does not
+  let apps read how busy it is ([#238](https://github.com/everettjf/PocketNT/issues/238)).
+- **Microsoft Office.** Click-to-Run setups ([#280](https://github.com/everettjf/PocketNT/issues/280), [#414](https://github.com/everettjf/PocketNT/issues/414)) load and unpack everything and stop at the licenses: the *Software Protection* service starts, checks itself, and ends with "access denied". It is made to
+  refuse where it does not trust its surroundings, and we do not work around that. With an MSI there are 2007, 2010 and 2016 ([#302](https://github.com/everettjf/PocketNT/issues/302), [#280](https://github.com/everettjf/PocketNT/issues/280), [#373](https://github.com/everettjf/PocketNT/issues/373)); we have none to try with, so this needs logs.
+- **Wishes**: the Windows key of a hardware keyboard, which Android keeps for itself, and the page for default apps in Windows' settings ([#482](https://github.com/everettjf/PocketNT/issues/482)).
+- **Remote Desktop to a real computer** ([#289](https://github.com/everettjf/PocketNT/issues/289)), MoreLogin's login ([#307](https://github.com/everettjf/PocketNT/issues/307)), and the Unity game that stays black ([#202](https://github.com/everettjf/PocketNT/issues/202)).
+
+Larger pieces, which would hold up the fixes:
+
+- **Programs that do not know about DPI, enlarged as a picture**, as Windows does it. Here they are told the real DPI, which nearly all take well; TongdaXin ([#518](https://github.com/everettjf/PocketNT/issues/518)) puts its parts in the wrong places. The mouse, menus and what other programs see of such a window have to be converted, too.
 - **Recording the screen and what programs play**, as OBS does ([#352](https://github.com/everettjf/PocketNT/issues/352)).
-- **The Task Scheduler**, which installers and WinRust's file search ask for. The service it needs, *Background Tasks Infrastructure*, runs since 0.2.5, but the
-  next one, *System Events Broker*, refuses its request, and we do not know why yet.
-- **Translated code kept between runs** (`XtaCache`), so that x64 and 32-bit programs start faster. The service runs and answers, but has kept nothing yet.
-- **More of Windows.UI.Composition**: gradients, shapes, masks, scaling and animations, with which newer programs and desktops, such as Smooth, draw their windows. What Office uses is there: colours, surfaces, relative sizes, clips and frames.
-- Nitro PDF ([#248](https://github.com/everettjf/PocketNT/issues/248)).
+- **Tasks that run.** Since 0.2.12 the Task Scheduler keeps tasks, but does not start them: one of the system stays "Queued", and one of the user has "not run".
+- **Windows' feature configuration.** Windows ships with about 5000 switches for parts of its programs; the kernel does not hand them out yet, so each program goes by its built-in state. A first version works, on the branch `feature-configuration`, and has to be tried with many programs before it can be on.
+- **Debugging**: Visual Studio builds and starts programs, but *Start Debugging* (F5) fails with "Incorrect function", since the kernel has no debug objects yet.
+- **The rest of Windows.UI.Composition**, with which newer programs and desktops, such as Smooth and [PixelPerch](https://github.com/Rover1218/PixelPerch), draw their windows. PixelPerch starts and shows
+  its text, but not the shapes and the glass behind it.
+- **`InternetGetConnectedState`** says that there is no network, though there is one. Some installers warn because of it; one can go on.
+- **Another desktop instead of PocketNT's own**, such as WinRust: two taskbars get in each other's way ([#408](https://github.com/everettjf/PocketNT/issues/408)). Programs that change Windows' own taskbar from inside, such as [PuwBar](https://github.com/erikpuw/puwbar), find none here.
+- **Devices**: other HID devices than controllers, and MIDI ([#379](https://github.com/everettjf/PocketNT/issues/379), [#372](https://github.com/everettjf/PocketNT/issues/372)). We have none of the MIDI ones to test with.
+- Nitro PDF ([#248](https://github.com/everettjf/PocketNT/issues/248)), and the [verification of developers](https://developer.android.com/developer-verification), which Android will ask for everywhere in 2027.
 
 Without a version yet: Resource Monitor ([#126](https://github.com/everettjf/PocketNT/issues/126)) needs the kernel's trace events, which PocketNT does not have. USB devices, a camera ([#282](https://github.com/everettjf/PocketNT/issues/282)) and the phone's SD card are asked for as well. PocketNT on
 Linux computers ([#247](https://github.com/everettjf/PocketNT/issues/247)) is asked for, too, and will be looked at after 0.3.
 
-## 0.3.0: Games
+## 0.3.0: Games (done)
 
-Games are what people ask for most. It is collected in [#132](https://github.com/everettjf/PocketNT/issues/132). The order:
+Games are what people ask for most. It is collected in [#132](https://github.com/everettjf/PocketNT/issues/132). In 0.3.0 came:
 
-1. **OpenGL 3 and later**, for which Minecraft ([#310](https://github.com/everettjf/PocketNT/issues/310), [#311](https://github.com/everettjf/PocketNT/issues/311)), emulators ([#332](https://github.com/everettjf/PocketNT/issues/332)), OrcaSlicer ([#303](https://github.com/everettjf/PocketNT/issues/303)) and Bitwig Studio wait; Windows brings
-   only version 1.1. First steps are in [#185](https://github.com/everettjf/PocketNT/pull/185) and [#333](https://github.com/everettjf/PocketNT/pull/333), and [#349](https://github.com/everettjf/PocketNT/pull/349) and [#351](https://github.com/everettjf/PocketNT/pull/351) are in the works.
-2. Input: game controllers first. Raw mouse input and a pointer that stays inside the window are there since 0.2.5.
-3. A list of ten free games, for ARM64 and x64, each measured, so that progress can be seen. Unity games are among them, since they run
+- **OpenGL 3.3**, for which Minecraft ([#310](https://github.com/everettjf/PocketNT/issues/310), [#311](https://github.com/everettjf/PocketNT/issues/311)), emulators ([#332](https://github.com/everettjf/PocketNT/issues/332)), OrcaSlicer ([#303](https://github.com/everettjf/PocketNT/issues/303)) and Bitwig Studio waited; Windows brings only version 1.1.
+  It is a driver of our own that draws with Direct3D 11, so it runs wherever that does, and what helps the one helps the other.
+- **Game controllers** ([#353](https://github.com/everettjf/PocketNT/issues/353)), as Xbox controllers.
+
+## 0.3.1: OpenTTD (done)
+
+A small one, for torn pictures in programs with Direct3D 11 ([#611](https://github.com/everettjf/PocketNT/issues/611)).
+
+## 0.3.2: Many small things (done)
+
+A longer version, made from what people reported and from more than 40 pull requests. The [changelog](../CHANGELOG.md) has all of it: the mouse in
+games ([#621](https://github.com/everettjf/PocketNT/issues/621)), maximized windows above the taskbar ([#624](https://github.com/everettjf/PocketNT/issues/624)), programs that notice another network ([#546](https://github.com/everettjf/PocketNT/issues/546)), Direct3D's feature level
+11.1 ([#609](https://github.com/everettjf/PocketNT/issues/609)), moving wallpapers ([#508](https://github.com/everettjf/PocketNT/issues/508)), programs made with Flutter ([#631](https://github.com/everettjf/PocketNT/issues/631)), translated code that is kept between starts, sleep,
+a keyboard with all the keys of a PC, and the GPU in Task Manager.
+
+## 0.3.3: File Explorer (done)
+
+A small one: in 0.3.2 File Explorer did not open ([#691](https://github.com/everettjf/PocketNT/issues/691)).
+
+## 0.3.5: What 0.3.2 has left open
+
+**Windows:** the panels of MetaTrader's Expert Advisors ([#605](https://github.com/everettjf/PocketNT/issues/605)).
+
+**Programs**
+
+- Douyin and Soda Music ([#627](https://github.com/everettjf/PocketNT/issues/627)) on phones other than ours, Argus ([#533](https://github.com/everettjf/PocketNT/issues/533)), Steam's menus and the
+  border of its window ([#529](https://github.com/everettjf/PocketNT/issues/529)).
+- Two large pictures in an embedded browser, in 32-bit programs ([#610](https://github.com/everettjf/PocketNT/issues/610)); 32-bit programs that hang when they end ([#628](https://github.com/everettjf/PocketNT/issues/628)).
+- What packers find different from Windows ([#613](https://github.com/everettjf/PocketNT/issues/613), [#433](https://github.com/everettjf/PocketNT/issues/433)), as far as it is a plain fault of ours. Protections are not worked around.
+- Office's setup that ends with 30015-11 ([#634](https://github.com/everettjf/PocketNT/issues/634), [#637](https://github.com/everettjf/PocketNT/issues/637)): the same step that stops Paint, see below.
+- Pictures in the phone's camera folder that Paint.NET does not open ([#644](https://github.com/everettjf/PocketNT/issues/644)); Kontakt's window ([#645](https://github.com/everettjf/PocketNT/issues/645)).
+- PocketNT itself stopping while an old Vector Magic loads ([#636](https://github.com/everettjf/PocketNT/issues/636)). A fault that ends in the same way is fixed, a window put into itself;
+  whether it was this one, those who reported it have to say.
+- QQ's field for the password ([#626](https://github.com/everettjf/PocketNT/issues/626)) stays as it is: it belongs to a protection of Tencent's, which gets the keys and turns them down.
+  Signing in with the QR code works.
+
+**Input:** clicks of a mouse or touchpad that come several times ([#625](https://github.com/everettjf/PocketNT/issues/625)). They come once on our phones, with a simulated USB mouse and with
+the touchpad on the screen; the log now says which event of Android brought each click, and we need one from a phone where it happens.
+
+**Graphics:** what a closed game leaves behind on Mali ([#510](https://github.com/everettjf/PocketNT/issues/510)).
+
+**Network and files:** a hotspot that drops while PocketNT 0.3 runs ([#641](https://github.com/everettjf/PocketNT/issues/641)); names that are not found on a Huawei tablet
+([#581](https://github.com/everettjf/PocketNT/issues/581)); a USB drive that Android has mounted as a drive of Windows ([#453](https://github.com/everettjf/PocketNT/issues/453)).
+
+**Microsoft Paint** ([#617](https://github.com/everettjf/PocketNT/issues/617)). It is a packaged program that Windows' own deployment service has to register. That service now checks and stages
+a package; it still has to finish, and the program has to start with the package's identity. If this takes longer than all the rest, it moves on.
+
+**To decide:** registering a package ends in Windows' licensing for Store programs (C0020036), whose service does not run here. Windows leaves that
+step out by itself where `clipc.dll` is missing. Whether PocketNT leaves the file out is open, and it has not been tried; until then Paint and the
+end of Office's setup ([#634](https://github.com/everettjf/PocketNT/issues/634), [#637](https://github.com/everettjf/PocketNT/issues/637)) wait.
+Office 2016 from an .msi package ([#302](https://github.com/everettjf/PocketNT/issues/302)) ends with the same code when it hands over its licences; that may be another service, so leaving the file
+out may not help there.
+
+**To be tried by those who have the hardware:** CD and DVD drives on USB ([#124](https://github.com/everettjf/PocketNT/issues/124)).
+
+**Done when** each point is fixed or has a reason in its issue, all tests pass on both phones, and an installation from nothing works.
+
+## 0.3.x: More games
+
+
+1. A list of ten free games, for ARM64 and x64, each measured, so that progress can be seen. Unity games are among them, since they run
    since 0.2.5 ([#202](https://github.com/everettjf/PocketNT/issues/202)), and Kerbal Space Program ([#243](https://github.com/everettjf/PocketNT/issues/243)) is looked at with them.
-4. Full screen, even frame times, and the drivers for graphics and sound as ARM64EC code, so that x64 games do not translate them.
-5. Vulkan for Windows programs, of which the first pieces are there, and with it a way to Direct3D 9 and 12 on the GPU.
+2. Shaders that are kept between runs: x64 and 32-bit programs with OpenGL wait for the translated compiler at their start.
+3. Full screen, even frame times, and the drivers for graphics and sound as ARM64EC code, so that x64 games do not translate them.
+4. Vulkan for Windows programs, of which the first pieces are there, and with it a way to Direct3D 9 and 12 on the GPU.
+5. OpenGL 4, if programs turn up that cannot do without.
 
 **Done when** the ten games can be played on the Pixel, and users have confirmed some of them on Adreno and on Mali.
 Games that need an anti-cheat driver will not work. 32-bit games come after the 64-bit ones.
 
 ## All along: more phones
 
-PocketNT is developed on one phone, a Pixel 10 Pro with a PowerVR GPU; there is none with Adreno or Mali to test on. Users have
-confirmed that the desktop runs and programs draw with the GPU on phones with Adreno and with Mali. More phones have no version of
+PocketNT is developed on two phones, a Pixel 10 Pro with a PowerVR GPU and a Pixel 6 with a Mali; there is none with Adreno to test on.
+Users have confirmed that the desktop runs and programs draw with the GPU on phones with Adreno. More phones have no version of
 their own, and go as far as reports from users carry them.
 
 - Reports from other phones come first among the fixes. The app makes them: *Help and feedback* → *Report a problem*.
@@ -231,10 +355,11 @@ Goal: enough programs, well enough tested, to rely on.
 
 Apart from what the next versions are about:
 
-- Task Scheduler, Firewall and Print Management do not work, since their services do not run; Start
-  leaves them out. Device Manager ends when it shows its tree. Local Users and Groups and `net user`
+- The firewall keeps the rules that programs add, but none has an effect. Task Scheduler and Print Management do not work, since their services do not run; Start
+  leaves them out. Local Users and Groups and `net user`
   need services that are not started.
 - .NET programs start slowly in the first minutes after Windows was installed, until the libraries of .NET are compiled.
+- Debuggers do not work: a program cannot be started under one, nor one be attached.
 - Remote Desktop Connection stops where it asks for the password, in a window made with XAML.
 - AAC sound does not play: Windows' decoder asks for a license check that PocketNT does not have.
 - Windows' licensing service, `sppsvc.exe`, ends as it starts. Parts of its code are encrypted, for Windows' kernel to unlock. That
@@ -250,9 +375,9 @@ Apart from what the next versions are about:
 - Programs cannot share textures with each other that they draw with Direct3D 11 on the GPU. Inside one program it works.
 - A 32-bit program that ends one of its own threads by force while that computes (`TerminateThread`) can hang when it ends: the translator's lock stays taken.
 - The 32-bit Firefox ends now and then in its first start, about once in ten times in our tests. It starts the next time.
-- There are no devices to list: programs that look for USB devices, printers or game controllers find none.
-- Low-level keyboard and mouse hooks are accepted but not called, and hooks for all threads see only
-  those of the program that set them.
+- The only devices are the computer, its processors, the display adapter, the disk, the network, the sound and game controllers: programs that look for USB
+  devices or printers find none.
+- Hooks for all threads, but for the low-level ones, see only what goes to the program that set them.
 - Security descriptors are kept with files but not enforced.
 - There is one DPI for the whole session, set when Windows starts. Programs that do not know about DPI are not scaled; they
   are told that they are aware of it.

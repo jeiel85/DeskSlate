@@ -207,6 +207,7 @@ void bury(Window* w) {
         if (q->capture == h) set_capture(*q, 0);
         if (q->track_hwnd == h) q->track_hwnd = 0;
         std::erase_if(q->timers, [&](const Timer& t) { return t.hwnd == h; });
+        std::erase(q->idle, h);
         std::erase_if(q->posted, [&](const Msg& m) { return m.hwnd == h; });
         std::erase_if(q->input, [&](const Msg& m) { return m.hwnd == h; });
     }
@@ -229,6 +230,7 @@ void bury(Window* w) {
         heap_free(o->f<u64>(wnd::pExtraBytes));
         heap_free(o->pwnd);
         if (o->text_buf) heap_free(o->text_buf);
+        if (const u64 bars = o->f<u64>(wnd::pSBInfo)) heap_free(bars);
         shm_delete(o);
     }
 }
@@ -274,6 +276,18 @@ bool Window::top_level() const { return parent() && parent() == state().desktop;
 Window* Window::top() {
     Window* w = this;
     while (w->parent() && w->parent() != state().desktop) w = w->parent();
+    return w;
+}
+
+// Since Windows 11 24H2 the desktop is made of such layers: the icons are one, and programs with moving wallpapers put theirs below.
+bool Window::layer() const {
+    const Window* p = parent();
+    return p && p->top_level() && (exstyle() & 0x80000 /*WS_EX_LAYERED*/) && (p->exstyle() & 0x200000 /*WS_EX_NOREDIRECTIONBITMAP*/);
+}
+
+Window* Window::canvas() {
+    Window* w = this;
+    while (!w->layer() && w->parent() && w->parent() != state().desktop) w = w->parent();
     return w;
 }
 
@@ -335,6 +349,9 @@ Rect default_client_rect(Window* w, const Rect& r) {
     c.left += b; c.right -= b; c.bottom -= b; c.top += b;
     if ((s & WS_CAPTION) == WS_CAPTION) c.top += dp(23);
     if (!w->child() && w->f<u64>(wnd::spmenu)) c.top += menu_bar_height(w);
+    // Bits 2 and 4 of the state, a scroll bar down and one across, stay unset: with them uxtheme draws the bars, and does not
+    // learn of a new position. All are drawn here (paint_frame).
+    if (s & (WS_VSCROLL | WS_HSCROLL)) scroll_share(w, false);
     if (s & WS_VSCROLL) {  // on the left where WS_EX_LEFTSCROLLBAR or the layout says so, if not both; r may be mirrored already
         const bool turned = w->child() && w->parent() && w->parent() != state().desktop && mirrored(w->parent());
         if (bar_on_left(w) != turned) c.left += dp(17);
@@ -403,9 +420,12 @@ static void calc_client(Call& c, Window* w, bool params = false) {
 MinMaxInfo min_max_info(Call& c, Window* w) {
     MinMaxInfo mm{};
     i32 b = (w->style() & WS_THICKFRAME) ? frame_width(w) : 0;  // a maximized window's frame is off the screen
-    // A window without a caption covers the taskbar when it is maximized.
+    // A maximized window covers the taskbar if it has no caption, unless it could have one by its kind and has a maximize box:
+    // that is a program that draws its own frame, as many made with Electron do.
     Rect full = screen_for(w);
-    const Rect& area = (w->style() & WS_CAPTION) == WS_CAPTION && !w->view_w ? work_area() : full;
+    const u32 style = w->style();
+    const bool framed = (style & WS_CAPTION) == WS_CAPTION || ((style & WS_MAXIMIZEBOX) && !(style & (WS_POPUP | WS_CHILD)));
+    const Rect& area = framed && !w->view_w ? work_area() : full;
     mm.max_size[0] = area.width() + 2 * b;
     mm.max_size[1] = area.height() + 2 * b;
     mm.max_pos[0] = area.left - b;
@@ -429,7 +449,7 @@ void ensure_surface(Window* t) {
     for (i32 y = 0; y < cy; ++y) {
         i32 keep = t->surf && y < t->surf_h ? std::min(cx, t->surf_w) : 0;
         if (keep) std::memcpy(n + size_t(y) * cx, t->surf + size_t(y) * t->surf_w, size_t(keep) * 4);
-        for (i32 x = keep; x < cx; ++x) n[size_t(y) * cx + x] = 0x00FFFFFF;
+        for (i32 x = keep; x < cx; ++x) n[size_t(y) * cx + x] = t->layer() ? 0 : t->blank_until == 1 ? 0x00FFFFFF : kUndrawn;
     }
     if (t->surf) shm_free(reinterpret_cast<u64>(t->surf));
     t->surf = n;
@@ -441,6 +461,20 @@ void ensure_surface(Window* t) {
 static bool owned_by(Window* w, Window* o) {
     for (int guard = 0; w && guard < 64; w = w->owner(), ++guard)
         if (w == o) return true;
+    return false;
+}
+
+// Whether w is o or lies in it.
+static bool within(Window* w, Window* o) {
+    for (; w; w = w->parent())
+        if (w == o) return true;
+    return false;
+}
+
+// Whether w or a window that it lies in belongs to o in the end, or is o.
+static bool depends_on(Window* w, Window* o) {
+    for (int guard = 0; w && guard < 64; w = w->top()->owner(), ++guard)
+        if (within(w, o)) return true;
     return false;
 }
 
@@ -476,6 +510,14 @@ void raise_window(Window* w) {
     }
 }
 
+Rect beside_maximized(Window* w, int side) {
+    if ((w->style() & (WS_CAPTION | WS_MAXIMIZE | WS_MINIMIZE)) != (WS_CAPTION | WS_MAXIMIZE) || w->view_w || w->has_shape || w->server_proc) return {};
+    const Rect work = work_area(), r = w->rect();
+    if (r.left > work.left || r.right < work.right || r.left < 0 || r.right > screen_w()) return {};
+    return side ? Rect{work.right, std::max(r.top, 0), screen_w(), std::min(r.bottom, work.bottom)}
+                : Rect{0, std::max(r.top, 0), work.left, std::min(r.bottom, work.bottom)};
+}
+
 Window* window_from_point(i32 x, i32 y, bool all) {
     auto inside = [&](const Rect& r) { return x >= r.left && y >= r.top && x < r.right && y < r.bottom; };
     Window* found = nullptr;
@@ -483,7 +525,8 @@ Window* window_from_point(i32 x, i32 y, bool all) {
     for (;;) {
         Window* hit = nullptr;
         for (Window* k = level->first_child(); k; k = k->next()) {
-            if (!k->visible() || k->destroying || !inside(k->rect())) continue;
+            if (!k->visible() || k->destroying) continue;
+            if (!inside(k->rect()) && !(level == desktop() && (inside(beside_maximized(k, 0)) || inside(beside_maximized(k, 1))))) continue;
             if (level == desktop() && !in_front_view(k)) continue;
             if (!all && level != desktop() && (k->style() & WS_DISABLED)) continue;
             if ((k->exstyle() & 0x80020) == 0x80020) continue;  // layered and transparent: mouse goes through
@@ -505,6 +548,8 @@ Window* window_from_point(i32 x, i32 y, bool all) {
 
 // NtUserCreateWindowEx(ExStyle, ClassName, ClassVersion, WindowName, Style, x, y, cx, cy, Parent, Menu,
 //                      hInstance, Param, Flags, ...) -> HWND
+static void maximize_hidden(Call& c, Window* w);
+
 NTSYS(NtUserCreateWindowEx) {
     W32Thread& t = w32(c);
     u32 exstyle = c.arg32(0) & 0x7FFFFFFF;  // the high bit: the caller is ANSI
@@ -545,6 +590,7 @@ NTSYS(NtUserCreateWindowEx) {
         }
     }
     Window* w = new_window(k, t.tid);
+    w->f<u64>(wnd::actctx) = c.arg(16);  // the one that is active now
     // Overlapped windows always have a caption; captioned windows clip their siblings.
     if (!(style & (WS_CHILD | WS_POPUP))) style |= WS_CAPTION | WS_CLIPSIBLINGS;
     if ((style & WS_CAPTION) == WS_CAPTION || (style & WS_THICKFRAME) || (exstyle & WS_EX_DLGMODALFRAME))
@@ -694,6 +740,9 @@ NTSYS(NtUserCreateWindowEx) {
         if (style & WS_MAXIMIZE) show_window(c, w, 3);
         else if (style & WS_MINIMIZE) show_window(c, w, 2);
         else show_window(c, w, show_cmd);
+    } else if ((style & WS_MAXIMIZE) && w->top_level()) {
+        maximize_hidden(c, w);
+        if (!window(h)) return 0;
     }
     PN_TRACE("[win32k] window %llx '%s' class '%s' at %d,%d %dx%d", (unsigned long long)h,
              narrow(w->title()).c_str(), narrow(str(k->name)).c_str(), w->rect().left, w->rect().top, w->rect().width(),
@@ -701,10 +750,17 @@ NTSYS(NtUserCreateWindowEx) {
     return h;
 }
 
+// A part of w is to be drawn: at once what is composed there, which the program need not paint.
+static void expose(Window* w, const Rect* r = nullptr) {
+    if (w->top()->overlays || w->layer()) damage(r ? *r : w->rect());
+    invalidate(w, r, true, true);
+}
+
 // What w covered in its parent (or on the screen) shows again.
 static void uncover(Window* w, const Rect& r) {
     if (w->parent() == desktop()) damage(shadow_bounds(r));
-    else if (w->parent() && really_visible(w->parent())) invalidate(w->parent(), &r, true, true);
+    else if (w->layer()) damage(r);  // what it covered is all there
+    else if (w->parent() && really_visible(w->parent())) expose(w->parent(), &r);
 }
 
 // Tells the taskbar about a top-level window.
@@ -896,6 +952,47 @@ static void reap(Window* w) {
     bury(w);
 }
 
+// Window records are shared with user32, including those of child windows.
+void update_window_dpi() {
+    const u32 dpi = system_dpi();
+    for (u64 p : handle_objects(TYPE_WINDOW)) {
+        Window* w = at(p);
+        if (!w) continue;
+        w->f<u16>(wnd::dpi) = w->f<u16>(wnd::dpi + 2) = static_cast<u16>(dpi);
+        u32& context = w->f<u32>(wnd::dpiContext);
+        if ((context & 0xF) < 2) context = (context & 0xFF) | (dpi << 8);
+    }
+}
+
+// Run on the window's thread. A suggested rectangle must live through the
+// procedure call, so it cannot be the lParam of a posted message.
+void notify_window_dpi(Call& c, Window* w, u32 before) {
+    const u32 dpi = system_dpi();
+    if (dpi == before) return;
+    if ((w->f<u32>(wnd::dpiContext) & 0xF) >= 2) {
+        Rect r = w->rect();
+        auto scale = [&](i32 n) { return static_cast<i32>((i64(n) * dpi + before / 2) / before); };
+        if (!(w->style() & (WS_MINIMIZE | WS_MAXIMIZE))) {
+            r.right = r.left + scale(r.width());
+            r.bottom = r.top + scale(r.height());
+        }
+        send_struct(c, w, 0x2E0 /*WM_DPICHANGED*/, dpi | (dpi << 16), r);
+    }
+    if (!w->dead && w->visible()) {
+        if ((w->style() & WS_CAPTION) == WS_CAPTION) {
+            const Rect client = w->client();
+            set_window_pos(c, w, 0, 0, 0, 0, 0, 0x37 /*SWP_FRAMECHANGED, no move, size, z or activation*/);
+            // Fixed dialogs lay their controls out once. Keep their client area
+            // intact when the new caption takes up more or less space.
+            if (!w->dead && !(w->style() & (WS_MINIMIZE | WS_MAXIMIZE | WS_THICKFRAME))) {
+                const i32 dx = client.width() - w->client().width(), dy = client.height() - w->client().height();
+                if (dx || dy) set_window_pos(c, w, 0, 0, 0, w->rect().width() + dx, w->rect().height() + dy, 0x16);
+            }
+        }
+        if (!w->dead) invalidate(w, nullptr, true, true);
+    }
+}
+
 void thread_gone(u32 tid) {
     UserGuard g;
     std::vector<Window*> mine;
@@ -920,6 +1017,15 @@ void thread_gone(u32 tid) {
 
 bool set_window_pos(Call& c, Window* w, u64 hafter, i32 x, i32 y, i32 cx, i32 cy, u32 flags) {
     if (!w || w == state().desktop || w->dead) return false;
+    if ((flags & SWP_ASYNCWINDOWPOS) && leave_to_thread(c, w, Sent::Place, flags, hafter, Rect{x, y, x + cx, y + cy})) return true;
+    if (w->maximized_bare && (flags & 0x23) == 0x23 && (w->style() & (WS_MAXIMIZE | WS_CAPTION)) == (WS_MAXIMIZE | WS_CAPTION)) {
+        // It has got its caption since, as Visual Studio's window does: now it leaves the taskbar free.
+        w->maximized_bare = false;
+        const MinMaxInfo mm = min_max_info(c, w);
+        if (w->dead) return false;
+        x = mm.max_pos[0], y = mm.max_pos[1], cx = mm.max_size[0], cy = mm.max_size[1];
+        flags &= ~3u;
+    }
     u64 h = w->hwnd;
     Rect before = w->rect();
     Rect before_client = w->client();
@@ -994,7 +1100,7 @@ bool set_window_pos(Call& c, Window* w, u64 hafter, i32 x, i32 y, i32 cx, i32 cy
             damage(w);
             if (sized || frame || !was_visible) invalidate(w, nullptr, true, true);
         } else if (now_visible && (sized || moved || frame || !was_visible || reordered)) {
-            invalidate(w, nullptr, true, true);
+            expose(w);
         }
     }
     // SWP_NOCLIENTSIZE / SWP_NOCLIENTMOVE tell DefWindowProc not to send WM_SIZE / WM_MOVE.
@@ -1019,9 +1125,12 @@ bool set_window_pos(Call& c, Window* w, u64 hafter, i32 x, i32 y, i32 cx, i32 cy
     return !w->dead;
 }
 
-// Where a minimized window goes: title bars side by side at the bottom left.
+// Where a minimized window goes: out of sight where a taskbar has a button for it, else title bars side by side at the bottom left.
 static Rect minimized_place(Window* w) {
     const i32 kw = dp(160), kh = dp(28);
+    if (w->top_level())
+        for (Window* k = desktop()->first_child(); k; k = k->next())
+            if (k->cls && !k->destroying && str(k->cls->name) == u"Shell_TrayWnd") return Rect{-32000, -32000, -32000 + kw, -32000 + kh};
     i32 per_row = std::max(1, screen_w() / kw);
     for (i32 i = 0;; ++i) {
         i32 x = (i % per_row) * kw, y = screen_h() - kh * (i / per_row + 1);
@@ -1034,17 +1143,46 @@ static Rect minimized_place(Window* w) {
 }
 
 // Programs open their windows as large as suits a monitor. On a phone, above all upright and with everything drawn large, the
-// buttons of such a window are off the screen, and its edges, too: one that can be sized gets a size and a place that fit. True if they
-// are others.
+// buttons of such a window are off the screen, and its edges, too: one that can be sized gets a size and a place that fit, another one a
+// place, unless it is out of sight on purpose. True if they are others.
 bool fit_screen(Window* w, Rect& r) {
-    if (!w->top_level() || !(w->style() & WS_THICKFRAME) || (w->style() & WS_CAPTION) != WS_CAPTION || (w->exstyle() & WS_EX_TOOLWINDOW) || w->view_w) return false;
+    if (!w->top_level() || (w->style() & WS_CAPTION) != WS_CAPTION || (w->exstyle() & WS_EX_TOOLWINDOW) || w->view_w) return false;
     const Rect work = work_area();
+    if (!(w->style() & WS_THICKFRAME)) {
+        if (intersect(r, work).empty()) return false;
+        const i32 x = std::max(work.left, std::min(r.left, work.right - r.width())), y = std::max(work.top, std::min(r.top, work.bottom - r.height()));
+        if (x == r.left && y == r.top) return false;
+        r = offset(r, x - r.left, y - r.top);
+        return true;
+    }
     const i32 edge = 2 * frame_width(w);  // most of the frame cannot be seen
     if (r.left >= work.left - edge && r.top >= work.top - edge && r.right <= work.right + edge && r.bottom <= work.bottom + edge) return false;
     const i32 cx = std::min(r.width(), work.width()), cy = std::min(r.height(), work.height());
     const i32 x = std::max(work.left, std::min(r.left, work.right - cx)), y = std::max(work.top, std::min(r.top, work.bottom - cy));
     r = Rect{x, y, x + cx, y + cy};
     return true;
+}
+
+// Makes w a maximized window, and says where that is. The program is asked, and can end it.
+static Rect maximized_place(Call& c, Window* w) {
+    MinMaxInfo mm = min_max_info(c, w);
+    if (w->dead) return {};
+    const bool top = w->top_level();
+    w->style() = (w->style() | WS_MAXIMIZE) & ~WS_MINIMIZE;
+    w->maximized_bare = top && (w->style() & WS_CAPTION) != WS_CAPTION && !w->view_w;
+    if (!top && w->parent()) {  // an MDI child fills its parent
+        Rect pc = w->parent()->client();
+        return Rect{-8, -8, pc.width() + 8, pc.height() + 8};
+    }
+    return Rect{mm.max_pos[0], mm.max_pos[1], mm.max_pos[0] + mm.max_size[0], mm.max_pos[1] + mm.max_size[1]};
+}
+
+// A window that is made maximized and hidden has its size at once: who shows it later only says "show".
+static void maximize_hidden(Call& c, Window* w) {
+    w->normal = w->rect();
+    w->have_normal = true;
+    Rect r = maximized_place(c, w);
+    if (!w->dead) set_window_pos(c, w, 0, r.left, r.top, r.width(), r.height(), 0x4 | 0x10 | 0x20 /*NOZORDER, NOACTIVATE, FRAMECHANGED*/);
 }
 
 bool show_window(Call& c, Window* w, u32 cmd) {
@@ -1073,7 +1211,7 @@ bool show_window(Call& c, Window* w, u32 cmd) {
         flags |= 0x80 | 0x10;
     } else {
         flags |= 0x40;
-        if (!(st & (WS_MINIMIZE | WS_MAXIMIZE)) && (minimize || maximize)) {
+        if ((!(st & (WS_MINIMIZE | WS_MAXIMIZE)) || !w->have_normal) && (minimize || maximize)) {
             w->normal = r;
             w->have_normal = true;
         }
@@ -1083,14 +1221,8 @@ bool show_window(Call& c, Window* w, u32 cmd) {
             r = minimized_place(w);
             flags = (flags & ~3u) | 0x20 | 0x10;
         } else if (maximize) {
-            MinMaxInfo mm = min_max_info(c, w);
+            r = maximized_place(c, w);
             if (w->dead) return was;
-            w->style() = (st | WS_MAXIMIZE) & ~WS_MINIMIZE;
-            r = Rect{mm.max_pos[0], mm.max_pos[1], mm.max_pos[0] + mm.max_size[0], mm.max_pos[1] + mm.max_size[1]};
-            if (!top && w->parent()) {  // an MDI child fills its parent
-                Rect pc = w->parent()->client();
-                r = Rect{-8, -8, pc.width() + 8, pc.height() + 8};
-            }
             flags = (flags & ~3u) | 0x20;
         } else if (normal && (st & (WS_MINIMIZE | WS_MAXIMIZE))) {
             w->style() &= ~(WS_MINIMIZE | WS_MAXIMIZE);
@@ -1107,7 +1239,7 @@ bool show_window(Call& c, Window* w, u32 cmd) {
     if (cmd != 0 && w->tell_size) {
         w->tell_size = false;
         Rect cr = w->client();
-        send_message(c, w, 0x05, minimize ? 1 : maximize ? 2 : 0, u64(u32(cr.width() & 0xFFFF) | (u32(cr.height()) << 16)));
+        send_message(c, w, 0x05, minimize ? 1 : w->style() & WS_MAXIMIZE ? 2 : 0, u64(u32(cr.width() & 0xFFFF) | (u32(cr.height()) << 16)));
         if (!w->dead) send_message(c, w, 0x03, 0, u64(u32(cr.left & 0xFFFF) | (u32(cr.top & 0xFFFF) << 16)));
         if (w->dead) return was;
     }
@@ -1118,6 +1250,10 @@ bool show_window(Call& c, Window* w, u32 cmd) {
         activate(&c, w);
     }
     return was;
+}
+
+void show_window_async(Call& c, Window* w, u32 cmd) {
+    if (!leave_to_thread(c, w, Sent::Show, cmd)) show_window(c, w, cmd);
 }
 
 // NtUserSetDialogPointer(hwnd, DLG*): a window became a dialog. user32 finds its own data
@@ -1145,7 +1281,7 @@ NTSYS(NtUserShowWindow) {
 NTSYS(NtUserShowWindowAsync) {
     Window* w = window(c.arg(0));
     if (!w) return 0;
-    show_window(c, w, c.arg32(1));
+    show_window_async(c, w, c.arg32(1));
     return 1;  // it was begun; not, as for NtUserShowWindow, whether it was seen before
 }
 
@@ -1243,7 +1379,41 @@ bool unwrap_proc(u64& proc, bool& ansi) {
 NTSYS(NtUserGetCPD) { return call_proc_handle(c, c.arg(2), (c.arg32(1) & 2) != 0); }
 
 // NtUserSetWindowLongPtr / NtUserSetWindowLong(hwnd, index, value, bAnsi) -> old value
+
+// SetParent -> the old parent, or 0. A window that came to lie in itself would have no end for whoever walks the tree,
+// the desktop's own process included, so Windows refuses that.
+static u64 set_parent(Call& c, Window* w, Window* p) {
+    Window* old = w->parent();
+    if (!old) {
+        set_last_error(c, 5);
+        return 0;
+    }
+    if (within(p, w)) {
+        set_last_error(c, 87);
+        return 0;
+    }
+    if (really_visible(w)) uncover(w, w->rect());
+    Rect r = to_parent(w, w->rect());
+    unlink(w);
+    link(w, p, nullptr);
+    if (w->surf) {
+        shm_free(reinterpret_cast<u64>(w->surf));
+        w->surf = nullptr;
+    }
+    Rect nr = from_parent(w, r);
+    offset_window(w, nr.left - w->rect().left, nr.top - w->rect().top);
+    if (w->over || w->overlays) w->top()->overlays = true;
+    if (really_visible(w)) expose(w);
+    return old->hwnd;
+}
+
 static u64 set_window_long(Call& c, Window* w, i32 index, u64 v, bool ptr, bool ansi) {
+    // 64-bit Windows rejects SetWindowLong (non-Ptr) on pointer-sized indices so a 32-bit call
+    // cannot truncate a 64-bit WndProc or handle; 32-bit WOW64 processes use 32-bit pointers.
+    if (!ptr && !g_wow && (index == -4 || index == -6 || index == -8 || index == -21)) {
+        set_last_error(c, 1413);  // ERROR_INVALID_INDEX
+        return 0;
+    }
     u64 old = 0;
     switch (index) {
     case -4: {  // GWLP_WNDPROC
@@ -1257,8 +1427,14 @@ static u64 set_window_long(Call& c, Window* w, i32 index, u64 v, bool ptr, bool 
         break;
     }
     case -6: old = w->f<u64>(wnd::hModule); w->f<u64>(wnd::hModule) = v; break;
-    case -8: {  // GWLP_HWNDPARENT: the owner of a top-level window
+    case -8: {  // GWLP_HWNDPARENT: the owner of a top-level window, the parent of a child
         Window* o = window(v);
+        if (v && !o) return 0;
+        if (w->child() && !w->top_level()) return set_parent(c, w, o ? o : desktop());
+        if (o && depends_on(o, w)) {
+            set_last_error(c, 87);
+            return 0;
+        }
         old = w->owner() ? w->owner()->hwnd : 0;
         set_link(w, wnd::spwndOwner, o);
         break;
@@ -1282,9 +1458,11 @@ static u64 set_window_long(Call& c, Window* w, i32 index, u64 v, bool ptr, bool 
         old = w->exstyle();
         struct { u32 old_style, new_style; } ss{static_cast<u32>(old), static_cast<u32>(v)};
         send_struct(c, w, 0x7C, u64(-20), ss);
+        const bool layer = w->layer();
         w->exstyle() = (ss.new_style & ~WS_EX_TOPMOST) | (static_cast<u32>(old) & WS_EX_TOPMOST);
         if (!(ss.new_style & 0x80000)) w->layered = 0, w->own_picture = false;
         relayout();
+        if (w->layer() != layer && really_visible(w)) expose(w);
         send_struct(c, w, 0x7D, u64(-20), ss);
         break;
     }
@@ -1323,23 +1501,8 @@ NTSYS(NtUserSetWindowLong) {
 NTSYS(NtUserSetParent) {
     Window* w = window(c.arg(0));
     if (!w) return 0;
-    Window* p = !c.arg(1) || c.arg32(1) == 0xFFFFFFFD ? desktop() : window(c.arg(1));
-    if (!p) return 0;
-    Window* old = w->parent();
-    if (c.arg32(1) == 0xFFFFFFFD) p = message_root();
-    if (really_visible(w)) uncover(w, w->rect());
-    Rect r = to_parent(w, w->rect());
-    unlink(w);
-    link(w, p, nullptr);
-    if (w->surf) {
-        shm_free(reinterpret_cast<u64>(w->surf));
-        w->surf = nullptr;
-    }
-    Rect nr = from_parent(w, r);
-    offset_window(w, nr.left - w->rect().left, nr.top - w->rect().top);
-    if (w->over || w->overlays) w->top()->overlays = true;
-    if (really_visible(w)) invalidate(w, nullptr, true, true);
-    return old ? old->hwnd : 0;
+    Window* p = !c.arg(1) ? desktop() : c.arg32(1) == 0xFFFFFFFD ? message_root() : window(c.arg(1));
+    return p ? set_parent(c, w, p) : 0;
 }
 
 // NtUserDefSetText(hwnd, LARGE_STRING*)

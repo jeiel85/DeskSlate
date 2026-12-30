@@ -95,6 +95,7 @@
     <string name="error_no_chooser">Walang app sa teleponong ito para sa pagpili ng mga file.</string>
     <string name="error_no_browser">Walang browser. Ito ang page: %1$s</string>
     <string name="error_setup">Huminto ang pag-set up: %1$s</string>
+    <string name="setup_killed">Isinara ng Android ang Setup sa hakbang na “%1$s”, malamang para magbakante ng memory. Isara ang ibang app, isaksak ang telepono, panatilihing nasa harap ang DeskSlate at simulan ulit ang Setup. Hindi mawawala ang na-download na.</string>
 
     <!-- The bar -->
     <string name="bar_handle">Ipakita o itago ang menu</string>
@@ -111,6 +112,10 @@
     <string name="keyboard_button">Button ng keyboard sa screen</string>
     <string name="keyboard_back">Binubuksan ng Back ng Android ang keyboard</string>
     <string name="keyboard_back_on">Binubuksan na ng Back ang keyboard. Ang Home ng Android ang paraan para umalis sa DeskSlate.</string>
+    <string name="screen_keys">Mga key sa screen</string>
+    <string name="screen_keys_place">Ilagay sa puwesto</string>
+    <string name="screen_keys_hide">Itago</string>
+    <string name="screen_keys_done">I-drag ang bawat key sa gusto mong lugar. Mag-tap para baguhin ang laki. Mag-tap dito kapag tapos na.</string>
     <string name="bar_display">Display</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Mga preset</string>
@@ -118,7 +123,12 @@
     <string name="display_scale_custom_value">Scale: %1$d%% (%2$d DPI)</string>
     <string name="display_smooth_zoom">Smooth na scaling kapag naka-zoom</string>
     <string name="display_smooth_zoom_about">Laging malinaw ang 1:1 na view. I-off ito kung gusto mo ng matatalas na pixel kahit naka-zoom in.</string>
-    <string name="display_turn">I-rotate ang desktop kasabay ng telepono</string>
+    <string name="display_stretch">I-stretch ang larawan sa buong screen</string>
+    <string name="display_stretch_about">Para sa mga larong may maliit na resolution tulad ng 640 x 480, na nag-iiwan ng itim sa mga gilid. Lalapad ang mga hugis.</string>
+    <string name="display_lies">Posisyon ng desktop</string>
+    <string name="display_landscape">Pahalang</string>
+    <string name="display_upright">Patayo</string>
+    <string name="display_turn">Ayon sa hawak sa telepono</string>
     <string name="display_clear">Iwasan ang camera at ang gesture bar</string>
     <string name="display_gpu">GPU ng telepono ang gumuguhit ng Direct3D 11: %1$s</string>
     <string name="display_no_gpu">Processor ang gumuguhit ng Direct3D, nang wala ang GPU ng telepono</string>
@@ -137,6 +147,7 @@
     <string name="bar_own_window">Buksan sa sariling window</string>
     <string name="bar_shortcut">Idagdag sa Home screen</string>
     <string name="bar_start_home">Start sa Home screen</string>
+    <string name="bar_start_listed">Start sa mga app ng Android</string>
     <string name="bar_storage">Storage ng telepono</string>
     <string name="bar_again">I-install ulit ang Windows</string>
     <string name="bar_log">Log</string>
@@ -145,6 +156,7 @@
     <string name="no_shortcuts">Hindi tumatanggap ng mga shortcut ang home screen na ito.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Laki ng pointer: %1$d%%</string>
     <string name="mouse_dock">Mga button ng mouse</string>
     <string name="mouse_dock_off">Tap: kaliwang button. Dalawang daliri: kanang button. Pindutin nang matagal: i-drag.</string>
     <string name="mouse_left">Kaliwa</string>
@@ -202,7 +214,9 @@
     <string name="report_title">Suriin muna, saka ipadala</string>
     <string name="report_github">I-save at buksan ang GitHub</string>
     <string name="report_share">Ibahagi</string>
-    <string name="report_saved">Na-save ang log</string>
+    <string name="report_what">Ano ang problema, sa ilang salita?</string>
+    <string name="report_example">Nagsasara ang Telegram pagkatapos mag-sign in</string>
+    <string name="report_program">Tungkol ito sa isang program</string>
     <string name="report_attach">Isa itong text file sa iyong telepono:\n\n%1$s\n\nPaki-attach ito sa huling field ng form sa GitHub: i-tap ang field, saka ang “Paste, drop, or click to add files”. Inalis na ang mga pangalan ng iyong mga file at ang mga web address; puwede mo itong buksan bago mo ipadala.</string>
     <string name="report_open">Buksan ang GitHub</string>
     <string name="report_copied">Nakopya ang ulat. I-paste ito sa huling field ng form.</string>
@@ -298,4 +312,33 @@
     <string name="programs_everyday">Mga pang-araw-araw na tool</string>
     <string name="program_find">Maghanap ng mga file ayon sa pangalan</string>
     <string name="kept_developer">I-disable ang mga paghihigpit sa proseso ng child</string>
+
+    <!-- About, and the wish for a star on GitHub -->
+    <string name="star_title">Gusto mo ba ang DeskSlate?</string>
+    <string name="star_why">Libre at open source ito. Ang star sa GitHub ay nagbibigay sa amin ng lakas ng loob na magpatuloy.</string>
+    <string name="star_give">Bigyan ng star ang proyekto</string>
+    <string name="star_given">Nabigyan ko na</string>
+    <string name="star_asked">Nabigyan mo na ba ng star?</string>
+    <string name="star_not_yet">Hindi pa</string>
+    <string name="star_thanks">Salamat! Malaking bagay ito sa amin.</string>
+    <string name="about">Tungkol sa DeskSlate</string>
+    <string name="about_version">Bersyon %1$s</string>
+    <string name="about_updates">Tingnan kung may bagong bersyon</string>
+    <string name="about_site">Website</string>
+    <string name="about_source">Source code sa GitHub</string>
+    <string name="about_license">Lisensya: GNU GPL 3.0</string>
+    <string name="bar_external">Panlabas na screen</string>
+    <string name="bar_external_phone">Screen ng telepono</string>
+    <string name="display_external_auto">Awtomatikong ilabas sa panlabas na display</string>
+    <string name="display_external_auto_about">Awtomatikong ipapakita ang Windows sa panlabas na monitor kapag nakakonekta, at magiging touchpad ang telepono.</string>
+    <string name="display_external_fill">Punuin ang panlabas na screen (i-stretch)</string>
+    <string name="display_external_fill_about">Ini-stretch ang desktop para mapuno ang panlabas na display nang walang itim na gilid. Kapaki-pakinabang kapag 16:9 ang signal na natatanggap ng 16:10 na monitor.</string>
+    <string name="external_none">Walang nakakonektang panlabas na display.</string>
+    <string name="external_pick">Pumili ng panlabas na display</string>
+    <string name="external_failed">Hindi maipakita ang Windows sa panlabas na screen.</string>
+    <string name="external_notif_text">Panlabas na display: %1$s</string>
+    <string name="external_return_phone">Bumalik sa telepono</string>
+    <string name="external_return_short">Telepono</string>
+    <string name="external_touchpad_title">Touchpad mode</string>
+    <string name="external_touchpad_hint">1 daliri: igalaw · Tap: click · 2 daliri: scroll / right click · Pindutin nang matagal: drag</string>
 </resources>

@@ -24,6 +24,10 @@ Android's Back closes it. Under *More* are two other ways to open it: *Keyboard 
 *Android's Back opens the keyboard*. With the latter, Android's Home leaves PocketNT. If Back is a swipe on your phone, Android takes the first one to show its
 bars, and the second opens the keyboard. With a keyboard connected, Back leaves PocketNT as before.
 
+*Keys on the screen*, also under *More*, puts single keys on the desktop, such as W, A, S and D for a game. Choose them, and *Put in place* shows them: drag
+each to where you want it, and tap it for another size. Then a key is down for as long as a finger is on it, and several work at once, also together with
+the virtual mouse. They are hidden while the menu or the keyboard is there. Choose *Keys on the screen* again for others, or to hide them.
+
 ![File Explorer on a Pixel 10 Pro](../site/static/images/explorer.jpg)
 
 ## Mouse
@@ -57,11 +61,17 @@ do that. Android keeps some shortcuts for itself; from Android 17 on, Win and Al
 itself, and the pointer is the one of the virtual mouse. Choose it again to go back. Games that keep the mouse in their window need this; a
 finger can still tap outside of it.
 
+## Game controllers
+
+A controller that is connected to the phone, by Bluetooth or USB, is an Xbox 360 controller to Windows: games find it by themselves, also
+when it is connected while they run. Up to four are. While the menu of PocketNT is open, the controller moves in that.
+Shaking works where Android can make the controller shake. Older games that only know the keyboard need a program that turns the one into the other.
+
 ## Display
 
 *Display* in the menu has the size of texts and windows, and:
 
-- *Turn the desktop with the phone*, for an upright desktop;
+- *How the desktop lies*: in landscape, in portrait, or as the phone is held;
 - *Shape of the desktop*: as the screen, or 16:9, 16:10 or 4:3 as on a PC, with black bars beside it;
 - the resolution Windows draws in: a lower one makes slow phones and games faster, and is stretched to the screen;
 - *Theme*, for the app, Start, the taskbar and the programs that ask Windows for it: as Android is, light or dark;
@@ -87,8 +97,8 @@ tiles: programs to install, the keyboard, the mouse, the display, keeping the sc
   scan until Windows is shut down. A scan of all of drive C takes more than ten minutes and makes the device warm; *Cancel* ends it at once.
 
 - **Keep the screen on** does so while PocketNT is in front. While a program plays a video the screen stays on by itself.
-- **Display** sets how large Windows draws, from 100 to 350 %, once Windows has started again. *Turn the desktop with the phone* gives an upright desktop
-  when the phone is held upright.
+- **Display** sets how large Windows draws, from 100 to 350 %, once Windows has started again. *How the desktop lies* keeps it in
+  landscape or in portrait, or turns it with the phone.
 - **Window of its own** turns a program's window into an Android window, with its own card among the recent apps.
 - **Add to Home screen** makes an icon that starts the program that way.
 - **App language** is for PocketNT's own menus and messages, from Android 13 on. Windows keeps the language it was installed in.
@@ -97,11 +107,13 @@ tiles: programs to install, the keyboard, the mouse, the display, keeping the sc
   PocketNT from other apps, and handed to them with *Open in Android* and *Share with Android* in Explorer's menu.
 - **Disc images** (`.iso`): open one in Explorer, and its files are in drive E:. It stays there until you choose *Eject* in the drive's menu or open
   another one. Leave the `.iso` where it is meanwhile. Protected video DVDs do not play.
+- **CD and DVD drives on USB** become drive E: with *USB optical drive* under *More* in the menu, which is there while one is connected. Windows
+  starts again for it. Nobody has tried this with a real drive yet.
 - **Install Windows again** gives you a new Windows, in another language if you like. What is on the desktop and in Documents,
   Downloads, Pictures, Music and Videos stays; programs and settings go.
 - **Help and feedback** → *Report a problem* shows a report about the phone and the last start of Windows. *Save and open GitHub* puts
   it into a text file in the phone's `Download/PocketNT` folder, together with the whole logs of the last three starts, to attach to an
-  issue; *Share* hands the file to another app. Names of your files and web addresses are taken out, and nothing is sent by itself.
+  issue. It asks in a few words what goes wrong, which becomes the title, and fills in the version, the phone and the language of Windows; *Share* hands the file to another app. Names of your files and web addresses are taken out, and nothing is sent by itself.
 
 ## Programs
 
@@ -113,6 +125,7 @@ Download programs with Edge, or on the phone, and open them as on a PC. Take the
 Hold PocketNT's icon and tap *Start*. It lists the programs of Windows as the desktop's Start does, with those pinned there first. A tap opens one in an Android window of its own,
 or goes back to the window it has; Windows starts for it if it does not run, and the desktop is not shown. A long press puts the
 program on the home screen. *Start on the Home screen*, in the menu below *More*, gives it an icon of its own; until 0.2.7 it had one from the beginning.
+*Start among Android's apps*, below it, shows it in the list of apps as well, as until then.
 The list comes from Start: it is there after the desktop has started once.
 
 ## Files
@@ -180,7 +193,7 @@ Since 0.2.7 it cannot install other apps, not even its own updates.
 ## New versions
 
 Once a day the app asks GitHub whether there is a new PocketNT. GitHub sees that request like a visit to its website; nothing about you or
-the phone is added to it. *Help and feedback* → *Check for a new version* turns it off.
+the phone is added to it. *Help and feedback* → *Check for a new version* turns it off. Which version you have is in the menu under *More* → *About PocketNT*.
 *Update* opens the new version's download in your browser. Open the file when it is there, and Android installs it over the old one. Windows, your programs and files stay.
 
 ## Security

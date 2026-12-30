@@ -10,9 +10,12 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string_view>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -81,17 +84,13 @@ void adapter_ids(bool gpu, u32& vendor, u32& device) {
     }
 }
 constexpr u32 kTarget = 0x100;  // the display's number
-// The display shows 60 pictures a second, by the clock: there is no other sign of the real one here.
-constexpr u64 kPicture = 1'000'000'000 / 60;
 u32 blank_lines(u32 height) { return height / 24 + 1; }
-u64 display_clock() {
-    timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return u64(t.tv_sec) * 1'000'000'000 + u64(t.tv_nsec);
-}
 
 // The GPU uses the phone's memory. Half of that is what a program may have of it: Android ends us for much more.
 u64 memory_for_pictures() { return host_memory().total / 2; }
+
+// A phone's GPU has no memory of its own. Games ask for some all the same, as a PC's sets some aside: with none, DirectDraw tells of 32 MB.
+u64 memory_aside() { return std::min<u64>(host_memory().total / 8, 1ull << 30) & ~u64{0xFFFFF}; }
 
 void put(u64 at, std::u16string_view v) {
     std::memcpy(gp<void>(at), v.data(), v.size() * 2);
@@ -115,6 +114,10 @@ namespace dxgk {
 Object::~Object() {
     u64 whole = 0;
     if (owned) AddressSpace::get().free(memory, whole, MEM_RELEASE);
+}
+std::pair<std::u16string, std::u16string> shown_adapter() {
+    const bool gpu = have_gpu();
+    return {adapter_name(gpu), gpu ? u"POCKETNT" : u"BASICRENDER"};
 }
 std::mutex g_mu;
 std::condition_variable g_work_done;
@@ -232,9 +235,19 @@ NTSYS(NtGdiDdDDIQueryAdapterInfo) {
         if (gpu && *gp<u32>(data) > 2) return 0xC000000F;  // for Direct3D 10 and 11 only. STATUS_NO_SUCH_FILE
         put(data + 4, gpu ? u"C:\\Windows\\System32\\pntd3d.dll" : u"C:\\Windows\\System32\\d3d10warp.dll");
         return st::SUCCESS;
+    case 2: {  // UMOPENGLINFO {name[260], version, flags}: what opengl32.dll loads for OpenGL after 1.1
+        if (size < 0x210) return st::BUFFER_TOO_SMALL;
+        ResolvedPath rp;
+        if (!nt_success(resolve_nt_path(u"\\??\\C:\\Windows\\System32\\pntgl.dll", rp)) || !rp.exists) return 0xC000000F;  // STATUS_NO_SUCH_FILE
+        put(data, u"C:\\Windows\\System32\\pntgl.dll");
+        gp<u32>(data + 0x208)[0] = 1;
+        gp<u32>(data + 0x208)[1] = 1;  // it describes and sets pixel formats, and swaps, without GDI
+        return st::SUCCESS;
+    }
     case 3: {  // GETSEGMENTSIZE {dedicated video, dedicated system, shared}
         if (size < 0x18) return st::BUFFER_TOO_SMALL;
-        gp<u64>(data)[0] = gp<u64>(data)[1] = 0;
+        gp<u64>(data)[0] = memory_aside();
+        gp<u64>(data)[1] = 0;
         gp<u64>(data)[2] = memory_for_pictures();
         return st::SUCCESS;
     }
@@ -263,8 +276,8 @@ NTSYS(NtGdiDdDDIQueryAdapterInfo) {
         *gp<Mode>(data + 4) = mode_of(screen_w(), screen_h(), display().mode_bits == 16 ? 23 /*R5G6B5*/ : 21 /*A8R8G8B8*/);
         return st::SUCCESS;
     case 11: case 55: return number(0);     // CHECKDRIVERUPDATESTATUS: no driver is being replaced
-    case 13: return number(2000);           // DRIVERVERSION: WDDM 2.0, as the driver interfaces of both do
-    case 56: return number(2000);           // the same of what draws: Task Manager lists a GPU from 2.0 on
+    case 13: return number(gpu ? 3000 : 2000);  // DRIVERVERSION: WDDM 3.0 on GPU, 2.0 on WARP
+    case 56: return number(gpu ? 3000 : 2000);  // DRIVERVERSION_RENDER: Task Manager lists a GPU from 2.0 on
     case 15: case 57: return number(gpu ? 0x3 : 0x5);   // ADAPTERTYPE: renders, and shows or is software
     case 17:  // WDDM_1_2_CAPS {preemption of graphics and of compute, flags: 0x20 software bitmaps}
         if (size < 12) return st::BUFFER_TOO_SMALL;
@@ -285,6 +298,7 @@ NTSYS(NtGdiDdDDIQueryAdapterInfo) {
             want.push_back(c);
         }
         want = upcase(want);
+        PN_TRACE("    query registry type=%u name=%s", query_type, narrow(want).c_str());
         const u64 out = data + 0x220;
         const u32 room = size - 0x220;
         auto answer = [&](const std::u16string& value) -> NTSTATUS {
@@ -306,6 +320,7 @@ NTSYS(NtGdiDdDDIQueryAdapterInfo) {
                 return answer(adapter_name(gpu));
             if (want == u"PROVIDERNAME") return answer(u"PocketNT");
             if (want == u"DRIVERVERSION") return answer(driver_version);
+            if (want == u"DRIVERDATE") return answer(u"1-1-2026");
             if (want == u"MATCHINGDEVICEID")
                 return answer(gpu ? u"ROOT\\POCKETNT\\0000" : u"ROOT\\BASICRENDER\\0000");
             if (want == u"HARDWAREINFORMATION.BIOSSTRING") {
@@ -324,19 +339,44 @@ NTSYS(NtGdiDdDDIQueryAdapterInfo) {
         if (size < 0x50) return st::BUFFER_TOO_SMALL;
         put(data, gpu ? u"{504E5400-0001-4000-8000-000000000002}" : u"{504E5400-0001-4000-8000-000000000001}");
         return st::SUCCESS;
-    case 61: case 62:  // NODEPERFDATA, ADAPTERPERFDATA: no clocks or temperatures to tell
+    case 61:  // NODEPERFDATA: clocks and utilization come from PCW
         std::memset(gp<void>(data), 0, size);
         return st::SUCCESS;
+    case 62: {  // ADAPTERPERFDATA {PhysicalAdapterIndex@0, ..., Temperature@0x38 (deci-Celsius)}
+        if (size < 0x40) return st::BUFFER_TOO_SMALL;
+        const u32 temp = gpu ? host_gpu_temp_deci_c() : 0;
+        if (!temp) return st::NOT_SUPPORTED;
+        std::memset(gp<void>(data + 4), 0, size - 4);
+        *gp<u32>(data + 0x38) = temp;
+        return st::SUCCESS;
+    }
     case 65: case 66:  // DRIVER_DESCRIPTION
         if (size < 0x2000) return st::BUFFER_TOO_SMALL;
         put(data, adapter_name(gpu));
         return st::SUCCESS;
     // What later driver models can do besides, overlays and flips: none of it.
-    case 19: case 20: case 22: case 23: case 25: case 27: case 28: case 38: case 39: case 40: case 43: case 44: case 45: case 46:
+    case 19: case 20: case 22: case 23: case 26: case 27: case 28: case 38: case 39: case 40: case 43: case 44: case 45: case 46:
     case 58: case 59: case 68: case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77: case 80: case 81:
         std::memset(gp<void>(data), 0, size);
         return st::SUCCESS;
     case 24: return number(4);              // how the GPU addresses memory: each process has its own addresses
+    case 25: {                              // NODEMETADATA: {NodeOrdinalAndAdapterIndex, DXGK_NODEMETADATA} (78 bytes)
+        if (size < 0x4E) return st::BUFFER_TOO_SMALL;
+        const u32 node = *gp<u32>(data) & 0xFFFF;
+        if (node >= 3) return st::INVALID_PARAMETER;
+        std::memset(gp<void>(data + 4), 0, 0x4A);
+        // DXGK_ENGINE_TYPE: 1 = 3D, 6 = Copy, 0 = Other (Compute)
+        static constexpr u32 kEngineTypes[3] = {1, 6, 0};
+        static constexpr const char16_t* kEngineNames[3] = {u"3D", u"Copy", u"Compute"};
+        *gp<u32>(data + 4) = kEngineTypes[node];
+        put(data + 8, kEngineNames[node]);
+        *gp<u8>(data + 0x4C) = 1;  // GpuMmuSupported
+        return st::SUCCESS;
+    }
+    case 29:                                // ADAPTERADDRESS: {BusNumber, DeviceNumber, FunctionNumber}
+        if (size < 12) return st::BUFFER_TOO_SMALL;
+        std::memset(gp<void>(data), 0, 12);
+        return st::SUCCESS;
     case 30: return number(1);              // PHYSICALADAPTERCOUNT
     case 31:                                // PHYSICALADAPTERDEVICEIDS {index, vendor, device, ...}
         if (size < 0x1C) return st::BUFFER_TOO_SMALL;
@@ -346,6 +386,84 @@ NTSYS(NtGdiDdDDIQueryAdapterInfo) {
     }
     PN_INFO("[dxgk] adapter info %u (%u bytes) is not known", type, size);
     return st::INVALID_PARAMETER;
+}
+
+// D3DKMT_QUERYSTATISTICS {Type@0, AdapterLuid@4, hProcess@0x10, QueryResult@0x18}
+NTSYS(NtGdiDdDDIQueryStatistics) {
+    const u64 p = c.arg(0);
+    if (!p || !is_luid(gp<u32>(p + 4))) return st::INVALID_PARAMETER;
+    const u32 type = *gp<u32>(p);
+    const bool gpu = *gp<u32>(p + 4) == kGpuLuidLow;
+    PN_TRACE("    query statistics type=%u gpu=%d", type, gpu);
+    const u64 res = p + 0x18;
+    switch (type) {
+    case 0:   // D3DKMT_QUERYSTATISTICS_ADAPTER
+    case 11:  // D3DKMT_QUERYSTATISTICS_ADAPTER2
+        std::memset(gp<void>(res), 0, 0x100);
+        gp<u32>(res)[0] = 2;             // NbSegments (1 local + 1 shared)
+        gp<u32>(res)[1] = gpu ? 3 : 1;   // NodeCount (3D, Copy, Compute)
+        gp<u32>(res)[2] = gpu ? 1 : 0;   // VidPnSourceCount
+        gp<u32>(res)[3] = 1;             // VSyncEnabled
+        return st::SUCCESS;
+    case 10: {  // D3DKMT_QUERYSTATISTICS_PHYSICAL_ADAPTER -> starts with D3DKMT_ADAPTER_PERFDATA
+        std::memset(gp<void>(res), 0, 0x60);
+        if (gpu) {
+            if (const u32 temp = host_gpu_temp_deci_c()) *gp<u32>(res + 0x38) = temp;
+        }
+        return st::SUCCESS;
+    }
+    case 3:   // D3DKMT_QUERYSTATISTICS_SEGMENT
+    case 12:  // D3DKMT_QUERYSTATISTICS_SEGMENT2
+    case 16: {  // D3DKMT_QUERYSTATISTICS_SEGMENT_USAGE
+        std::memset(gp<void>(res), 0, 0x60);
+        u64 committed = 0;
+        if (gpu) {
+            for (const auto& st : gpu_stats_snapshot()) committed += st.dedicated_bytes + st.shared_bytes;
+        }
+        gp<u64>(res)[0] = memory_for_pictures();  // CommitLimit
+        gp<u64>(res)[1] = committed;              // BytesCommitted
+        gp<u64>(res)[2] = committed;              // BytesResident
+        return st::SUCCESS;
+    }
+    case 5:   // D3DKMT_QUERYSTATISTICS_NODE
+    case 6:   // D3DKMT_QUERYSTATISTICS_PROCESS_NODE
+    case 18:  // D3DKMT_QUERYSTATISTICS_NODE2
+    case 19: {  // D3DKMT_QUERYSTATISTICS_PROCESS_NODE2
+        std::memset(gp<void>(res), 0, 0x40);
+        if (gpu) {
+            // Input union starts at +0x320: NodeId (u32) for v1, or {PhysicalAdapterIndex:16, NodeOrdinal:16} for v2.
+            const u32 raw = *gp<u32>(p + 0x320);
+            const u32 node = (type == 18 || type == 19) ? ((raw >> 16) ? (raw >> 16) : (raw & 0xFFFF)) : raw;
+            if (node < 3) {
+                u64 total_100ns = 0;
+                for (const auto& st : gpu_stats_snapshot()) total_100ns += st.engine_100ns[node];
+                *gp<u64>(res) = total_100ns;
+            }
+        }
+        return st::SUCCESS;
+    }
+    default:
+        std::memset(gp<void>(res), 0, 0x60);
+        return st::SUCCESS;
+    }
+}
+
+// D3DKMT_ENUMPROCESSES {AdapterLuid@0, pProcessIdBuffer@8, ProcessCount@0x10}
+NTSYS(NtDxgkEnumProcesses) {
+    const u64 p = c.arg(0);
+    if (!p || !is_luid(gp<u32>(p))) return st::INVALID_PARAMETER;
+    const bool gpu = *gp<u32>(p) == kGpuLuidLow;
+    const u64 out_buf = *gp<u64>(p + 8);
+    u32& count = *gp<u32>(p + 0x10);
+    std::vector<u32> pids;
+    if (gpu) {
+        for (const auto& st : gpu_stats_snapshot()) pids.push_back(st.pid);
+    }
+    const u32 room = count;
+    count = static_cast<u32>(pids.size());
+    if (!out_buf || room < count) return count ? st::BUFFER_TOO_SMALL : st::SUCCESS;
+    if (count) std::memcpy(gp<void>(out_buf), pids.data(), count * sizeof(u32));
+    return st::SUCCESS;
 }
 
 // --- the display configuration (wingdi.h, DISPLAYCONFIG_*): one path, from the adapter's source 0
@@ -613,11 +731,12 @@ NTSYS(NtGdiDdDDIQueryVideoMemoryInfo) {
         for (auto& [h, o] : g_objects)
             if (o->type == Object::Allocation) used += o->size;
     }
-    const bool shared = *gp<u32>(p + 0xC) == 1;  // the adapter has no memory of its own
-    gp<u64>(p + 0x10)[0] = shared ? total : 0;
-    gp<u64>(p + 0x10)[1] = shared ? used : 0;
+    // Local, 0, and the rest, 1. Where processor and GPU have the same memory, all of it is local.
+    const bool local = *gp<u32>(p + 0xC) == 0;
+    gp<u64>(p + 0x10)[0] = local ? total : 0;
+    gp<u64>(p + 0x10)[1] = local ? used : 0;
     gp<u64>(p + 0x10)[2] = 0;
-    gp<u64>(p + 0x10)[3] = shared ? total / 2 : 0;
+    gp<u64>(p + 0x10)[3] = local ? total / 2 : 0;
     return st::SUCCESS;
 }
 
@@ -640,10 +759,6 @@ NTSYS(NtGdiDdDDIShareObjects) {
         if (it == g_objects.end()) return st::INVALID_PARAMETER;
         o->objects.push_back(it->second);
     }
-    if (c.th && !o->objects.empty()) {
-        const auto& first = o->objects[0];
-        c.th->shared_picture = first->type == Object::Resource && !first->whole.empty() ? first->whole[0] : first;
-    }
     put_word(c.arg(4), handles().insert(o, c.arg32(3)));
     return st::SUCCESS;
 }
@@ -662,52 +777,121 @@ NTSYS(NtUserHwndQueryRedirectionInfo) {
     return 0;
 }
 
+static timespec timespec_of(u64 clock) { return {time_t(clock / 1'000'000'000), long(clock % 1'000'000'000)}; }
+
+// Lets a program draw that many more frames. A frame that is to be seen for some pictures of the display keeps its place that
+// long, and the program waits for one when it has none left. Its frame is on the screen already, and one that comes late
+// takes nothing from the next: programs that are a little slower than the display are not held back to half its pace.
+// Returns until when the frame is to be seen.
+static u64 give_back(std::vector<std::shared_ptr<Semaphore>> places, u64 chain, u32 pictures) {
+    auto let_go = [](const std::vector<std::shared_ptr<Semaphore>>& all) {
+        std::lock_guard lk(wait_mutex());
+        for (auto& s : all) s->add(1, nullptr);
+    };
+    if (!pictures) return let_go(places), 0;
+    static auto& mu = *new std::mutex;  // never destroyed: the thread goes on
+    static auto& cv = *new std::condition_variable;
+    static auto& kept = *new std::multimap<u64, std::vector<std::shared_ptr<Semaphore>>>;  // until when
+    static auto& last = *new std::map<u64, u64>;  // when each swap chain's newest frame has been seen
+    static bool there = false;
+    std::lock_guard lk(mu);
+    const u64 now = display_clock();
+    if (last.size() > 32) std::erase_if(last, [&](auto& l) { return l.second < now; });
+    u64& until = last[chain];
+    until = std::max(now, until + pictures * kPicture);
+    const u64 seen = until;
+    if (places.empty()) return seen;
+    kept.emplace(seen, std::move(places));
+    cv.notify_one();
+    if (std::exchange(there, true)) return seen;
+    std::thread([let_go] {
+        std::unique_lock lk(mu);
+        for (;;) {
+            if (kept.empty()) {
+                cv.wait(lk);
+            } else if (const u64 at = kept.begin()->first; at > display_clock()) {
+                // Not cv.wait_for: for Android 10 that is until a time of the clock on the wall, which can be set back.
+                const timespec t = timespec_of(at);
+                pthread_cond_timedwait_monotonic_np(cv.native_handle(), mu.native_handle(), &t);
+            } else {
+                auto places = std::move(kept.begin()->second);
+                kept.erase(kept.begin());
+                lk.unlock();
+                let_go(places);
+                lk.lock();
+            }
+        }
+    }).detach();
+    return seen;
+}
+
+static void sleep_until(u64 clock) {
+    const timespec t = timespec_of(clock);
+    while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, nullptr) == EINTR) {}
+}
+
 // The frame of a flip model swap chain is used up: another one may come, and the program may draw on this
 // one's texture again. Direct3D 12 waits for that by a shared fence {value@0x1E0, handle@0x1F8}.
-// How many frames a device may have under way is counted by a semaphore: PresentLimitSemaphore@0x160. For a
-// swap chain of DirectComposition nothing is there, although the system calls show a wait for the semaphore just
-// before, on the same thread (th; null for other swap chains). Without it every frame after the third would wait for two seconds.
-static void frame_done(u64 p, Thread* th) {
+// How many frames a device may have under way is counted by a semaphore: PresentLimitSemaphore@0x160. Often nothing is
+// there, for a window's swap chain too, although Direct3D has waited for the semaphore just before, on the same thread.
+// Without it every frame after the third would wait for two seconds.
+// With a driver of a GPU, DXGI leaves it to the present to wait for a place: until when, for the caller, who has locks.
+constexpr u32 kFrames = 3, kMostFrames = 16;  // under way: as a device has it from the start, and at the most
+static u64 frame_done(u64 p) {
     NTSTATUS s;
+    std::vector<std::shared_ptr<Semaphore>> places;
     if (u64 h = *gp<u64>(p + 0x1F8))
         if (auto o = ref_as<Shared>(h, pn::ObjType::Graphics, s))
             for (auto& f : o->objects)
                 if (f->type == Object::Fence) signal(f, *gp<u64>(p + 0x1E0));
-    if (u64 h = *gp<u64>(p + 0x160))
-        if (auto sem = ref_as<Semaphore>(h, pn::ObjType::Semaphore, s)) {
-            std::lock_guard lk(wait_mutex());
-            sem->add(1, nullptr);
-        }
-    if (auto slot = th ? std::move(th->frame_slot) : nullptr; slot && !*gp<u64>(p + 0x160)) {
-        std::lock_guard lk(wait_mutex());
-        slot->add(1, nullptr);
-    }
-    if (*gp<u32>(p + 0x168) == 2) frame_shown(*gp<u64>(p + 0x180));
+    const u64 h = *gp<u64>(p + 0x160);
+    const auto named = h ? ref_as<Semaphore>(h, pn::ObjType::Semaphore, s) : nullptr;
+    const auto slot = std::move(t_self->frame_slot);
+    if (named) places.push_back(named);
+    else if (slot && !h) places.push_back(slot);
+    // The program has waited for a place already, before it drew. If the present names one, another semaphore is the program's own.
+    bool waited = slot && (!h || slot == named);
+    const bool chain = *gp<u32>(p + 0x168) == 2;
+    if (chain)
+        if (auto place = frame_slot_of(*gp<u64>(p + 0x180))) places.push_back(place), waited = true;
+    // How many pictures of the display the frame is to be seen: in the token, or beside the flags for the whole screen.
+    u32 interval = chain ? *gp<u32>(p + 0x1A0) : *gp<u32>(p + 0x58) & 4 ? *gp<u32>(p + 0x54) : 0;
+    if (interval > 4) interval = 0;
+    // One without a window is known by its surface, for which it can have a handle with each buffer.
+    u64 whose = *gp<u64>(p + 8);
+    if (auto f = !whose && chain ? shown_frame(*gp<u64>(p + 0x180)) : nullptr) whose = 1ull << 63 | f->surface;
+    const u64 seen = give_back(std::move(places), whose, interval);
+    // The object of a chain may be there and the program not wait for it: then it has more under way than there are places.
+    return interval ? seen - std::min(seen, (waited ? kMostFrames : kFrames - 1) * interval * kPicture) : 0;
 }
 
 // Memory for a frame, of an earlier one of the same size if there is one: new memory for each has to be cleared by
-// Linux first, a page at a time.
-static std::shared_ptr<Frame> new_frame(size_t pixels) {
+// Linux first, a page at a time. Best one of the same surface: `has` is which picture is still in it.
+static std::shared_ptr<Frame> new_frame(size_t pixels, u64 surface, Stamp& has) {
+    struct Spare {
+        std::vector<u32> pixels;
+        Stamp stamp;
+    };
     static auto& mu = *new std::mutex;  // never destroyed: frames may outlive everything
-    static auto& spare = *new std::vector<std::vector<u32>>;
+    static auto& spare = *new std::vector<Spare>;
     auto f = std::shared_ptr<Frame>(new Frame, [](Frame* old) {
         if (!old->pixels.empty()) {
             std::lock_guard lk(mu);
             if (spare.size() >= 4) spare.erase(spare.begin());
-            spare.push_back(std::move(old->pixels));
+            spare.push_back({std::move(old->pixels), old->stamp()});
         }
         delete old;
     });
-    if (!pixels) return f;
     {
         std::lock_guard lk(mu);
-        for (auto& s : spare)
-            if (s.size() == pixels) {
-                f->pixels = std::move(s);
-                std::swap(s, spare.back());
-                spare.pop_back();
-                break;
-            }
+        auto best = spare.end();
+        for (auto s = spare.begin(); s != spare.end(); ++s)
+            if (s->pixels.size() == pixels && (best == spare.end() || (s->stamp.surface == surface && (best->stamp.surface != surface || s->stamp.serial > best->stamp.serial)))) best = s;
+        if (best != spare.end()) {
+            f->pixels = std::move(best->pixels);
+            has = best->stamp;
+            spare.erase(best);
+        }
     }
     f->pixels.resize(pixels);
     return f;
@@ -750,44 +934,38 @@ static void to_8_bits(const decltype(Object::what)& a, u64 memory, std::vector<u
     }
 }
 
-std::shared_ptr<Frame> live_frame(const std::shared_ptr<Object>& allocation) {
-    if (!allocation || allocation->type != Object::Allocation || !allocation->memory) return nullptr;
-    auto f = new_frame(0);
-    f->width = static_cast<i32>(allocation->what.width);
-    f->height = static_cast<i32>(allocation->what.height);
-    f->source = allocation;
-    f->live = gp<u8>(allocation->memory);
-    f->pitch = allocation->what.pitch;
-    return f;
-}
-
 // A present to DirectComposition. The token at 0x168 {model, ...} says how: 2 is a frame of a swap
-// chain {fence value@0x178, surface handle@0x180}, 7 the end of drawing on the surfaces' texture.
-static NTSTATUS present_composed(Thread* th, u64 p, u32 flags, const std::shared_ptr<Object>& src, bool rgba, const std::vector<u32>& made) {
+// chain {fence value@0x178, surface handle@0x180}, 7 the end of drawing on textures that surfaces are in: a commit follows.
+static NTSTATUS present_composed(u64 p, u32 flags, const std::shared_ptr<Object>& src, bool rgba, const std::vector<u32>& made) {
     u32 model = *gp<u32>(p + 0x168);
-    if (model == 7) {
-        show_texture(live_frame(src));
-        return st::SUCCESS;
-    }
+    if (model == 7) return st::SUCCESS;
     if (model != 2) {
         PN_INFO("[dxgk] present flags %x with token model %u is not supported", flags, model);
         return st::NOT_SUPPORTED;
     }
     auto& a = src->what;
-    auto f = new_frame(size_t(a.width) * a.height);
+    const auto last = shown_frame(*gp<u64>(p + 0x180));
+    Stamp has;
+    auto f = new_frame(size_t(a.width) * a.height, last ? last->surface : 0, has);
     f->width = static_cast<i32>(a.width);
     f->height = static_cast<i32>(a.height);
     // The program may have drawn only some rectangles {count@0x494, up to 16 of them}; the rest stays as it was.
     std::vector<Rect> parts{{0, 0, f->width, f->height}};
     if (u32 n = *gp<u32>(p + 0x494); n && n <= 16) {
-        auto last = shown_frame(*gp<u64>(p + 0x180));
         if (last && last->width == f->width && last->height == f->height && !last->pixels.empty()) {
-            f->pixels = last->pixels;
             parts.assign(gp<Rect>(p + 0x498), gp<Rect>(p + 0x498) + n);
+            // What the memory has of the last one is not to be copied, nor what is drawn now, as all of a page that scrolls.
+            Rect old = last->changed_since(has);
+            for (auto& r : parts)
+                if (r.left <= old.left && r.top <= old.top && r.right >= old.right && r.bottom >= old.bottom) old = Rect{};
+            for (i32 y = old.top; y < old.bottom; ++y)
+                std::copy_n(last->pixels.data() + size_t(y) * a.width + old.left, old.width(), f->pixels.data() + size_t(y) * a.width + old.left);
         }
     }
+    Rect changed;
     for (Rect r : parts) {
         r = intersect(r, {0, 0, f->width, f->height});
+        changed = unite(changed, r);
         for (i32 y = r.top; y < r.bottom; ++y) {
             const u32* in = made.empty() ? gp<u32>(src->memory + u64(y) * a.pitch) : made.data() + size_t(y) * a.width;
             u32* out = f->pixels.data() + size_t(y) * a.width;
@@ -797,8 +975,8 @@ static NTSTATUS present_composed(Thread* th, u64 p, u32 flags, const std::shared
         }
     }
     f->opaque = a.format == 88;
-    if (!show_frame(*gp<u64>(p + 0x180), f)) return st::INVALID_HANDLE;
-    frame_done(p, th);
+    if (!show_frame(*gp<u64>(p + 0x180), f, changed)) return st::INVALID_HANDLE;
+    sleep_until(frame_done(p));
     return st::SUCCESS;
 }
 
@@ -841,23 +1019,45 @@ NTSYS(NtGdiDdDDIPresent) {
     if (other_bits) to_8_bits(a, src->memory, made);
     // A flip without a window and without a token is of a program that has the whole screen for itself.
     const bool whole = (flags & 4) && !*gp<u64>(p + 8) && !*gp<u32>(p + 0x168);
-    if (!(flags & 1) && !*gp<u64>(p + 8) && !whole) return present_composed(c.th, p, flags, src, rgba, made);  // not Blt
-    UserGuard lock;
+    if (!(flags & 1) && !*gp<u64>(p + 8) && !whole) return present_composed(p, flags, src, rgba, made);  // not Blt
+    std::optional<UserGuard> lock(std::in_place);
     Window* w = whole ? whole_screen_window() : window(*gp<u64>(p + 8));
-    if (!w && whole) return frame_done(p, nullptr), st::SUCCESS;  // minimized: nobody sees it
-    if (!w) return st::INVALID_PARAMETER;
+    if (!w && !whole) return st::INVALID_PARAMETER;
+    auto done = [&] {
+        const u64 until = flags & 1 ? 0 : frame_done(p);
+        lock.reset();
+        sleep_until(until);
+        return st::SUCCESS;
+    };
+    if (!w) return done();  // minimized: nobody sees it
     if (!(flags & 0x40)) to = Rect{0, 0, w->client().width(), w->client().height()};  // DstRectValid
     if (!(flags & 0x80)) from = Rect{0, 0, static_cast<i32>(a.width), static_cast<i32>(a.height)};  // SrcRectValid
+    // The token of a swap chain that flips: the colour beside the frame {r, g, b, a}@0x1E4, which is there only where the frame
+    // is not stretched to the window, the part of the texture that is the frame@0x444, and how large to show it@0x454.
+    Rect beside{};
+    if (!(flags & 0xC1) && !whole && *gp<u32>(p + 0x168) == 2) {
+        const Rect part = intersect(*gp<Rect>(p + 0x444), from);
+        const i32 cx = *gp<i32>(p + 0x454), cy = *gp<i32>(p + 0x458);
+        if (!part.empty()) from = part;
+        if (*gp<float>(p + 0x1F0) > 0 && cx > 0 && cy > 0) beside = to, to = Rect{0, 0, cx, cy};
+    }
     auto b = std::make_shared<Bitmap>();
     b->width = static_cast<i32>(a.width);
     b->height = static_cast<i32>(a.height);
     b->dib_bits = other_bits ? reinterpret_cast<u64>(made.data()) : src->memory;
     b->dib_stride = other_bits ? static_cast<i32>(a.width * 4) : a.pitch;
     u64 h = window_dc(w, false);
-    if (auto d = dc_get(h)) put_frame(*d, to, *b, from, rgba);
+    if (auto d = dc_get(h)) {
+        put_frame(*d, to, *b, from, rgba);
+        if (beside.right > to.right || beside.bottom > to.bottom) {
+            u32 color = 0xFF;
+            for (u32 i = 0; i < 3; ++i) color = color << 8 | static_cast<u32>(std::clamp(gp<float>(p + 0x1E4)[i], 0.0f, 1.0f) * 255 + 0.5f);
+            fill(*d, {to.right, 0, beside.right, beside.bottom}, color);
+            fill(*d, {0, to.bottom, std::min(to.right, beside.right), beside.bottom}, color);
+        }
+    }
     release_dc(h);
-    if (!(flags & 1)) frame_done(p, nullptr);  // a window's swap chain names its semaphore
-    return st::SUCCESS;
+    return done();
 }
 
 // D3DKMT_GETSCANLINE {hAdapter, source, in the vertical blank:8 @8 out, line@0xC out}: Direct3D 9 asks until
@@ -879,8 +1079,7 @@ NTSYS(NtGdiDdDDIWaitForVerticalBlankEvent) {
     if (!p || !is_adapter(*gp<u32>(p)) || *gp<u32>(p + 8)) return st::INVALID_PARAMETER;
     const u64 now = display_clock(), height = static_cast<u64>(screen()->height), all = height + blank_lines(u32(height));
     const u64 blank = now / kPicture * kPicture + kPicture * height / all, until = blank > now ? blank : blank + kPicture;
-    timespec t{time_t(until / 1'000'000'000), long(until % 1'000'000'000)};
-    while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, nullptr) == EINTR) {}
+    sleep_until(until);
     return st::SUCCESS;
 }
 
@@ -982,7 +1181,9 @@ NTSYS(NtGdiDdDDIEscape) {
 // D3DKMT_ISFEATUREENABLED {hAdapter, FeatureId, Result {Version:16, flags:16}}
 NTSYS(NtDxgkIsFeatureEnabled) {
     if (!c.arg(0)) return st::INVALID_PARAMETER;
-    *gp<u32>(c.arg(0) + 8) = 0;
+    const u32 fid = *gp<u32>(c.arg(0) + 4);
+    // 0x10000000: DXGK_FEATURE_QUERYSTATISTICS_EXTENSIONS (DXCore WDDM 3.x engine & memory stats)
+    *gp<u32>(c.arg(0) + 8) = (fid == 0x10000000u) ? 0x00010001u : 0u;
     return st::SUCCESS;
 }
 
@@ -991,5 +1192,102 @@ NTSYS(NtDxgkGetProperties) { return st::NOT_SUPPORTED; }
 NTSYS(NtDxgkSetProperties) { return st::NOT_SUPPORTED; }
 
 NTSYS(NtGdiDdDDISetProcessDeviceRemovalSupport) { return st::SUCCESS; }
+
+namespace {
+struct GpuSessionStats {
+    static constexpr u32 kMaxProcs = 64;
+    ShmLock lock;
+    GpuProcessStats procs[kMaxProcs];
+};
+
+GpuSessionStats& gpu_stats() { return shared_state<GpuSessionStats>(SLOT_GPU_STATS); }
+
+GpuProcessStats* find_or_add_proc_locked(GpuSessionStats& st, u32 pid) {
+    if (!pid) return nullptr;
+    GpuProcessStats* free_slot = nullptr;
+    for (u32 i = 0; i < GpuSessionStats::kMaxProcs; ++i) {
+        if (st.procs[i].pid == pid) return &st.procs[i];
+        if (!st.procs[i].pid && !free_slot) free_slot = &st.procs[i];
+    }
+    if (!free_slot) {
+        for (u32 i = 0; i < GpuSessionStats::kMaxProcs; ++i) {
+            if (!process_alive(st.procs[i].pid)) {
+                st.procs[i] = {};
+                free_slot = &st.procs[i];
+                break;
+            }
+        }
+    }
+    if (free_slot) {
+        *free_slot = {};
+        free_slot->pid = pid;
+    }
+    return free_slot;
+}
+}  // namespace
+
+bool gpu_enabled() { return have_gpu(); }
+u32 gpu_luid_low() { return kGpuLuidLow; }
+u32 gpu_luid_high() { return kLuidHigh; }
+
+void gpu_stats_add_memory(u32 pid, u64 dedicated, u64 shared, u64 committed) {
+    if (!pid || (!dedicated && !shared && !committed)) return;
+    GpuSessionStats& st = gpu_stats();
+    st.lock.lock();
+    if (GpuProcessStats* p = find_or_add_proc_locked(st, pid)) {
+        p->dedicated_bytes += dedicated;
+        p->shared_bytes += shared;
+        p->committed_bytes += committed;
+    }
+    st.lock.unlock();
+}
+
+void gpu_stats_sub_memory(u32 pid, u64 dedicated, u64 shared, u64 committed) {
+    if (!pid || !session_has(SLOT_GPU_STATS)) return;
+    GpuSessionStats& st = gpu_stats();
+    st.lock.lock();
+    for (u32 i = 0; i < GpuSessionStats::kMaxProcs; ++i) {
+        if (st.procs[i].pid != pid) continue;
+        st.procs[i].dedicated_bytes = st.procs[i].dedicated_bytes > dedicated ? st.procs[i].dedicated_bytes - dedicated : 0;
+        st.procs[i].shared_bytes = st.procs[i].shared_bytes > shared ? st.procs[i].shared_bytes - shared : 0;
+        st.procs[i].committed_bytes = st.procs[i].committed_bytes > committed ? st.procs[i].committed_bytes - committed : 0;
+        break;
+    }
+    st.lock.unlock();
+}
+
+void gpu_stats_add_time(u32 pid, u32 engine, u64 time_100ns) {
+    if (!pid || engine >= 3 || !time_100ns) return;
+    GpuSessionStats& st = gpu_stats();
+    st.lock.lock();
+    if (GpuProcessStats* p = find_or_add_proc_locked(st, pid)) p->engine_100ns[engine] += time_100ns;
+    st.lock.unlock();
+}
+
+void gpu_stats_process_gone(u32 pid) {
+    if (!pid || !session_has(SLOT_GPU_STATS)) return;
+    GpuSessionStats& st = gpu_stats();
+    st.lock.lock();
+    for (u32 i = 0; i < GpuSessionStats::kMaxProcs; ++i)
+        if (st.procs[i].pid == pid) st.procs[i] = {};
+    st.lock.unlock();
+}
+
+std::vector<GpuProcessStats> gpu_stats_snapshot() {
+    std::vector<GpuProcessStats> out;
+    if (!session_has(SLOT_GPU_STATS)) return out;
+    GpuSessionStats& st = gpu_stats();
+    st.lock.lock();
+    for (u32 i = 0; i < GpuSessionStats::kMaxProcs; ++i) {
+        if (!st.procs[i].pid) continue;
+        if (!process_alive(st.procs[i].pid)) {
+            st.procs[i] = {};
+            continue;
+        }
+        out.push_back(st.procs[i]);
+    }
+    st.lock.unlock();
+    return out;
+}
 
 }  // namespace pn::win32k

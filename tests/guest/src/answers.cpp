@@ -146,6 +146,15 @@ static void classes() {
     SetLastError(0);
     SetClassLongW(h, 8, 1);
     printf("past the end: %lu\n", GetLastError());
+    SetLastError(0);
+    LONG r_wnd = SetWindowLongW(h, GWLP_USERDATA, 0x12345678);
+    DWORD e_wnd = GetLastError();
+    SetLastError(0);
+    DWORD r_cls = SetClassLongW(h, GCLP_MENUNAME, 0x12345678);
+    DWORD e_cls = GetLastError();
+    SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)0x123456789ABCDEF0ll);
+    printf("64-bit longs: wnd %ld/%lu, cls %lu/%lu, ptr %llx\n", r_wnd, e_wnd, r_cls, e_cls,
+           (unsigned long long)GetWindowLongPtrW(h, GWLP_USERDATA));
     HDC dc = CreateCompatibleDC(0);
     printf("graphics mode: %d, then %d\n", SetGraphicsMode(dc, GM_ADVANCED), GetGraphicsMode(dc));
     DestroyWindow(h);
@@ -186,6 +195,16 @@ static void numbers() {
     each(list[0], [&](ULONGLONG id, ULONGLONG began) {
         each(list[1], [&](ULONGLONG id2, ULONGLONG began2) { if (id == id2) ++all, same += began == began2; }); });
     printf("processes keep the time they began: %s\n", all && same == all ? "yes" : "no");
+    // Behind the threads: what kind of process it is, and its name after that.
+    int kinds = 0, behind = 0, processes = 0;
+    for (char* e = list[1];; e += *(ULONG*)e) {
+        char* more = e + 0x100 + *(ULONG*)(e + 4) * 0x50;
+        const ULONG kind = *(ULONG*)(more + 0x30) >> 1 & 15;
+        const char* name = (const char*)((UNICODE_STRING*)(e + 0x38))->Buffer;
+        ++processes, kinds += kind == (*(ULONGLONG*)(e + 0x50) == 4 ? 1u : 0u), behind += !name || name >= more + 0x170;
+        if (!*(ULONG*)e) break;
+    }
+    printf("processes say what kind they are: %s\n", processes && kinds == processes && behind == processes ? "yes" : "no");
 }
 
 // A trace session is there from its start to its end, by name and by number.
@@ -282,8 +301,16 @@ void ends() {
         GetNamedPipeServerProcessId(h, &server), GetNamedPipeClientProcessId(h, &client);
         GetNamedPipeServerSessionId(h, &there), GetNamedPipeClientSessionId(h, &here);
         printf("ends of a pipe: %d %d, sessions %lu %lu\n", server == GetCurrentProcessId(), client == GetCurrentProcessId(), there, here);
+        wchar_t computer[64];
+        BOOL other = GetNamedPipeClientComputerNameW(h, computer, sizeof computer);
+        printf("from another computer: %d, error %lu\n", other, other ? 0 : GetLastError());
     }
     CloseHandle(c), CloseHandle(s);
+    // The workstation service answers by a pipe, and only programs of this computer.
+    auto about = (DWORD(WINAPI*)(const wchar_t*, DWORD, BYTE**))(void*)GetProcAddress(LoadLibraryW(L"netapi32.dll"), "NetWkstaGetInfo");
+    BYTE* computer = nullptr;
+    DWORD refused = about(nullptr, 100, &computer);
+    printf("about this computer: error %lu, %s\n", refused, computer ? "told" : "nothing");
     using Attributes = HRESULT(WINAPI*)(USHORT, int*);
     auto of = (Attributes)(void*)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetMachineTypeAttributes");
     for (USHORT m : {0x14c, 0x8664, 0xaa64}) {
@@ -291,6 +318,69 @@ void ends() {
         if (of) of(m, &what);
         printf("programs for %x: %s\n", m, what & 1 ? "run" : "do not run");
     }
+}
+
+// What a semaphore has: by its own handle, and by one that was opened by its name.
+static void counts() {
+    auto query = (NTSTATUS(NTAPI*)(HANDLE, int, LONG*, ULONG, ULONG*))(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQuerySemaphore");
+    HANDLE made = CreateSemaphoreW(nullptr, 35, 1000, L"answers"), opened = OpenSemaphoreW(SEMAPHORE_ALL_ACCESS, FALSE, L"answers");
+    ReleaseSemaphore(made, 2, nullptr);
+    WaitForSingleObject(opened, 0);
+    HANDLE alone = CreateSemaphoreW(nullptr, 0x21a44a8, 0x40000000, nullptr);
+    for (HANDLE h : {made, opened, alone}) {
+        LONG has[2] = {-1, -1};  // now, at most
+        ULONG size = 0;
+        NTSTATUS s = query(h, 0, has, sizeof has, &size);
+        printf("a semaphore: %08lx, %ld of %ld, %lu bytes\n", s, has[0], has[1], size);
+        CloseHandle(h);
+    }
+}
+
+// An address where the program has no memory: an answer, and not the end of the program.
+static void addresses() {
+    HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    using Luid = NTSTATUS(NTAPI*)(LUID*);
+    using Locale = NTSTATUS(NTAPI*)(BOOLEAN, LCID*);
+    using Open = NTSTATUS(NTAPI*)(HANDLE*, ACCESS_MASK, void*);
+    auto luid = (Luid)(void*)GetProcAddress(nt, "NtAllocateLocallyUniqueId");
+    auto locale = (Locale)(void*)GetProcAddress(nt, "NtQueryDefaultLocale");
+    auto open = (Open)(void*)GetProcAddress(nt, "NtOpenEvent");
+    HANDLE h = nullptr;
+    LUID id = {};
+    NTSTATUS none = luid(nullptr), far_away = locale(FALSE, (LCID*)0x45a34de0), name = open(&h, EVENT_ALL_ACCESS, (void*)0x45a34de0);
+    printf("no memory there: %lx %lx %lx, then %lx\n", (ULONG)none, (ULONG)far_away, (ULONG)name, (ULONG)luid(&id));
+}
+
+// Whether a file is the one that a process runs (ProcessImageFileMapping), as programs ask about who is at the other end of a pipe.
+static void runs() {
+    auto query = (Query)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+    const WCHAR *one = L"C:\\t\\runs1.exe", *two = L"C:\\t\\runs2.exe", *moved = L"C:\\t\\runs3.exe";
+    WCHAR cmd[MAX_PATH], line[] = L"runs1 /c exit";
+    GetEnvironmentVariableW(L"ComSpec", cmd, MAX_PATH);
+    // What is left of a run before this one: nothing is renamed to a name that is taken.
+    for (const WCHAR* name : {one, two, moved}) DeleteFileW(name);
+    CopyFileW(cmd, one, FALSE), CopyFileW(cmd, two, FALSE);
+    STARTUPINFOW si = {sizeof si};
+    PROCESS_INFORMATION pi = {};
+    BOOL ok = CreateProcessW(one, line, nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr, nullptr, &si, &pi);
+    auto file = [](const WCHAR* name, DWORD access) {
+        return CreateFileW(name, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    };
+    auto ask = [&](HANDLE process, HANDLE f, ULONG size = sizeof(HANDLE)) { return (ULONG)query(process, 44, &f, size, nullptr); };
+    HANDLE its = file(one, FILE_EXECUTE), other = file(two, FILE_EXECUTE), read = file(one, FILE_READ_DATA);
+    HANDLE by_id = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pi.dwProcessId), limited = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pi.dwProcessId);
+    printf("started: %d, runs its file: %lx, by id %lx, another with the same content: %lx\n", ok, ask(pi.hProcess, its), ask(by_id, its), ask(by_id, other));
+    printf("rights: to read only %lx, limited %lx; length %lx, no file %lx, a process %lx\n", ask(by_id, read), ask(limited, its), ask(by_id, its, 4),
+           ask(by_id, nullptr), ask(by_id, by_id));
+    ok = MoveFileW(one, moved);
+    CopyFileW(cmd, one, FALSE);
+    HANDLE now = file(moved, FILE_EXECUTE), instead = file(one, FILE_EXECUTE);
+    printf("renamed: %d, runs it %lx, what has its name now %lx; this process: %lx\n", ok, ask(by_id, now), ask(by_id, instead), ask(GetCurrentProcess(), now));
+    TerminateProcess(pi.hProcess, 0);
+    WaitForSingleObject(pi.hProcess, 5000);
+    printf("ended: %lx\n", ask(pi.hProcess, now));
+    for (HANDLE h : {its, other, read, by_id, limited, now, instead, pi.hThread, pi.hProcess}) CloseHandle(h);
+    DeleteFileW(one), DeleteFileW(two), DeleteFileW(moved);
 }
 
 int main() {
@@ -305,5 +395,8 @@ int main() {
     trace();
     processors();
     ends();
+    counts();
+    addresses();
+    runs();
     return 0;
 }
