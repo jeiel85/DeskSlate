@@ -14,7 +14,9 @@ constexpr u32 FILE_SYNCHRONOUS_IO_ALERT = 0x10;
 constexpr u32 FILE_SYNCHRONOUS_IO_NONALERT = 0x20;
 constexpr u32 FILE_DIRECTORY_FILE = 0x1;
 constexpr u32 FILE_NON_DIRECTORY_FILE = 0x40;
+constexpr u32 FILE_COMPLETE_IF_OPLOCKED = 0x100;
 constexpr u32 FILE_DELETE_ON_CLOSE = 0x1000;
+constexpr u32 FILE_RESERVE_OPFILTER = 0x100000;
 constexpr u32 FILE_OPEN_FOR_BACKUP_INTENT = 0x4000;
 constexpr u32 FILE_OPEN_REPARSE_POINT = 0x200000;
 
@@ -71,6 +73,8 @@ struct File : Object {
     struct Locked { u64 at, len; bool exclusive; };
     std::vector<Locked> locks;
 
+    bool had_oplock = false;  // nt/oplock.cpp
+
     // Directory enumeration state.
     bool listed = false;
     std::vector<std::string> entries;
@@ -102,6 +106,7 @@ void section_closed(int fd);
 void release_files();                    // the process ends: before anyone hears of it
 bool file_has_section(int fd);           // a file that has one cannot be deleted
 bool file_can_be_replaced(const std::string& host_path);
+bool file_is_locked(int fd);             // somebody has locked some of its bytes
 
 // Named pipes (nt/pipe.cpp). `name` is what follows \Device\NamedPipe\.
 NTSTATUS pipe_open(const std::u16string& name, u32 access, u32 options, std::shared_ptr<File>& out);

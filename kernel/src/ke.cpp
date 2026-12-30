@@ -24,6 +24,7 @@
 #include "log.hpp"
 #include "nt/condrv.hpp"
 #include "nt/alpc.hpp"
+#include "nt/oplock.hpp"
 #include "nt/token.hpp"
 #include "registry.hpp"
 #include "syscall.hpp"
@@ -516,6 +517,7 @@ void reap_dead() {
             wake |= c->holders;
             drop(c, bit);
         }
+        oplock_process_gone(pid);
         s.process = nullptr;
         s.host_pid = 0;
         wake_holders(wake & ~bit);
@@ -859,6 +861,9 @@ void answer(Message& q, Message& a) {
             pthread_sigmask(SIG_SETMASK, &mine, nullptr);
             break;
         }
+        case RpcOp::OplockBreak:
+            oplock_ended(q.a[0], static_cast<u32>(q.a[1]), static_cast<u32>(q.a[2]), static_cast<u32>(q.a[3]), static_cast<u32>(q.a[4]));
+            break;
         default: a.status = st::NOT_IMPLEMENTED; break;
     }
 }

@@ -33,6 +33,7 @@
 #include "android.hpp"
 #include "mount.hpp"
 #include "nsi.hpp"
+#include "oplock.hpp"
 #include "pcw.hpp"
 #include "mmcss.hpp"
 #include "sound.hpp"
@@ -50,6 +51,7 @@ NTSTATUS pipe_fsctl(Call& c, const std::shared_ptr<File>& f, u32 code, u64 in, u
 File::~File() {
     if (sock) afd_closed(*this);
     if (directory && state && !whole) notify_cancel(*this, 0, nullptr, true);
+    oplock_cancel(*this, 0, nullptr, true);
     if (changed && !delete_on_close) journal(host_path, kDataChanged);
     if (fd >= 0 && owns_fd) ::close(fd);
     if (delete_on_close && !host_path.empty()) {
@@ -326,11 +328,17 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
     bool replaces = exists && !dir && !as_link &&
                     (disposition == FILE_SUPERSEDE || disposition == FILE_OVERWRITE || disposition == FILE_OVERWRITE_IF);
     s = as_link ? st::SUCCESS : share_open(fd, access | (replaces ? 0x2u : 0u), share);
+    if (s == st::SHARING_VIOLATION && oplocks_exist()) {  // who is in the way may have asked to be told
+        oplock_break(sb, nullptr, OplockBreak::HandlesForOpen, access, share);
+        if (!(options & FILE_COMPLETE_IF_OPLOCKED)) oplock_wait(sb, nullptr, c.th);
+        s = share_open(fd, access | (replaces ? 0x2u : 0u), share);
+    }
     if (!nt_success(s)) {
         PN_TRACE("    open %s: in use (access %x, share %x)", narrow(path).c_str(), access, share);
         ::close(fd);
         return s;
     }
+    if (replaces || (options & FILE_RESERVE_OPFILTER)) oplock_break(sb, nullptr, OplockBreak::Contents);
     if (replaces) {
         if (ftruncate(fd, 0) != 0) {
             ::close(fd);
@@ -448,6 +456,7 @@ NTSYS(NtWriteFile) {
     if (f->dev == Device::Pipe || f->dev == Device::Null) {
         n = ::write(f->fd, gp<void>(buf), len);
     } else {
+        oplock_contents_change(f->fd, f.get());
         std::lock_guard lk(f->mu);
         int64_t off = off_ptr ? *gp<int64_t>(off_ptr) : -2;
         u64 at;
@@ -483,6 +492,7 @@ static NTSTATUS scattered(Call& c, bool write) {
     }
     int64_t at = *gp<int64_t>(c.arg(7));
     u64 done = 0;
+    if (write) oplock_contents_change(f->fd, f.get());
     for (size_t i = 0; i < parts.size(); i += 512) {
         int count = static_cast<int>(std::min<size_t>(512, parts.size() - i));
         if (!write && !disc_fill(f->host_path)) return st::UNSUCCESSFUL;
@@ -523,6 +533,7 @@ NTSYS(NtCancelIoFile) {
     if (!f) return s;
     if (f->sock) afd_cancel(f, 0, c.th);
     notify_cancel(*f, 0, c.th, false);
+    oplock_cancel(*f, 0, c.th, false);
     put_iosb(c.arg(1), st::SUCCESS, 0);
     return st::SUCCESS;
 }
@@ -531,7 +542,8 @@ NTSYS(NtCancelIoFileEx) {
     NTSTATUS s;
     auto f = file_of(c.arg(0), s);
     if (!f) return s;
-    bool any = (f->sock && afd_cancel(f, c.arg(1), nullptr)) || notify_cancel(*f, c.arg(1), nullptr, false);
+    bool any = (f->sock && afd_cancel(f, c.arg(1), nullptr)) || notify_cancel(*f, c.arg(1), nullptr, false) ||
+               oplock_cancel(*f, c.arg(1), nullptr, false);
     s = any ? st::SUCCESS : 0xC0000225;  // STATUS_NOT_FOUND: nothing pending
     put_iosb(c.arg(2), s, 0);
     return s;
@@ -789,6 +801,7 @@ NTSYS(NtSetInformationFile) {
                 return st::CANNOT_DELETE;
             if ((fl & 1) && !f->directory && f->fd >= 0 && file_has_section(f->fd)) return st::CANNOT_DELETE;
             if ((fl & 1) && f->directory && !f->link && !std::filesystem::is_empty(f->host_path, ec) && !ec) return st::DIRECTORY_NOT_EMPTY;
+            if ((fl & 1) && !f->link && !f->host_path.empty()) oplock_handles_close(f->host_path, f.get(), c.th);
             f->delete_on_close = (fl & 1) != 0;
             break;
         }
@@ -821,9 +834,11 @@ NTSYS(NtSetInformationFile) {
             break;
         }
         case 19:   // FileAllocationInformation
+            oplock_contents_change(f->fd, f.get());
             break;
         case 20:   // FileEndOfFileInformation
             PN_TRACE("    %s: end at %lld", f->host_path.c_str(), (long long)*gp<int64_t>(buf));
+            oplock_contents_change(f->fd, f.get());
             if (ftruncate(f->fd, *gp<int64_t>(buf)) != 0) return errno_status(errno);
             f->changed = true;
             break;
@@ -846,6 +861,7 @@ NTSYS(NtSetInformationFile) {
             s = resolve_nt_path(name, rp);
             if (!nt_success(s)) return s;
             if ((rp.exists || rp.link) && !replace) return st::OBJECT_NAME_COLLISION;
+            if (rp.exists && !rp.link && rp.host != f->host_path) oplock_handles_close(rp.host, nullptr, c.th);
             if (rp.exists && !rp.link && rp.host != f->host_path && !file_can_be_replaced(rp.host)) return st::ACCESS_DENIED;
             if (link) {
                 s = rp.exists && rp.host == f->host_path ? st::SUCCESS : another_name(f->host_path, rp.host);
@@ -853,6 +869,7 @@ NTSYS(NtSetInformationFile) {
                 journal(rp.host, kCreated);
                 break;
             }
+            oplock_handles_close(f->host_path, f.get(), c.th);
             journal(f->host_path, kOldName);
             if (rename(f->host_path.c_str(), rp.host.c_str()) != 0) return errno_status(errno);
             journal(rp.host, kNewName);
@@ -1185,6 +1202,7 @@ NTSYS(NtDeleteFile) {
     s = resolve_nt_path(path, rp);
     if (!nt_success(s)) return s;
     if (!rp.exists && !rp.link) return st::OBJECT_NAME_NOT_FOUND;
+    oplock_handles_close(rp.host, nullptr, c.th);
     journal(rp.host, kDeleted);
     if (unlink(rp.host.c_str()) != 0 && rmdir(rp.host.c_str()) != 0) return errno_status(errno);
     return st::SUCCESS;
@@ -1446,6 +1464,8 @@ NTSYS(NtFsControlFile) {
     }
     if (!f->host_path.empty()) {
         switch (c.arg32(5)) {
+        case 0x90000: case 0x90004: case 0x90008: case 0x9005C:  // FSCTL_REQUEST_OPLOCK_LEVEL_1, _2, _BATCH_OPLOCK, _FILTER_OPLOCK
+        case 0x90240: return oplock_request(c, f);               // FSCTL_REQUEST_OPLOCK
         case 0x900EB: return file_usn(c, f);  // FSCTL_READ_FILE_USN_DATA
         case 0x900A4: return set_link(c, *f);
         case 0x900A8: return get_link(c, *f);
@@ -1496,6 +1516,7 @@ NTSYS(NtCopyFileChunk) {
     auto dst = file_of(c.arg(1), s);
     if (!dst) return s;
     if (src->fd < 0 || dst->fd < 0) return st::INVALID_DEVICE_REQUEST;
+    oplock_contents_change(dst->fd, dst.get());
     u32 len = c.arg32(4);
     long long in = c.arg(5) ? *gp<int64_t>(c.arg(5)) : 0;
     long long out = c.arg(6) ? *gp<int64_t>(c.arg(6)) : 0;
@@ -1578,6 +1599,7 @@ static NTSTATUS create_section(Call& c, u64 handle_out, u32 access, u64 attrs, u
             fstat(f->fd, &sb);
             if (!size) size = sb.st_size;
             if (!size) return 0xC0000156;  // STATUS_MAPPED_FILE_SIZE_ZERO
+            if (prot & 0x44) oplock_contents_change(f->fd, f.get());  // PAGE_READWRITE, PAGE_EXECUTE_READWRITE: it may be written there
             if (size > static_cast<u64>(sb.st_size) && wants_write(f->access)) ftruncate(f->fd, size);
             sec->use_file(reopen_file(f->fd));
             sec->host_path = f->host_path;
