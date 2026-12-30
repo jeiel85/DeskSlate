@@ -81,8 +81,10 @@ tiles: programs to install, the keyboard, the mouse, the display, keeping the sc
   much that is before it does so. Your files, programs and logins stay. Windows starts again for it.
 
 - **Scan for viruses** has Windows' own Defender look through your files or all of drive C. The first time it is added to Windows, from the Windows file in
-  `Download/DeskSlate`. *Scan for viruses* is also in Explorer's menu of files, folders and drives, once Windows has started again. Defender only looks at files
-  when you have them scanned. It does not watch them while you work, even where Windows says that you are protected.
+  `Download/DeskSlate`; if a computer put that there, you are asked to choose it. *Scan for viruses* is also in Explorer's menu of files, folders and drives,
+  once Windows has started again. Defender only looks at files when you have them scanned. It does not watch them while you work, even where Windows says that
+  you are protected. It also removes nothing here: the result has the names of the files, and *Show in folder*. It takes about 400 MB of memory from the first
+  scan until Windows is shut down.
 
 - **Keep the screen on** does so while PocketNT is in front. While a program plays a video the screen stays on by itself.
 - **Display** sets how large Windows draws, from 100 to 350 %, once Windows has started again. *Turn the desktop with the phone* gives an upright desktop

@@ -355,8 +355,10 @@ complete, and then the user's folders move over (`Kernel.replaceRoot`).
 **Defender** is not in a new root. `Defender` has `pntsetup add` take it out of the image on the phone when the user first wants a scan, and
 `pntshell.exe scan PATH` (`shell/scan.cpp`) runs `MpCmdRun.exe` and shows what that found. Its service opens each file with an opportunistic lock, and
 leaves a file out, without a word, when it does not get one: "no threats" is then the answer for a folder it never read. `tests/guest/oplocks` is there for that.
-The service makes itself automatic when it first runs, which `leave_delayed_services` takes back at the next start of Windows. Its driver, which would
-have files scanned as they are opened, does not exist here, though Defender reports that protection as on.
+The service makes itself automatic when it first runs, which `leave_delayed_services` takes back at the next start of Windows. In that first run it also
+asks the Windows Update Agent, which ends it if files below `Windows/UUS` are missing: a root made before 0.2.6 gets them with Defender. Its driver, which would
+have files scanned as they are opened, does not exist here, though Defender reports that protection as on. Without the driver it never gets done with removing
+a file either, so scans run with `-DisableRemediation`.
 
 **Files.** With Android's permission the phone's storage is drive D:, and SD cards and USB drives are F: and G: (`WindowsFiles.cards`). These
 keep no attributes such as read-only or hidden. Files that other apps open or share go to
