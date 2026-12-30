@@ -124,6 +124,13 @@ static void meets(DWORD level, const wchar_t* what) {
     if (DWORD e = ended(p)) printf("  the other: %lu\n", e);
 }
 
+static DWORD WINAPI opens(void*) {
+    HANDLE h = CreateFileW(kFile, GENERIC_WRITE, kAll, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return GetLastError();
+    CloseHandle(h);
+    return 0;
+}
+
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3) return other(argv[1], argv[2]);
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -203,6 +210,23 @@ int wmain(int argc, wchar_t** argv) {
         printf("one is gone, the other process waits: %d\n", WaitForSingleObject(p, 300) == WAIT_TIMEOUT);
         b.close();
         printf("both are gone: %lu\n", ended(p));
+    }
+    fresh();
+    {   // who waited comes at once, and finds it closed each time
+        int opened = 0;
+        for (int i = 0; i < 300; i++) {
+            Holder a(FILE_SHARE_READ);
+            a.ask(RH);
+            HANDLE t = CreateThread(nullptr, 0, opens, nullptr, 0, nullptr);
+            a.broken(5000);
+            a.close();
+            DWORD code = ~0u;
+            WaitForSingleObject(t, 20000);
+            GetExitCodeThread(t, &code);
+            CloseHandle(t);
+            opened += !code;
+        }
+        printf("closed, and opened at once: %d of 300\n", opened);
     }
     fresh();
     {   // one that never answers, until it dies

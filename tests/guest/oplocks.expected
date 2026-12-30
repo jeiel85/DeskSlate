@@ -45,6 +45,7 @@ answers twice: 301
 both hear of it: 1 1
 one is gone, the other process waits: 1
 both are gone: 0
+closed, and opened at once: 300 of 300
 no answer, the other process waits: 1
 the one with the lock is dead: 0
 writes itself: holds

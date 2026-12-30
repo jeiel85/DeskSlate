@@ -51,9 +51,9 @@ NTSTATUS pipe_fsctl(Call& c, const std::shared_ptr<File>& f, u32 code, u64 in, u
 File::~File() {
     if (sock) afd_closed(*this);
     if (directory && state && !whole) notify_cancel(*this, 0, nullptr, true);
-    oplock_cancel(*this, 0, nullptr, true);
     if (changed && !delete_on_close) journal(host_path, kDataChanged);
     if (fd >= 0 && owns_fd) ::close(fd);
+    oplock_cancel(*this, 0, nullptr, true);  // who waits for this file to be closed opens it at once
     if (delete_on_close && !host_path.empty()) {
         journal(host_path, kDeleted);
         if ((directory && !link ? rmdir(host_path.c_str()) : unlink(host_path.c_str())) != 0)
