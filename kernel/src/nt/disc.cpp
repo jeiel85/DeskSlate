@@ -225,6 +225,14 @@ NTSTATUS disc_eject() {
     return st::SUCCESS;
 }
 
+// Every program that the desktop starts is told of the drive. The first that finds a disc in it mounts it for all of them: mounted
+// again, it would be another disc, and the files that are open would be of one that is gone.
+static bool usb_mounted(const std::string& source) {
+    if (source.rfind(kUsbPrefix, 0) != 0) return false;
+    const auto disc = disc_info();
+    return disc && disc->image == source;
+}
+
 NTSTATUS disc_mount_device(std::shared_ptr<optical::BlockDevice> device, const std::string& source, timespec mtim) {
     if (!device) return st::OBJECT_NAME_NOT_FOUND;
     optical::OpticalVolume volume(device);
@@ -240,6 +248,7 @@ NTSTATUS disc_mount_device(std::shared_ptr<optical::BlockDevice> device, const s
     std::replace_if(label.begin(), label.end(), [](char ch) { return static_cast<u8>(ch) < ' '; }, ' ');
     mkdir(g_dir.c_str(), 0700);
     Lock lock;
+    if (usb_mounted(source)) return st::SUCCESS;  // by a program that started at the same time
     const std::string fresh = g_dir + "/new", old = g_dir + "/old", info = g_dir + "/info";
     remove_tree(fresh);
     remove_tree(old);
@@ -277,11 +286,13 @@ NTSTATUS disc_mount(const std::string& image) {
 NTSTATUS disc_mount_usb(const std::string& abstract_socket) {
     if (g_dir.empty()) return st::NOT_SUPPORTED;
     if (abstract_socket.empty() || abstract_socket.find('\n') != std::string::npos) return st::INVALID_PARAMETER;
+    const std::string source = kUsbPrefix + abstract_socket;
+    if (usb_mounted(source)) return st::SUCCESS;
     auto device = std::make_shared<optical::RemoteBlockDevice>(abstract_socket);
     if (!device->connect()) return st::OBJECT_NAME_NOT_FOUND;
     timespec now{};
     clock_gettime(CLOCK_REALTIME, &now);
-    return disc_mount_device(std::move(device), std::string(kUsbPrefix) + abstract_socket, now);
+    return disc_mount_device(std::move(device), source, now);
 }
 
 bool on_disc(const std::string& host) {

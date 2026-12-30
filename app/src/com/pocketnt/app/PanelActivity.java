@@ -381,17 +381,30 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     protected boolean portrait() {
-        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+        return portrait(this);
+    }
+
+    private static boolean portrait(Context ctx) {
+        return ctx.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
     }
 
     protected String displayProfile() {
-        return portrait() ? "portrait " : "landscape ";
+        return displayProfile(this);
+    }
+
+    private static String displayProfile(Context ctx) {
+        return portrait(ctx) ? "portrait " : "landscape ";
     }
 
     /** A display setting saved before profiles existed remains the fallback for both orientations. */
     protected int displayValue(String key, int fallback) {
-        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-        return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));
+        return displayValue(this, key, fallback);
+    }
+
+    /** The same for what has no window of its own, as the output on a monitor. */
+    static int displayValue(Context ctx, String key, int fallback) {
+        SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
+        return prefs.getInt(displayProfile(ctx) + key, prefs.getInt(key, fallback));
     }
 
     /** Saved render resolution percent (100 = Native, 75, 50, 35, 25, or 0 = Custom WxH). */
