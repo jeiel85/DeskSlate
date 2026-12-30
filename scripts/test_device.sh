@@ -121,6 +121,7 @@ if command -v zig >/dev/null; then
     guest masks
     guest oplocks -municode
     guest unseen -municode -mwindows -ladvapi32
+    guest ports -municode
     guest scrolldc -lgdi32 -luser32
     guest rawinput -luser32
     guest waitable -ld3d11 -ldxgi -ldxguid -luser32

@@ -187,10 +187,6 @@ void work(Job &job) {
         while (too_early(job.said) && !job.stop && GetTickCount64() - since < kPatience && (Sleep(1000), true));
         if (job.code && !failed(job)) list_threats(job);
     }
-    if (job.stop) {  // the service goes on without the one who asked
-        std::wstring none;
-        ask(L"-Scan -Cancel", none, nullptr);
-    }
     job.done = true;
 }
 

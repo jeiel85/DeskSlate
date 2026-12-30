@@ -258,7 +258,7 @@
     <string name="bar_scan">바이러스 검사</string>
     <string name="scan_mine">내 파일</string>
     <string name="scan_all">C 드라이브 전체</string>
-    <string name="scan_all_about">몇 분 걸립니다</string>
+    <string name="scan_all_about">10분 넘게 걸리고 기기가 뜨거워집니다</string>
     <string name="scan_add">Windows의 바이러스 검사 프로그램인 Defender로 파일을 검사할 수 있습니다. 이 휴대전화의 Windows 파일에 들어 있으며 여유 공간이 %1$s 필요합니다.\n\n직접 검사할 때만 파일을 확인하며, 작업하는 동안 파일을 감시하지는 않습니다.</string>
     <string name="scan_pick">Windows의 바이러스 검사 프로그램인 Defender로 파일을 검사할 수 있습니다. Windows를 설치할 때 쓴 파일에 들어 있으니 그 파일을 선택하세요. 보통 Download/DeskSlate에 있습니다. 여유 공간이 %1$s 필요합니다.\n\n직접 검사할 때만 파일을 확인하며, 작업하는 동안 파일을 감시하지는 않습니다.</string>
     <string name="scan_begins">Defender를 추가하는 중입니다. Windows를 계속 사용할 수 있습니다.</string>

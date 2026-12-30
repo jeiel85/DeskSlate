@@ -297,7 +297,7 @@
     <string name="bar_scan">Scan for viruses</string>
     <string name="scan_mine">My files</string>
     <string name="scan_all">All of drive C</string>
-    <string name="scan_all_about">Takes some minutes</string>
+    <string name="scan_all_about">Takes more than ten minutes and makes the device warm</string>
     <string name="scan_add">Defender, the virus scanner of Windows, can look through your files. It is in the Windows file on this phone and needs %1$s of free space.\n\nIt only looks at files when you have them scanned: it does not watch them while you work.</string>
     <string name="scan_pick">Defender, the virus scanner of Windows, can look through your files. It is in the file that Windows was installed from: choose that one, as a rule in Download/DeskSlate. %1$s of free space are needed.\n\nDefender only looks at files when you have them scanned: it does not watch them while you work.</string>
     <string name="scan_begins">Adding Defender. You can go on using Windows.</string>
