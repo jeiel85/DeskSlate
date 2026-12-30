@@ -8,6 +8,7 @@
 #include <rpcndr.h>
 #include <winternl.h>
 
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 
@@ -90,6 +91,7 @@ struct Message {
     HANDLE pid, tid;
     ULONG id;
     ULONG_PTR view;
+    ULONG_PTR born;  // with the message that a client is gone: when its process was created. Without the room Windows returns c0000023
 };
 struct Attributes {
     ULONG allocated = 0x20000000, valid = 0;  // the context
@@ -111,7 +113,7 @@ NTSTATUS NTAPI NtAlpcQueryInformation(HANDLE, ULONG, void*, ULONG, ULONG*);
 }
 static HANDLE g_port, g_client_port;
 static UNICODE_STRING g_name;
-static Message fresh() { return {0, sizeof(Message)}; }
+static Message fresh() { return {0, offsetof(Message, born)}; }
 static NTSTATUS get(HANDLE port, Message& m, Attributes& a) {
     SIZE_T size = sizeof m;
     LARGE_INTEGER limit;
