@@ -247,7 +247,7 @@ int run(const wchar_t *what) {
     if (!job.file.empty()) d.pButtons = &show, d.cButtons = 1;
     int button = 0;
     dialogs.show(d, &button);
-    if (button == show.nButtonID) ui::open(L"explorer.exe", (L"/select,\"" + job.file + L"\"").c_str());
+    if (button == show.nButtonID) ShellExecuteW(nullptr, nullptr, L"explorer.exe", (L"/select,\"" + job.file + L"\"").c_str(), nullptr, SW_SHOWNORMAL);
     return static_cast<int>(job.code);
 }
 
